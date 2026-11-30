@@ -15,7 +15,7 @@ logger = getLogger(__name__)
 
 
 class InMemoryStateStore(StateStore):
-	"""In-memory StateStore implementation for BOT_MODE=standalone."""
+	"""In-memory StateStore, for tests."""
 
 	def __init__(self) -> None:
 		self._guilds: dict[int, dict[str, Any]] = {}
