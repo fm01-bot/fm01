@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 import discord
 import pytest
 from cogs import starboard as module
-from cogs.starboard import Starboards, emoji_key, is_nsfw, missing_permissions, wants_post, watches
+from cogs.starboard import Starboards, _without_empty, emoji_key, is_nsfw, missing_permissions, wants_post, watches
 
 from api import Starboard, StarboardEntry, StarboardPost, StarboardUpdate, StarredMessage
 
@@ -452,6 +452,13 @@ async def test_a_post_shows_the_reply_the_original_and_its_embeds_in_order(rende
 	assert kwargs["embeds"][3].image.url == "https://img.example/a.png"
 	assert kwargs["embeds"][0].footer.text is None  # empty strings are dropped
 	assert kwargs["view"].children[0].url == starred_message.jump_url
+
+
+def test_a_field_whose_value_is_empty_is_dropped_whole():
+	# A message without attachments leaves the Attachments field with no value, which Discord rejects.
+	payload = {"embeds": [{"description": "hi", "fields": [{"inline": False, "name": "Attachments", "value": ""}]}]}
+
+	assert _without_empty(payload) == {"embeds": [{"description": "hi"}]}
 
 
 async def test_a_post_has_at_most_ten_embeds(renderer, guild, channels):

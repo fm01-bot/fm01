@@ -105,6 +105,18 @@ class HelpCommand(commands.HelpCommand):
 		]
 		return await super().filter_commands(filtered, sort=sort, key=key)
 
+	async def listed_commands(
+		self, commands_: list[commands.Command[Any, ..., Any]]
+	) -> list[commands.Command[Any, ..., Any]]:
+		"""Replace each group that only shows help (no fallback) with its subcommands, for a cog's command list."""
+		listed: list[commands.Command[Any, ..., Any]] = []
+		for command in commands_:
+			if isinstance(command, commands.HybridGroup) and command.fallback is None:
+				listed.extend(await self.filter_commands(command.commands, sort=True))
+			else:
+				listed.append(command)
+		return listed
+
 	def get_context_locale(self) -> str:
 		return resolve_locale(self.context, getattr(self.context.bot, "locale_cache", None))
 
@@ -323,8 +335,8 @@ class HelpCommand(commands.HelpCommand):
 			if not filtered:
 				continue
 
-			cmd_count = len(filtered)
-			if cmd_count == 1 and isinstance(filtered[0], commands.Group):
+			cmd_count = len(await self.listed_commands(filtered))
+			if len(filtered) == 1 and isinstance(filtered[0], commands.Group):
 				base_cmds = await self.filter_commands([filtered[0]])
 				sub_commands = await self.filter_commands(list(filtered[0].walk_commands()), sort=True)
 				cmd_count = len(base_cmds + sub_commands)
@@ -487,6 +499,7 @@ class HelpCommand(commands.HelpCommand):
 			)
 
 		loc_name = await self.get_localized_cog_name(cog)
+		filtered = await self.listed_commands(filtered)
 
 		cmd_lines: list[str] = []
 		for command in filtered:

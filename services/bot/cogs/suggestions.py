@@ -20,6 +20,7 @@ from discord.ext import commands
 
 from api import (
 	MAX_SUGGESTION_LENGTH,
+	MAX_SUGGESTION_NUMBER,
 	MAX_SUGGESTION_REASON_LENGTH,
 	SUGGESTIONS_SETTING,
 	DecisionStatus,
@@ -33,7 +34,6 @@ __all__ = (
 	"SuggestionVoteButton",
 	"Suggestions",
 	"missing_permissions",
-	"suggestion_view",
 	"suggestions_setting",
 )
 
@@ -44,9 +44,6 @@ REQUIRED_PERMISSIONS = ("view_channel", "send_messages", "embed_links")
 
 THREAD_NAME_LENGTH = 100
 """Discord's longest thread name."""
-
-VOTE_EMOJI = {Vote.UP: "👍", Vote.DOWN: "👎"}
-VOTE_STYLE = {Vote.UP: discord.ButtonStyle.success, Vote.DOWN: discord.ButtonStyle.danger}
 
 
 def suggestions_setting(settings: GuildSettings, api: ApiClient) -> GuildSetting[SuggestionConfig]:
@@ -78,25 +75,15 @@ def missing_permissions(channel: discord.TextChannel) -> list[str]:
 class SuggestionVoteButton(
 	discord.ui.DynamicItem[discord.ui.Button], template=r"suggestion:(?P<number>\d+):(?P<vote>up|down)"
 ):
-	"""A suggestion's up or down button, showing how many members voted that way.
+	"""Routes a click on a suggestion's up or down button to the cog. The buttons themselves are in the localized layout.
 
 	Args:
 		number: The suggestion's number in its guild.
 		vote: The vote the button casts.
-		count: How many members voted that way.
-		disabled: Whether voting is closed.
 	"""
 
-	def __init__(self, number: int, vote: Vote, count: int = 0, *, disabled: bool = False) -> None:
-		super().__init__(
-			discord.ui.Button(
-				style=VOTE_STYLE[vote],
-				emoji=VOTE_EMOJI[vote],
-				label=str(count),
-				custom_id=f"suggestion:{number}:{vote.value}",
-				disabled=disabled,
-			)
-		)
+	def __init__(self, number: int, vote: Vote) -> None:
+		super().__init__(discord.ui.Button(custom_id=f"suggestion:{number}:{vote.value}"))
 		self.number = number
 		self.vote = vote
 
@@ -113,28 +100,16 @@ class SuggestionVoteButton(
 			await cog.handle_vote(interaction, self.number, self.vote)
 
 
-def suggestion_view(number: int, up: int, down: int, *, closed: bool = False) -> discord.ui.View:
-	"""Build a suggestion's vote buttons.
-
-	Args:
-		number: The suggestion's number in its guild.
-		up: How many members voted up.
-		down: How many members voted down.
-		closed: Whether the suggestion is decided, so the buttons are disabled.
-
-	Returns:
-		The view. The caller stops it once sent: the dynamic items handle the clicks.
-	"""
-	view = discord.ui.View(timeout=None)
-	view.add_item(SuggestionVoteButton(number, Vote.UP, up, disabled=closed))
-	view.add_item(SuggestionVoteButton(number, Vote.DOWN, down, disabled=closed))
-	return view
-
-
 def _send_kwargs(payload: Any) -> dict[str, Any]:
 	if isinstance(payload, dict):
 		return {k: v for k, v in payload.items() if k in VALID_SEND_KWARGS}
 	return {"content": str(payload)}
+
+
+def _stop_view(kwargs: dict[str, Any]) -> None:
+	# The dynamic items handle the buttons, so the sent view would only leak memory.
+	if isinstance(view := kwargs.get("view"), discord.ui.LayoutView):
+		view.stop()
 
 
 class Suggestions(commands.Cog, name="Suggestions"):
@@ -149,7 +124,7 @@ class Suggestions(commands.Cog, name="Suggestions"):
 		self.bot.remove_dynamic_items(SuggestionVoteButton)
 
 	async def _layout(self, guild: discord.Guild, suggestion: Suggestion) -> dict[str, Any]:
-		"""Render a suggestion's embed and vote buttons.
+		"""Render a suggestion's message and vote buttons.
 
 		Args:
 			guild: The guild, for its locale.
@@ -167,10 +142,10 @@ class Suggestions(commands.Cog, name="Suggestions"):
 			author_id=suggestion.author_id,
 			moderator_id=decision.moderator_id if decision else None,
 			reason=decision.reason if decision else None,
+			up=suggestion.up,
+			down=suggestion.down,
 		)
-		kwargs = _send_kwargs(payload)
-		kwargs["view"] = suggestion_view(suggestion.number, suggestion.up, suggestion.down, closed=decision is not None)
-		return kwargs
+		return _send_kwargs(payload)
 
 	async def _open_thread(self, guild: discord.Guild, message: discord.Message, number: int) -> None:
 		name = await self.bot.custom_response.get_message("suggestions.thread_name", guild, number=number)
@@ -205,7 +180,7 @@ class Suggestions(commands.Cog, name="Suggestions"):
 			await ctx.send("suggestions.errors.cannot_post")
 			return
 		finally:
-			kwargs["view"].stop()
+			_stop_view(kwargs)
 
 		await self.bot.api.suggestions.set_message(ctx.guild.id, suggestion.number, channel.id, message.id)
 		if config.threads:
@@ -230,11 +205,17 @@ class Suggestions(commands.Cog, name="Suggestions"):
 		if result is None:
 			await self._respond(interaction, "suggestions.errors.not_found", number=number)
 			return
-		view = suggestion_view(number, result.up, result.down)
+		suggestion = await self.bot.api.suggestions.get(interaction.guild_id, number)
+		if suggestion is None or interaction.guild is None:
+			await self._respond(interaction, "suggestions.errors.not_found", number=number)
+			return
+		kwargs = await self._layout(interaction.guild, suggestion)
 		try:
-			await interaction.response.edit_message(view=view)
+			await interaction.response.edit_message(
+				view=kwargs["view"], allowed_mentions=kwargs.get("allowed_mentions")
+			)
 		finally:
-			view.stop()
+			_stop_view(kwargs)
 
 	async def _respond(self, interaction: discord.Interaction, key: str, **kwargs: Any) -> None:
 		payload = _send_kwargs(await self.bot.custom_response.get_message(key, interaction, **kwargs))
@@ -245,21 +226,33 @@ class Suggestions(commands.Cog, name="Suggestions"):
 	async def suggestion(self, ctx: Context) -> None:
 		await ctx.send_help(ctx.command)
 
-	@suggestion.command(l10n_key="suggestionapprove", user=False, permissions=["manage_guild"])
+	@suggestion.command(
+		l10n_key="suggestionapprove",
+		user=False,
+		permissions=["manage_guild"],
+		aliases=["accept"],
+		full_aliases=["sapprove", "saccept", "suggestionaccept"],
+	)
 	async def approve(
 		self,
 		ctx: Context,
-		number: commands.Range[int, 1],
+		number: commands.Range[int, 1, MAX_SUGGESTION_NUMBER],
 		*,
 		reason: commands.Range[str, 1, MAX_SUGGESTION_REASON_LENGTH] | None = None,
 	) -> None:
 		await self._decide(ctx, number, DecisionStatus.APPROVED, reason)
 
-	@suggestion.command(l10n_key="suggestiondeny", user=False, permissions=["manage_guild"])
+	@suggestion.command(
+		l10n_key="suggestiondeny",
+		user=False,
+		permissions=["manage_guild"],
+		aliases=["reject"],
+		full_aliases=["sdeny", "sreject", "suggestionreject"],
+	)
 	async def deny(
 		self,
 		ctx: Context,
-		number: commands.Range[int, 1],
+		number: commands.Range[int, 1, MAX_SUGGESTION_NUMBER],
 		*,
 		reason: commands.Range[str, 1, MAX_SUGGESTION_REASON_LENGTH] | None = None,
 	) -> None:
@@ -282,14 +275,14 @@ class Suggestions(commands.Cog, name="Suggestions"):
 		kwargs = await self._layout(guild, suggestion)
 		try:
 			await channel.get_partial_message(suggestion.message_id).edit(
-				embeds=kwargs["embeds"], view=kwargs["view"], allowed_mentions=kwargs.get("allowed_mentions")
+				view=kwargs["view"], allowed_mentions=kwargs.get("allowed_mentions")
 			)
 		except discord.HTTPException:
 			logger.warning(
 				f"Couldn't update the message of suggestion {suggestion.number} in {guild.id}", exc_info=True
 			)
 		finally:
-			kwargs["view"].stop()
+			_stop_view(kwargs)
 
 
 async def setup(bot: Bot) -> None:
