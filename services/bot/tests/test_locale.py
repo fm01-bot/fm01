@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import discord
 import pytest
-from core.locale import normalize_locale, resolve_locale
+from core.locale import merge_translation, normalize_locale, resolve_locale
 
 GUILD_ID = 1
 
@@ -72,3 +72,37 @@ def test_resolve_locale_precedence(source, overrides, expected):
 
 def test_override_for_another_guild_is_ignored():
 	assert resolve_locale(ctx(guild("hu")), {GUILD_ID + 1: "en"}) == "hu"
+
+
+def test_merge_translation_takes_only_texts():
+	english = {
+		"msg": {
+			"content": "Hello {user}",
+			"ephemeral": True,
+			"allowed_mentions": ["none"],
+			"components": [{"type": "button", "custom_id": "x:{id}", "label": "Join"}],
+			"embeds": [{"color": 1, "fields": [{"name": "A", "inline": True}, {"name": "B", "inline": False}]}],
+		},
+		"other": {"content": "Bye"},
+	}
+	hungarian = {
+		"msg": {
+			"content": "Szia {user}",
+			"ephemeral": "igaz",
+			"allowed_mentions": ["semmi"],
+			"components": [{"type": "gomb", "custom_id": "y", "label": "Belépés"}],
+			"embeds": [{"color": 2, "fields": [{"name": "", "inline": False}, {"name": "B2"}, {"name": "extra"}]}],
+		},
+		"stale": {"content": "Régi"},
+	}
+
+	assert merge_translation(english, hungarian) == {
+		"msg": {
+			"content": "Szia {user}",
+			"ephemeral": True,
+			"allowed_mentions": ["none"],
+			"components": [{"type": "button", "custom_id": "x:{id}", "label": "Belépés"}],
+			"embeds": [{"color": 1, "fields": [{"name": "A", "inline": True}, {"name": "B2", "inline": False}]}],
+		},
+		"other": {"content": "Bye"},
+	}
