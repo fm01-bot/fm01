@@ -28,7 +28,6 @@ from core.clustering import (
 	EventBus,
 	HealthReporter,
 	InMemoryMessageBuffer,
-	InMemoryStateStore,
 	MessageBuffer,
 	RedisMessageBuffer,
 	RedisPubSubBus,
@@ -107,8 +106,9 @@ class Bot(commands.AutoShardedBot):
 			owner_ids=set(config.owner_ids),
 		)
 
+		# Standalone bots mirror their guilds to Redis too: the API reads which guilds the bot is in from there.
+		self.state_store: StateStore = RedisStateStore.from_url(self.cluster_config.redis_url)
 		if self.cluster_config.is_clustered:
-			self.state_store: StateStore = RedisStateStore.from_url(self.cluster_config.redis_url)
 			self.event_bus: EventBus = RedisPubSubBus.from_url(self.cluster_config.redis_url)
 			self.message_buffer: MessageBuffer = RedisMessageBuffer.from_url(self.cluster_config.redis_msg_url)
 			self.coordinator: ShardCoordinator = RedisShardCoordinator.from_url(
@@ -119,7 +119,6 @@ class Bot(commands.AutoShardedBot):
 				explicit_shard_ids=self.cluster_config.shard_ids,
 			)
 		else:
-			self.state_store = InMemoryStateStore()
 			# The API announces guild setting changes on Redis, so even a standalone bot listens there.
 			self.event_bus = RedisPubSubBus.from_url(self.cluster_config.redis_url)
 			self.message_buffer = InMemoryMessageBuffer()

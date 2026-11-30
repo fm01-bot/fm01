@@ -22,6 +22,8 @@ BAN_MEMBERS = 1 << 2
 ADMINISTRATOR = 1 << 3
 MANAGE_GUILD = 1 << 5
 _REFRESH_MARGIN = timedelta(minutes=1)
+_BOT_GUILDS_KEY = "fm01:bot:guilds"
+"""The guilds the bot is in, across every cluster: the Redis set the bot's ``RedisStateStore`` keeps."""
 
 
 def has_permission(guild: dict[str, Any], permission: int) -> bool:
@@ -93,10 +95,20 @@ class GuildAccess:
 		"""
 		guilds = await self._managed(session)
 		blacklisted = await self._blacklist.blacklisted_guilds(int(guild["id"]) for guild in guilds)
+		guilds = [guild for guild in guilds if int(guild["id"]) not in blacklisted]
+		if not guilds:
+			return []
+		in_server = await self._redis.smismember(_BOT_GUILDS_KEY, [str(guild["id"]) for guild in guilds])
 		return [
-			ManagedGuild(id=guild["id"], name=guild["name"], icon=guild.get("icon"))
-			for guild in guilds
-			if int(guild["id"]) not in blacklisted
+			ManagedGuild(
+				id=guild["id"],
+				name=guild["name"],
+				icon=guild.get("icon"),
+				is_in_server=bool(present),
+				# shortcut: a stand-in until guild setup is tracked, so the dashboard can show both states.
+				is_setup=int(guild["id"]) % 2 == 0,
+			)
+			for guild, present in zip(guilds, in_server, strict=True)
 		]
 
 	async def require_manager(self, session: Session, guild_id: int, permission: int = 0) -> None:
