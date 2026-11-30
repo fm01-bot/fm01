@@ -106,6 +106,15 @@ async def test_guilds_lists_only_managed_guilds(api, discord):
 	assert [g["id"] for g in guilds] == [str(OWNED), str(MANAGED), str(NO_BOT)]
 
 
+async def test_guilds_say_whether_the_bot_is_in_them(api, discord):
+	auth = await sign_in(api)
+	await api.redis.sadd("fm01:bot:guilds", str(OWNED), str(MANAGED))
+
+	guilds = (await api.client.get("/dashboard/guilds", headers=auth)).json()
+
+	assert {g["id"]: g["is_in_server"] for g in guilds} == {str(OWNED): True, str(MANAGED): True, str(NO_BOT): False}
+
+
 async def test_manager_changes_prefix_and_the_bot_is_told(api, discord, events):
 	auth = await sign_in(api)
 

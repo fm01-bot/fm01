@@ -43,3 +43,7 @@ class ManagedGuild(BaseModel):
 	name: str
 	icon: str | None = None
 	"""Discord icon hash."""
+	is_in_server: bool
+	"""Whether the bot is in the guild."""
+	is_setup: bool
+	"""Whether the guild's bot settings were changed from the defaults."""
