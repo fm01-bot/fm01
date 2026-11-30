@@ -3753,33 +3753,37 @@
         "allowed_mentions": [
           "none"
         ],
-        "embeds": [
+        "components": [
           {
-            "color": "#57F287",
-            "description": "{content}",
-            "fields": [
+            "accent_color": "#57F287",
+            "components": [
               {
-                "inline": true,
-                "name": "Suggested by",
-                "value": "<@{author_id}>"
+                "content": "### Suggestion #{number}\n{content}",
+                "type": "text_display"
               },
               {
-                "inline": true,
-                "name": "Status",
-                "value": "✅ Approved"
+                "type": "separator"
               },
               {
-                "inline": true,
-                "name": "Approved by",
-                "value": "<@{moderator_id}>"
+                "content": "**Suggested by:** <@{author_id}>\n**Status:** ✅ Approved\n**Approved by:** <@{moderator_id}>\n**Reason:** {reason}",
+                "type": "text_display"
               },
               {
-                "inline": false,
-                "name": "Reason",
-                "value": "{reason}"
+                "custom_id": "suggestion:{number}:up",
+                "disabled": true,
+                "label": "👍 {up}",
+                "style": "success",
+                "type": "button"
+              },
+              {
+                "custom_id": "suggestion:{number}:down",
+                "disabled": true,
+                "label": "👎 {down}",
+                "style": "danger",
+                "type": "button"
               }
             ],
-            "title": "Suggestion #{number}"
+            "type": "container"
           }
         ]
       },
@@ -3787,33 +3791,37 @@
         "allowed_mentions": [
           "none"
         ],
-        "embeds": [
+        "components": [
           {
-            "color": "#ED4245",
-            "description": "{content}",
-            "fields": [
+            "accent_color": "#ED4245",
+            "components": [
               {
-                "inline": true,
-                "name": "Suggested by",
-                "value": "<@{author_id}>"
+                "content": "### Suggestion #{number}\n{content}",
+                "type": "text_display"
               },
               {
-                "inline": true,
-                "name": "Status",
-                "value": "❌ Denied"
+                "type": "separator"
               },
               {
-                "inline": true,
-                "name": "Denied by",
-                "value": "<@{moderator_id}>"
+                "content": "**Suggested by:** <@{author_id}>\n**Status:** ❌ Denied\n**Denied by:** <@{moderator_id}>\n**Reason:** {reason}",
+                "type": "text_display"
               },
               {
-                "inline": false,
-                "name": "Reason",
-                "value": "{reason}"
+                "custom_id": "suggestion:{number}:up",
+                "disabled": true,
+                "label": "👍 {up}",
+                "style": "success",
+                "type": "button"
+              },
+              {
+                "custom_id": "suggestion:{number}:down",
+                "disabled": true,
+                "label": "👎 {down}",
+                "style": "danger",
+                "type": "button"
               }
             ],
-            "title": "Suggestion #{number}"
+            "type": "container"
           }
         ]
       },
@@ -3821,23 +3829,37 @@
         "allowed_mentions": [
           "none"
         ],
-        "embeds": [
+        "components": [
           {
-            "color": "#5865F2",
-            "description": "{content}",
-            "fields": [
+            "accent_color": "#5865F2",
+            "components": [
               {
-                "inline": true,
-                "name": "Suggested by",
-                "value": "<@{author_id}>"
+                "content": "### Suggestion #{number}\n{content}",
+                "type": "text_display"
               },
               {
-                "inline": true,
-                "name": "Status",
-                "value": "🕒 Open"
+                "type": "separator"
+              },
+              {
+                "content": "**Suggested by:** <@{author_id}>\n**Status:** 🕒 Open",
+                "type": "text_display"
+              },
+              {
+                "custom_id": "suggestion:{number}:up",
+                "disabled": false,
+                "label": "👍 {up}",
+                "style": "success",
+                "type": "button"
+              },
+              {
+                "custom_id": "suggestion:{number}:down",
+                "disabled": false,
+                "label": "👎 {down}",
+                "style": "danger",
+                "type": "button"
               }
             ],
-            "title": "Suggestion #{number}"
+            "type": "container"
           }
         ]
       }

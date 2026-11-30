@@ -94,14 +94,17 @@ def make_interaction(user_id: int) -> MagicMock:
 	return interaction
 
 
-def buttons(view: discord.ui.View) -> list[discord.ui.Button]:
-	"""The vote buttons a suggestion's view shows."""
-	items = [child.item for child in view.children if isinstance(child, SuggestionVoteButton)]
-	assert len(items) == len(view.children)
-	return items
+def buttons(view: discord.ui.LayoutView) -> list[discord.ui.Button]:
+	"""The vote buttons a suggestion's layout shows."""
+	return [item for item in view.walk_children() if isinstance(item, discord.ui.Button)]
 
 
-def counts(view: discord.ui.View) -> tuple[str | None, str | None]:
+def text(view: discord.ui.LayoutView) -> str:
+	"""Everything a suggestion's layout says."""
+	return "\n".join(item.content for item in view.walk_children() if isinstance(item, discord.ui.TextDisplay))
+
+
+def counts(view: discord.ui.LayoutView) -> tuple[str | None, str | None]:
 	up, down = buttons(view)
 	return up.label, down.label
 
@@ -117,18 +120,20 @@ async def posted_view(channel: MagicMock) -> discord.ui.View:
 # Posting
 
 
-async def test_suggest_posts_the_embed_with_vote_buttons_and_records_the_message(cog, api, guild, channel):
+async def test_suggest_posts_the_layout_with_vote_buttons_and_records_the_message(cog, api, guild, channel):
 	enable(api)
 	ctx = make_ctx(guild)
 
 	await suggest(cog, ctx)
 
 	kwargs = channel.send.call_args.kwargs
-	embed = kwargs["embeds"][0]
-	assert embed.title == "Suggestion #1"
-	assert embed.description == "More emoji"
-	assert f"<@{AUTHOR}>" in [field.value for field in embed.fields]
-	assert counts(kwargs["view"]) == ("0", "0")
+	assert "embeds" not in kwargs
+	assert isinstance(kwargs["view"], discord.ui.LayoutView)
+	shown = text(kwargs["view"])
+	assert "Suggestion #1" in shown
+	assert "More emoji" in shown
+	assert f"<@{AUTHOR}>" in shown
+	assert counts(kwargs["view"]) == ("👍 0", "👎 0")
 	assert [button.custom_id for button in buttons(kwargs["view"])] == ["suggestion:1:up", "suggestion:1:down"]
 	stored = await api.get(GUILD, 1)
 	assert stored is not None
@@ -142,7 +147,7 @@ async def test_suggestions_are_numbered_in_order(cog, api, guild, channel):
 	await suggest(cog, make_ctx(guild))
 	await suggest(cog, make_ctx(guild), "Another")
 
-	assert channel.send.call_args.kwargs["embeds"][0].title == "Suggestion #2"
+	assert "Suggestion #2" in text(channel.send.call_args.kwargs["view"])
 
 
 async def test_suggest_says_so_when_suggestions_are_off(cog, api, guild, channel):
@@ -229,7 +234,7 @@ async def test_votes_update_the_counts_on_the_buttons(cog, api, guild):
 		await cog.handle_vote(interaction, 1, vote)
 		shown.append(counts(interaction.response.edit_message.call_args.kwargs["view"]))
 
-	assert shown == [("1", "0"), ("1", "1"), ("2", "1")]
+	assert shown == [("👍 1", "👎 0"), ("👍 1", "👎 1"), ("👍 2", "👎 1")]
 
 
 async def test_voting_the_same_way_twice_takes_the_vote_back_and_the_other_way_switches_it(cog, api, guild):
@@ -242,7 +247,7 @@ async def test_voting_the_same_way_twice_takes_the_vote_back_and_the_other_way_s
 		await cog.handle_vote(interaction, 1, vote)
 		shown.append(counts(interaction.response.edit_message.call_args.kwargs["view"]))
 
-	assert shown == [("1", "0"), ("0", "0"), ("1", "0"), ("0", "1")]
+	assert shown == [("👍 1", "👎 0"), ("👍 0", "👎 0"), ("👍 1", "👎 0"), ("👍 0", "👎 1")]
 
 
 async def test_voting_on_an_unknown_suggestion_answers_with_an_error(cog, api):
@@ -303,24 +308,24 @@ async def test_approving_records_the_decision_and_re_renders_the_message_with_di
 	)
 	channel.get_partial_message.assert_called_with(MESSAGE)
 	edit = channel.get_partial_message.return_value.edit.call_args.kwargs
-	fields = {field.name: field.value for field in edit["embeds"][0].fields}
-	assert fields["Status"] == "✅ Approved"
-	assert fields["Reason"] == "Good idea"
-	assert fields["Approved by"] == f"<@{MODERATOR}>"
+	shown = text(edit["view"])
+	assert "**Status:** ✅ Approved" in shown
+	assert "**Reason:** Good idea" in shown
+	assert f"**Approved by:** <@{MODERATOR}>" in shown
 	assert [button.disabled for button in buttons(edit["view"])] == [True, True]
-	assert counts(edit["view"]) == ("1", "0")
+	assert counts(edit["view"]) == ("👍 1", "👎 0")
 	ctx.send.assert_awaited_once_with("suggestions.decision.approved", number=1)
 
 
-async def test_denying_without_a_reason_shows_no_reason_field(cog, api, guild, channel):
+async def test_denying_without_a_reason_shows_no_reason_line(cog, api, guild, channel):
 	enable(api)
 	await suggest(cog, make_ctx(guild))
 
 	await cog.deny.callback(cog, make_ctx(guild, MODERATOR), 1, reason=None)
 
-	embed = channel.get_partial_message.return_value.edit.call_args.kwargs["embeds"][0]
-	assert "Reason" not in [field.name for field in embed.fields]
-	assert {field.name: field.value for field in embed.fields}["Status"] == "❌ Denied"
+	shown = text(channel.get_partial_message.return_value.edit.call_args.kwargs["view"])
+	assert "Reason" not in shown
+	assert "**Status:** ❌ Denied" in shown
 
 
 async def test_a_decided_suggestion_refuses_votes_with_an_error(cog, api, guild):

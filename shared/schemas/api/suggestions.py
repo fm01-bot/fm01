@@ -8,6 +8,7 @@ from api.snowflake import Snowflake
 
 __all__ = (
 	"MAX_SUGGESTION_LENGTH",
+	"MAX_SUGGESTION_NUMBER",
 	"MAX_SUGGESTION_REASON_LENGTH",
 	"SUGGESTIONS_SETTING",
 	"CastVote",
@@ -27,6 +28,9 @@ SUGGESTIONS_SETTING = "suggestions"
 
 MAX_SUGGESTION_LENGTH = 1000
 """The most characters a suggestion may have."""
+
+MAX_SUGGESTION_NUMBER = 2**31 - 1
+"""The highest suggestion number: the column is a PostgreSQL ``integer``."""
 
 MAX_SUGGESTION_REASON_LENGTH = 500
 """The most characters a decision's reason may have."""

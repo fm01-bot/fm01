@@ -189,7 +189,9 @@ def _without_empty(data: Any) -> Any:
 	"""
 	if isinstance(data, dict):
 		cleaned = {key: _without_empty(value) for key, value in data.items()}
-		return {key: value for key, value in cleaned.items() if value not in ("", {}, [])}
+		kept = {key: value for key, value in cleaned.items() if value not in ("", {}, [])}
+		# An embed field without its value is invalid, so it goes as a whole.
+		return {} if "value" in data and "value" not in kept else kept
 	if isinstance(data, list):
 		cleaned = [_without_empty(item) for item in data]
 		return [item for item in cleaned if item not in ("", {}, [])]

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from api import (
+	MAX_SUGGESTION_NUMBER,
 	CastVote,
 	Decide,
 	ErrorCode,
@@ -13,7 +16,7 @@ from api import (
 	SuggestionMessage,
 	VoteResult,
 )
-from fastapi import APIRouter
+from fastapi import APIRouter, Path
 
 from app.auth import ManagedGuildId, Origin, State
 from app.errors import ApiError
@@ -22,6 +25,9 @@ __all__ = ("dashboard", "internal")
 
 GUILD_TEXT = 0
 """Discord's channel type for a plain text channel, the only kind suggestions can be posted in."""
+
+SuggestionNumber = Annotated[int, Path(ge=1, le=MAX_SUGGESTION_NUMBER)]
+"""A suggestion number in a path. Out of range it is ``invalid_request``, not a database error."""
 
 internal = APIRouter(tags=["suggestions"])
 dashboard = APIRouter(prefix="/guilds/{guild_id}/settings/suggestions", tags=["suggestions"])
@@ -98,7 +104,7 @@ async def create_suggestion(guild_id: Snowflake, body: NewSuggestion, state: Sta
 
 
 @internal.get("/guilds/{guild_id}/suggestions/{number}")
-async def get_suggestion(guild_id: Snowflake, number: int, state: State) -> Suggestion:
+async def get_suggestion(guild_id: Snowflake, number: SuggestionNumber, state: State) -> Suggestion:
 	"""Get a suggestion.
 
 	\f
@@ -117,7 +123,9 @@ async def get_suggestion(guild_id: Snowflake, number: int, state: State) -> Sugg
 
 
 @internal.put("/guilds/{guild_id}/suggestions/{number}/message")
-async def set_suggestion_message(guild_id: Snowflake, number: int, body: SuggestionMessage, state: State) -> Suggestion:
+async def set_suggestion_message(
+	guild_id: Snowflake, number: SuggestionNumber, body: SuggestionMessage, state: State
+) -> Suggestion:
 	"""Record the message the bot posted for a suggestion.
 
 	\f
@@ -137,7 +145,7 @@ async def set_suggestion_message(guild_id: Snowflake, number: int, body: Suggest
 
 
 @internal.post("/guilds/{guild_id}/suggestions/{number}/votes")
-async def vote_on_suggestion(guild_id: Snowflake, number: int, body: CastVote, state: State) -> VoteResult:
+async def vote_on_suggestion(guild_id: Snowflake, number: SuggestionNumber, body: CastVote, state: State) -> VoteResult:
 	"""Cast a vote. The same vote again takes it back, the opposite vote replaces it.
 
 	\f
@@ -157,7 +165,7 @@ async def vote_on_suggestion(guild_id: Snowflake, number: int, body: CastVote, s
 
 
 @internal.post("/guilds/{guild_id}/suggestions/{number}/decision")
-async def decide_suggestion(guild_id: Snowflake, number: int, body: Decide, state: State) -> Suggestion:
+async def decide_suggestion(guild_id: Snowflake, number: SuggestionNumber, body: Decide, state: State) -> Suggestion:
 	"""Approve or deny a suggestion. Deciding again overwrites the earlier decision.
 
 	\f
