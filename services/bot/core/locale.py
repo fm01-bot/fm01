@@ -17,9 +17,43 @@ from typing import Any
 
 import discord
 
-__all__ = ("DEFAULT_LOCALE", "normalize_locale", "resolve_locale")
+__all__ = ("DEFAULT_LOCALE", "merge_translation", "normalize_locale", "resolve_locale")
 
 DEFAULT_LOCALE = "en"
+
+# Text values the code reads, not people: always English, whatever a translation says.
+FIXED_KEYS = frozenset(
+	{"type", "style", "custom_id", "url", "icon_url", "timestamp", "color", "accent_color", "allowed_mentions"}
+)
+
+
+def merge_translation(source: Any, translation: Any) -> Any:
+	"""Return ``source`` (the English file) with ``translation``'s non-empty texts wherever ``source`` has text.
+
+	Weblate leaves untranslated strings out, so a translation is often partial. Structure, booleans and numbers
+	(``inline``, ``ephemeral``, colours), ``FIXED_KEYS`` and anything the translation lacks always come from ``source``.
+
+	Args:
+		source: The English data.
+		translation: The same data in another language, possibly partial or stale.
+
+	Returns:
+		Any: A complete copy of ``source`` with the translated texts.
+	"""
+	if isinstance(source, dict):
+		translated = translation if isinstance(translation, dict) else {}
+		return {
+			key: value if key in FIXED_KEYS else merge_translation(value, translated.get(key))
+			for key, value in source.items()
+		}
+	if isinstance(source, list):
+		translated = translation if isinstance(translation, list) else []
+		return [
+			merge_translation(value, translated[i] if i < len(translated) else None) for i, value in enumerate(source)
+		]
+	if isinstance(source, str) and isinstance(translation, str) and translation:
+		return translation
+	return source
 
 
 def normalize_locale(locale: str | discord.Locale | None) -> str | None:

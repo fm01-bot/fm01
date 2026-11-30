@@ -1,7 +1,9 @@
+import en from '@shared/localization/website/en.json'
+import { mergeTranslation } from '@/_lib/functions/mergeTranslation'
 
 const dictionaries = {
-    en: () => import('@shared/localization/website/en.json').then((module) => module.default),
-    hu: () => import('@shared/localization/website/hu.json').then((module) => module.default),
+    en: async () => en,
+    hu: () => import('@shared/localization/website/hu.json').then((module) => mergeTranslation(en, module.default)),
 }
 
 export type Locale = keyof typeof dictionaries

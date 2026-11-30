@@ -11,7 +11,7 @@ Project rules live in `AGENTS.md` files (imported above, plus one per service). 
 | `services/bot/`                        | Python Discord bot (uv, ruff, ty, pytest, just)                 |
 | `services/migrations/`                 | Alembic schema migrations for the bot's PostgreSQL              |
 | `services/website/`                    | Next.js site (pnpm, MDX legal docs, custom `server.ts`)         |
-| `services/{gateway-proxy,lavalink,proxy}/` | Infrastructure configs used by `compose.yml`               |
+| `services/{gateway-proxy,lavalink,proxy,weblate}/` | Infrastructure configs used by `compose.yml`               |
 | `shared/localization/responses/`       | Bot response texts (`en.l10n.json`, `hu.l10n.json`)             |
 | `shared/localization/slash_commands/`  | Slash command names and descriptions                            |
 | `compose.yml`                          | All runtime services; published ports bind to `127.0.0.1`      |

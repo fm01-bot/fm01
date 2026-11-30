@@ -90,7 +90,6 @@
     "afk": "💤 AFK",
     "automod": "🤖 AutoMod",
     "basic": "⚙️ Alap",
-    "cases": "⚔️ Szankciók",
     "config": "🔧 Konfiguráció",
     "economy": "💰 Economy",
     "giveaway": "🎉 Nyereményjáték",
@@ -295,10 +294,8 @@
     },
     "message": {
       "already_joined": {
-        "content": "Már beléptél ebbe a nyereményjátékba!",
         "ephemeral": true
       },
-      "button": "🎉 {participants}",
       "ended": {
         "content": "A nyereményjátéknak már vége!",
         "ephemeral": true
@@ -308,31 +305,7 @@
         "ephemeral": true
       }
     },
-    "start": {
-      "response": {
-        "embeds": [
-          {
-            "description": "{prize}",
-            "fields": [
-              {
-                "inline": true,
-                "name": "Nyertesek száma",
-                "value": "{winners}"
-              },
-              {
-                "inline": true,
-                "name": "Vége",
-                "value": "{ends}"
-              }
-            ],
-            "footer": {
-              "text": "Nyomj a gombra hogy belépj a nyereményjátékra!"
-            },
-            "title": "🎉 Nyereményjáték!"
-          }
-        ]
-      }
-    }
+    "start": {}
   },
   "help": {
     "bot": {

@@ -27,7 +27,7 @@ from args.text_channel import TextChannel
 from args.track import Track
 from args.user import User
 from core.context import Context
-from core.locale import resolve_locale
+from core.locale import DEFAULT_LOCALE, merge_translation, resolve_locale
 from discord.ext import commands, localization
 
 from helpers.formatting import SafeFormatter, StrictFormatter
@@ -170,6 +170,7 @@ class CustomResponse:
 		"""
 		self.client = client
 		self.name = name
+		self._loaded: dict[str, dict] = {}
 		self.localizations: dict[str, dict] = {}
 		self._localizer: CustomLocalization | None = None
 		self._last_debug_reload: float = 0
@@ -490,10 +491,10 @@ class CustomResponse:
 		if isinstance(data_or_path, dict):
 			for lang, translations in data_or_path.items():
 				if isinstance(translations, dict):
-					self.localizations.setdefault(lang, {}).update(translations)
+					self._loaded.setdefault(lang, {}).update(translations)
 				else:
-					self.localizations[lang] = translations
-			self._localizer = CustomLocalization(self.localizations, default_locale="en")
+					self._loaded[lang] = translations
+			self._build_localizer()
 		elif isinstance(data_or_path, str):
 			self.load_localizations(data_or_path)
 
@@ -506,11 +507,19 @@ class CustomResponse:
 					data = json.load(f)
 					if not isinstance(data, dict):
 						raise TypeError(f"Expected dict in {file_path}, got {type(data).__name__}")
-					self.localizations.setdefault(lang, {}).update(data)
+					self._loaded.setdefault(lang, {}).update(data)
 			except (OSError, json.JSONDecodeError) as e:
 				logger.warning(f"Failed to load {file_path}: {e}")
 
-		self._localizer = CustomLocalization(self.localizations, default_locale="en")
+		self._build_localizer()
+
+	def _build_localizer(self):
+		english = self._loaded.get(DEFAULT_LOCALE, {})
+		self.localizations = {
+			lang: data if lang == DEFAULT_LOCALE else merge_translation(english, data)
+			for lang, data in self._loaded.items()
+		}
+		self._localizer = CustomLocalization(self.localizations, default_locale=DEFAULT_LOCALE)
 
 	async def get_message(
 		self,

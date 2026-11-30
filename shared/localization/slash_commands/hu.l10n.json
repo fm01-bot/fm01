@@ -1,5 +1,4 @@
 {
-  "add": "add",
   "addmoney": {
     "args": {
       "account": {
@@ -72,7 +71,6 @@
     "name": "ban",
     "usage": "ban [felhasználó] (hossz) (indok)"
   },
-  "bot": "bot",
   "botinfo": {
     "desc": "Információ a botról",
     "name": "bot"
@@ -88,7 +86,6 @@
     "name": "buy",
     "usage": "shop buy [item]"
   },
-  "case": "eset",
   "casedel": {
     "args": {
       "case_id": {
@@ -186,7 +183,6 @@
     "desc": "Minden zenét kiszed a lejátszási sorból",
     "name": "töröl"
   },
-  "cog": "cog",
   "config": {
     "args": {
       "flags_and_args": {
@@ -231,7 +227,6 @@
     "name": "edit",
     "usage": "say edit [üzenet] [tartalom: 1...2000]"
   },
-  "emoji": "emoji",
   "emojiinfo": {
     "args": {
       "emoji_name": {
@@ -254,36 +249,9 @@
     "name": "emoji",
     "usage": "say emoji [üzenet: 1...20]"
   },
-  "endgiveaway": {
-    "args": {
-      "message": {
-        "desc": "A nyereményjáték üzenet-ID-je",
-        "name": "message_id"
-      }
-    },
-    "desc": "End a giveaway (must be in current channel)",
-    "name": "end",
-    "usage": "giveaway end [message_id]"
-  },
   "giveaway": {
-    "args": {
-      "duration": {
-        "desc": "The duration of the giveaway, e.x. 1d",
-        "name": "duration"
-      },
-      "prize": {
-        "desc": "The giveaway prize (required)",
-        "name": "prize"
-      },
-      "winners": {
-        "desc": "The number of max winners",
-        "name": "winners"
-      }
-    },
     "desc": "Start a giveaway",
-    "fallback": "start",
-    "name": "giveaway",
-    "usage": "giveaway [duration] (winners) [prize]"
+    "name": "giveaway"
   },
   "global": {
     "bank": "bank",
@@ -300,7 +268,6 @@
     "name": "info",
     "usage": "info [cucc]"
   },
-  "ip": "ip",
   "ipinfo": {
     "args": {
       "ip_addr": {
@@ -353,7 +320,6 @@
     "name": "ranglista",
     "usage": "ranglista (oldal)"
   },
-  "list": "lista",
   "loop": {
     "args": {
       "mode": {
@@ -475,7 +441,6 @@
     "name": "queue",
     "usage": "queue (oldal)"
   },
-  "remove": "remove",
   "remove_item": {
     "args": {
       "item_name": {
@@ -521,7 +486,6 @@
     "name": "reverse",
     "usage": "say reverse [üzenet: 1...2000]"
   },
-  "role": "rang",
   "roleinfo": {
     "args": {
       "role": {
@@ -556,7 +520,6 @@
     "name": "seek",
     "usage": "seek [másodperc]"
   },
-  "server": "szerver",
   "serverinfo": {
     "desc": "Információ a szerverről",
     "name": "szerver"
@@ -608,7 +571,6 @@
     "name": "slots",
     "usage": "slots [tét]"
   },
-  "slowmode": "slowmode",
   "sm": {
     "args": {
       "channel": {
@@ -644,7 +606,6 @@
     "desc": "Megállítja a lejátszást és törli a lejátszási listát",
     "name": "stop"
   },
-  "template": "sablon",
   "tmplteinfo": {
     "args": {
       "template": {
@@ -678,7 +639,6 @@
     "name": "unmute",
     "usage": "unmute [tag]"
   },
-  "user": "user",
   "userinfo": {
     "args": {
       "user": {

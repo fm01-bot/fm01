@@ -128,25 +128,20 @@ Discord.
 
 Voice sessions don't survive a bot restart: players that were playing stop and have to be started again.
 
-### Weblate and the proxy (optional)
+### Proxy (optional)
 
-Two opt-in profiles:
-
-- `proxy` runs Caddy with [`services/proxy/Caddyfile`](services/proxy/Caddyfile). It serves the website, the Public API
-  and Weblate, and gets their TLS certificates. It publishes ports 80 and 443, so nothing else on the host may use
-  them, and each domain's DNS must point at the host.
-- `weblate` runs [Weblate](https://weblate.org) at `weblate.fm01.bot`. It has its own Postgres and Redis, apart from the
-  bot's.
+The `proxy` profile runs Caddy with [`services/proxy/Caddyfile`](services/proxy/Caddyfile). It serves the website and
+the Public API and gets their TLS certificates:
 
 ```bash
-COMPOSE_PROFILES=proxy,weblate
-WEBLATE_DB_PASSWORD=...           # Weblate's own database
-WEBLATE_ADMIN_EMAIL=you@example.com
-# WEBLATE_ADMIN_PASSWORD=...      # unset: a random one is printed in the first `docker compose logs weblate`
+COMPOSE_PROFILES=proxy,website
+WEBSITE_DOMAIN=example.com        # default: localhost
+API_DOMAIN=api.example.com        # default: api.localhost
 ```
 
-To run Weblate locally without the proxy, set `WEBLATE_ENABLE_HTTPS=0` and `WEBLATE_SITE_DOMAIN=localhost:8080`
-(`WEBLATE_PORT` changes the port), run `docker compose up -d weblate`, and open <http://localhost:8080>.
+Each domain's DNS must point at the host, and nothing else on the host may use ports 80 and 443. With the defaults it
+runs locally at <https://localhost> and <https://api.localhost>, using Caddy's own certificates (your browser warns
+until you trust them). When 80 or 443 are taken, as on a dev machine, set `PROXY_HTTP_PORT` and `PROXY_HTTPS_PORT`
+(e.g. `8080` and `8443`) and open `https://localhost:8443`.
 
-Weblate sends no email until you configure SMTP (the `WEBLATE_EMAIL_*` variables in its
-[Docker docs](https://docs.weblate.org/en/latest/admin/install/docker.html)).
+The `weblate` profile runs fm01's own translation server; self-hosters can ignore it.
