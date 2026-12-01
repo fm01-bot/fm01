@@ -88,6 +88,13 @@ class FakeDiscord:
 	"""Channel ID -> channel object the bot can see."""
 	emojis: dict[int, set[int]] = field(default_factory=dict)
 	"""Guild ID -> IDs of its custom emojis."""
+	bot_id: int = 999
+	roles: dict[int, list[dict[str, Any]]] = field(default_factory=dict)
+	"""Guild ID -> its role objects."""
+	owners: dict[int, int] = field(default_factory=dict)
+	"""Guild ID -> its owner's user ID."""
+	members: dict[tuple[int, int], list[int]] = field(default_factory=dict)
+	"""(Guild ID, user ID) -> the member's role IDs."""
 	scope: str = "identify guilds"
 	calls: list[str] = field(default_factory=list)
 	revoked: list[str] = field(default_factory=list)
@@ -116,6 +123,8 @@ class FakeDiscord:
 			self.revoked.append(dict(httpx.QueryParams(request.content.decode()))["token"])
 			return httpx.Response(200, json={})
 		auth = request.headers.get("Authorization", "")
+		if path == "/users/@me" and auth.startswith("Bot "):
+			return httpx.Response(200, json={"id": str(self.bot_id), "username": "fm01"})
 		if path == "/users/@me":
 			user = self.users.get(auth.removeprefix("Bearer "))
 			return httpx.Response(200, json=user) if user else httpx.Response(401, json={})
@@ -130,10 +139,19 @@ class FakeDiscord:
 			if int(emoji) in self.emojis.get(int(guild), set()):
 				return httpx.Response(200, json={"id": emoji})
 			return httpx.Response(404, json={})
+		if path.startswith("/guilds/") and "/members/" in path and auth.startswith("Bot "):
+			guild, user = (int(part) for part in path.removeprefix("/guilds/").split("/members/"))
+			role_ids = self.members.get((guild, user))
+			if role_ids is None:
+				return httpx.Response(404, json={})
+			return httpx.Response(200, json={"user": {"id": str(user)}, "roles": [str(r) for r in role_ids]})
 		if path.startswith("/guilds/") and auth.startswith("Bot "):
 			guild_id = int(path.removeprefix("/guilds/"))
 			if guild_id in self.bot_guilds:
-				return httpx.Response(200, json={"id": str(guild_id)})
+				owner = str(self.owners.get(guild_id, 0))
+				return httpx.Response(
+					200, json={"id": str(guild_id), "owner_id": owner, "roles": self.roles.get(guild_id, [])}
+				)
 			return httpx.Response(403, json={})
 		return httpx.Response(404, json={})
 

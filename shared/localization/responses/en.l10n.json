@@ -3447,6 +3447,94 @@
     ],
     "reply": false
   },
+  "reaction_roles": {
+    "errors": {
+      "cannot_assign": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "content": "I can't hand out {roles}. Ask a moderator to move my role above them.",
+        "ephemeral": true
+      },
+      "failed": {
+        "content": "I couldn't change your roles. Try again later.",
+        "ephemeral": true
+      },
+      "gone": {
+        "content": "This role panel no longer exists.",
+        "ephemeral": true
+      }
+    },
+    "panel": {
+      "option": "{emoji} <@&{role_id}>",
+      "placeholder": "Pick every role you want to have",
+      "reactions": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "components": [
+          {
+            "accent_color": "#5865F2",
+            "components": [
+              {
+                "content": "### {title}\n{description}",
+                "type": "text_display"
+              },
+              {
+                "content": "{options}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "select": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "components": [
+          {
+            "accent_color": "#5865F2",
+            "components": [
+              {
+                "content": "### {title}\n{description}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      }
+    },
+    "select": {
+      "added": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "content": "Added {roles}.",
+        "ephemeral": true
+      },
+      "changed": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "content": "Added {added} and removed {removed}.",
+        "ephemeral": true
+      },
+      "removed": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "content": "Removed {roles}.",
+        "ephemeral": true
+      },
+      "unchanged": {
+        "content": "Your roles didn't change.",
+        "ephemeral": true
+      }
+    }
+  },
   "removemoney": {
     "errors": {
       "balance": {

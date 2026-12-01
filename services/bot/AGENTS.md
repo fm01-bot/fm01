@@ -42,7 +42,7 @@ This document defines architectural standards, technical conventions, and operat
 
 #### `core/` (Foundational Abstractions)
 
-- `api.py` (`ApiClient`): The API client, the bot's typed wrapper around the Internal API, one attribute per domain (`bot.api.economy`, `settings`, `bear_trap`, `starboard`, `suggestions`, `greetings`, `automod`, `log`, `cases`, `tickets`, `levels`, `afk`, `snapshots`, `shop`, `giveaways`, `alerts`, `blacklist`). Methods that look something up return `None` for `not_found`. Maps API error codes back to exceptions (`InsufficientFunds`, `ValueError`) and transport failures to `ApiUnavailable`, which the global error handler answers with `errors.api_unavailable`.
+- `api.py` (`ApiClient`): The API client, the bot's typed wrapper around the Internal API, one attribute per domain (`bot.api.economy`, `settings`, `bear_trap`, `starboard`, `reaction_roles`, `suggestions`, `greetings`, `automod`, `log`, `cases`, `tickets`, `levels`, `afk`, `snapshots`, `shop`, `giveaways`, `alerts`, `blacklist`). Methods that look something up return `None` for `not_found`. Maps API error codes back to exceptions (`InsufficientFunds`, `ValueError`) and transport failures to `ApiUnavailable`, which the global error handler answers with `errors.api_unavailable`.
 - `blacklist.py` (`Blacklist`, `Blacklisted`): The blacklist cached from the API (`bot.blacklist`), kept current by `BLACKLIST_CHANGED` events and enforced as a global bot check.
 - `bot.py` (`Bot`): Subclasses `commands.AutoShardedBot`. Manages the API client (`self.api`), prefix cache, clustering coordinator, event bus, message logging buffer, and global error handling.
 - `context.py` (`Context`): Subclasses `commands.Context`. Overrides `send()` to automatically intercept localization keys and format variables via `CustomResponse`.
@@ -76,7 +76,7 @@ Dataclasses decorated with `@dataclass(slots=True)` that wrap Discord objects (e
 - `automod.py`: Server protection rule engine (invite blocking, links, caps, spam, word filters).
 - `basic.py`: Core utility commands (`ping`, `uptime`).
 - `bear_trap.py`: The bear trap: soft-bans members who post in the trap channel and keeps the trap message (with its kick counter) in step with the `bear_trap` setting behind the API (`bot.api.bear_trap`).
-- `config.py` & `config_subcommands/`: Hierarchical CLI server settings management (`automod`, `beartrap`, `join`, `leave`, `level`, `log`, `prefix`, `starboard`, `suggestions`, `ticket`).
+- `config.py` & `config_subcommands/`: Hierarchical CLI server settings management (`automod`, `beartrap`, `join`, `leave`, `level`, `log`, `prefix`, `reactionroles`, `starboard`, `suggestions`, `ticket`).
 - `economy.py`: Virtual economy commands and the shop. Balances go through the Ledger in the API (`bot.api.economy`), the shop's items through `bot.api.shop`.
 - `help.py`: Dynamic help system subclassing `commands.HelpCommand` with paginated views.
 - `info.py`: Server, user, role, and bot diagnostic inspection commands.
@@ -84,6 +84,7 @@ Dataclasses decorated with `@dataclass(slots=True)` that wrap Discord objects (e
 - `level.py`: Message XP awarding, rank card generator (`?!level`), leaderboards (`?!levels`), and level role rewards.
 - `log.py`: Server event audit logger (message edits/deletions, member changes, channel updates). `LogSettings` is the log configuration guild setting; the config commands use it too.
 - `mod/`: Moderation command suite (`ban`, `kick`, `mute`, `warn`, `slowmode`, `purge`, `case`). `mod/cases.py` is the Case module: `CaseStore` opens, closes and expires cases through `bot.api.cases`. `Softban` has no command; the bear trap opens it.
+- `reaction_roles.py`: Reaction role panels: posts, edits, moves and deletes each panel message to match the `reaction_roles` setting, grants roles from reactions and from the select menu (`PanelSelect`, a `DynamicItem` keyed by the panel name). Panels are written through `bot.api.reaction_roles`.
 - `say.py`: Echo and Minecraft achievement message generators.
 - `setup.py`: Interactive first-time server setup helper.
 - `snapshot.py`: Guild structural backup and restoration system.

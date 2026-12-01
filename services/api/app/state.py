@@ -30,6 +30,7 @@ from app.leveling.store import LevelStore
 from app.log.store import LogStore
 from app.moderation.store import CaseStore
 from app.ratelimit import RateLimiter
+from app.reaction_roles.store import ReactionRoleStore
 from app.settings.store import GuildSettingsStore
 from app.shop.store import ShopStore
 from app.snapshots.store import SnapshotStore
@@ -51,6 +52,7 @@ class AppState:
 		guild_settings: The guild settings store.
 		bear_traps: The bear trap store.
 		starboards: The starboard store.
+		reaction_roles: The reaction role panel store.
 		greetings: The join and leave message store.
 		automod: The AutoMod configuration store.
 		log: The log configuration store.
@@ -76,6 +78,7 @@ class AppState:
 	guild_settings: GuildSettingsStore
 	bear_traps: BearTrapStore
 	starboards: StarboardStore
+	reaction_roles: ReactionRoleStore
 	suggestions: SuggestionStore
 	greetings: GreetingStore
 	automod: AutoModStore
@@ -146,6 +149,7 @@ def assemble(config: Settings, pool: asyncpg.Pool, redis: aioredis.Redis, http: 
 		guild_settings=GuildSettingsStore(pool, announcer),
 		bear_traps=BearTrapStore(pool, announcer),
 		starboards=StarboardStore(pool, announcer),
+		reaction_roles=ReactionRoleStore(pool, announcer),
 		suggestions=SuggestionStore(pool, announcer),
 		greetings=GreetingStore(pool, announcer),
 		automod=AutoModStore(pool, announcer),
