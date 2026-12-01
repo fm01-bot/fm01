@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, MagicMock
 import discord
 import pytest
 from cogs.reaction_roles import PanelSelect, ReactionRoles
+from core.api import ApiUnavailable
 from core.settings import GuildSettings
 from helpers.custom_response import CustomResponse
 
@@ -75,8 +76,13 @@ def make_channel(channel_id: int) -> MagicMock:
 	message.channel = channel
 	message.add_reaction = AsyncMock()
 	channel.send = AsyncMock(return_value=message)
+	fetched = MagicMock(spec=discord.Message)
+	fetched.id = MESSAGE
+	fetched.reactions = []
+	fetched.edit = AsyncMock()
+	fetched.add_reaction = AsyncMock()
+	channel.fetch_message = AsyncMock(return_value=fetched)
 	partial = MagicMock()
-	partial.edit = AsyncMock()
 	partial.delete = AsyncMock()
 	partial.add_reaction = AsyncMock()
 	partial.remove_reaction = AsyncMock()
@@ -119,6 +125,7 @@ def guild(roles, channels, member) -> MagicMock:
 	guild.get_emoji.return_value = None
 	guild.me.id = BOT
 	member.guild = guild
+	guild.fetch_member = AsyncMock(side_effect=lambda user_id: member)
 	return guild
 
 
@@ -197,12 +204,15 @@ def make_interaction(guild, member) -> MagicMock:
 	interaction.locale = discord.Locale.american_english
 	interaction.response = MagicMock()
 	interaction.response.send_message = AsyncMock()
+	interaction.response.defer = AsyncMock()
+	interaction.followup.send = AsyncMock()
 	return interaction
 
 
 def reply(interaction) -> str:
-	"""What the bot answered a select interaction with."""
-	return interaction.response.send_message.call_args.kwargs["content"]
+	"""What the bot answered a select interaction with: after acknowledging the pick, as a followup."""
+	interaction.response.defer.assert_awaited_once_with()
+	return interaction.followup.send.call_args.kwargs["content"]
 
 
 def held(member) -> set[int]:
@@ -295,6 +305,45 @@ async def test_the_select_menu_refuses_a_role_the_bot_cannot_assign(cog, guild, 
 	assert "<@&14>" in reply(interaction)
 
 
+async def test_the_select_menu_reads_the_member_fresh_so_fast_picks_do_not_stack(cog, guild, member, roles):
+	"""The member in a click is a snapshot; the bot's cache lags behind the roles it just changed."""
+	await add_panel(cog, select_panel(exclusive=True))
+	stale = MagicMock(spec=discord.Member)
+	stale.id = MEMBER
+	stale.roles = []
+	stale.guild = member.guild
+	member.roles = [roles[RED]]
+	interaction = make_interaction(guild, stale)
+
+	await cog.handle_select(interaction, "pings", [str(BLUE)])
+
+	assert held(member) == {BLUE}
+
+
+async def test_an_exclusive_reaction_reads_the_member_fresh(cog, member, roles):
+	await add_panel(cog, reactions_panel(exclusive=True))
+	stale = MagicMock(spec=discord.Member)
+	stale.id = MEMBER
+	stale.bot = False
+	stale.roles = []
+	stale.guild = member.guild
+	member.roles = [roles[RED]]
+
+	await cog.on_raw_reaction_add(reaction("🔵", member=stale))
+
+	assert held(member) == {BLUE}
+
+
+async def test_a_failed_role_change_is_answered(cog, guild, member):
+	await add_panel(cog, select_panel())
+	member.add_roles.side_effect = discord.Forbidden(MagicMock(status=403), "nope")
+	interaction = make_interaction(guild, member)
+
+	await cog.handle_select(interaction, "pings", [str(RED)])
+
+	assert reply(interaction) == "I couldn't change your roles. Try again later."
+
+
 async def test_a_select_on_a_panel_that_is_gone_says_so(cog, guild, member):
 	interaction = make_interaction(guild, member)
 
@@ -370,7 +419,7 @@ async def test_a_new_select_panel_shows_its_options(cog, channels):
 		("Red", str(RED), None),
 		("Blue team", str(BLUE), "Go blue"),
 	]
-	assert menu.placeholder == "Pick your roles"
+	assert menu.placeholder == "Pick every role you want to have"
 
 
 async def test_an_inclusive_select_lets_members_pick_every_option(cog, channels):
@@ -385,7 +434,7 @@ async def test_an_inclusive_select_lets_members_pick_every_option(cog, channels)
 async def test_a_changed_panel_is_edited_in_place_once(cog, channels):
 	await add_panel(cog, select_panel())
 	await cog.reconcile(GUILD)
-	partial = channels[CHANNEL].get_partial_message.return_value
+	partial = channels[CHANNEL].fetch_message.return_value
 
 	await cog.reconcile(GUILD)
 	assert partial.edit.await_count == 1
@@ -411,9 +460,7 @@ async def test_a_moved_panel_is_reposted_in_its_new_channel(cog, api, channels):
 
 async def test_a_message_deleted_by_hand_is_reposted(cog, api, channels):
 	await add_panel(cog, select_panel())
-	channels[CHANNEL].get_partial_message.return_value.edit.side_effect = discord.NotFound(
-		MagicMock(status=404), "gone"
-	)
+	channels[CHANNEL].fetch_message.side_effect = discord.NotFound(MagicMock(status=404), "gone")
 
 	await cog.reconcile(GUILD)
 
@@ -450,3 +497,47 @@ async def test_a_panel_the_bot_cannot_post_is_turned_off(cog, api, channels):
 
 	channels[CHANNEL].send.assert_not_awaited()
 	assert api.by_guild[GUILD]["pings"].enabled is False
+
+
+async def test_editing_a_reaction_panel_adds_only_its_missing_reactions(cog, channels):
+	await add_panel(cog, reactions_panel())
+	fetched = channels[CHANNEL].fetch_message.return_value
+	fetched.reactions = [SimpleNamespace(emoji="🔴", me=True), SimpleNamespace(emoji="🔵", me=False)]
+
+	await cog.reconcile(GUILD)
+
+	fetched.edit.assert_awaited_once()
+	assert [c.args[0] for c in fetched.add_reaction.await_args_list] == ["🔵"]
+
+
+async def test_a_renamed_panel_keeps_its_message(cog, api, channels):
+	await add_panel(cog, select_panel())
+	await cog.reconcile(GUILD)
+
+	renamed = api.by_guild[GUILD].pop("pings").model_copy(update={"name": "roles"})
+	api.by_guild[GUILD]["roles"] = renamed
+	cog.setting.remember(GUILD, [renamed])
+	await cog.reconcile(GUILD)
+
+	channels[CHANNEL].get_partial_message.return_value.delete.assert_not_awaited()
+	channels[CHANNEL].send.assert_not_awaited()
+
+
+async def test_a_message_the_api_could_not_record_is_taken_down_again(cog, api, channels):
+	await add_panel(cog, select_panel(message_channel_id=None, message_id=None))
+	api.set_message = AsyncMock(side_effect=ApiUnavailable("down"))
+
+	await cog.reconcile(GUILD)
+
+	channels[CHANNEL].send.return_value.delete.assert_awaited_once()
+
+
+async def test_turning_a_panel_off_keeps_a_newer_edit(cog, api, channels):
+	await add_panel(cog, select_panel(message_channel_id=None, message_id=None))
+	channels[CHANNEL].permissions_for.return_value = discord.Permissions(view_channel=True)
+	api.by_guild[GUILD]["pings"] = api.by_guild[GUILD]["pings"].model_copy(update={"title": "Edited meanwhile"})
+
+	await cog.reconcile(GUILD)
+
+	assert api.by_guild[GUILD]["pings"].enabled is False
+	assert api.by_guild[GUILD]["pings"].title == "Edited meanwhile"

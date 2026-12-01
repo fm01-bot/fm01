@@ -17,6 +17,7 @@ from typing import Any
 
 import discord
 from core import Bot
+from core.api import ApiError, ApiUnavailable
 from core.context import VALID_SEND_KWARGS
 from core.settings import GuildSetting
 from discord.ext import commands
@@ -32,6 +33,8 @@ logger = logging.getLogger(__name__)
 REQUIRED_PERMISSIONS = ("view_channel", "send_messages", "read_message_history", "add_reactions")
 """Permissions the bot needs in a panel's channel to post the panel and its reactions."""
 AUDIT_REASON = "Reaction roles"
+FOLLOWUP_KWARGS = frozenset({"content", "embed", "embeds", "allowed_mentions", "view", "ephemeral", "silent"})
+"""The send arguments a followup takes. Visibility still comes from the localization key."""
 
 
 def missing_permissions(channel: discord.TextChannel) -> list[str]:
@@ -40,8 +43,10 @@ def missing_permissions(channel: discord.TextChannel) -> list[str]:
 	return [name for name in REQUIRED_PERMISSIONS if not getattr(permissions, name)]
 
 
-def emoji_key(emoji: discord.PartialEmoji) -> str:
+def emoji_key(emoji: discord.PartialEmoji | discord.Emoji | str) -> str:
 	"""A reaction's emoji as panels store it: a custom emoji's ID, or the unicode emoji."""
+	if isinstance(emoji, str):
+		return emoji
 	return str(emoji.id) if emoji.id else str(emoji.name)
 
 
@@ -187,8 +192,11 @@ class ReactionRoles(commands.Cog, name="ReactionRoles"):
 			panels = await self.setting.get(guild_id)
 			rendered = self._rendered.setdefault(guild_id, {})
 			names = {panel.name for panel in panels}
+			kept = {panel.message_id for panel in panels}
 			for name in [name for name in rendered if name not in names]:
-				await self._delete_message(guild, rendered.pop(name))
+				gone = rendered.pop(name)
+				if gone.message_id not in kept:  # a renamed panel keeps its message
+					await self._delete_message(guild, gone)
 			for panel in panels:
 				await self._reconcile_panel(guild, panel, rendered)
 
@@ -215,15 +223,17 @@ class ReactionRoles(commands.Cog, name="ReactionRoles"):
 		channel = guild.get_channel(panel.message_channel_id or 0)
 		if not isinstance(channel, discord.TextChannel) or panel.message_id is None:
 			return False
-		message = channel.get_partial_message(panel.message_id)
 		try:
+			message = await channel.fetch_message(panel.message_id)
 			await message.edit(view=kwargs.get("view"), allowed_mentions=kwargs.get("allowed_mentions"))
 		except discord.NotFound:
 			return False
 		except discord.HTTPException:
 			logger.warning(f"Couldn't edit reaction role panel {panel.name} in {guild.id}", exc_info=True)
 			return True  # unknown; better than posting a duplicate
-		await self._add_reactions(guild, message, panel)
+		# Only the missing ones: re-adding all of them for every panel after a restart would hit the rate limits.
+		present = {emoji_key(reaction.emoji) for reaction in message.reactions if reaction.me}
+		await self._add_reactions(guild, message, panel, skip=present)
 		return True
 
 	async def _post(self, guild: discord.Guild, panel: ReactionRolePanel, kwargs: dict[str, Any]) -> ReactionRolePanel:
@@ -237,14 +247,25 @@ class ReactionRoles(commands.Cog, name="ReactionRoles"):
 			logger.warning(f"Turning off reaction role panel {panel.name} in {guild.id}", exc_info=True)
 			return await self._turn_off(guild.id, panel)
 		await self._add_reactions(guild, message, panel)
-		return await self._record(guild.id, panel, message)
+		try:
+			return await self._record(guild.id, panel, message)
+		except (ApiError, ApiUnavailable):
+			# Unrecorded, the next run would post it again and leave this one behind.
+			logger.warning(f"Couldn't record reaction role panel {panel.name} in {guild.id}", exc_info=True)
+			try:
+				await message.delete()
+			except discord.HTTPException:
+				pass
+			return panel
 
 	async def _add_reactions(
-		self, guild: discord.Guild, message: discord.Message | discord.PartialMessage, panel: ReactionRolePanel
+		self, guild: discord.Guild, message: discord.Message, panel: ReactionRolePanel, skip: set[str] | None = None
 	) -> None:
 		if not isinstance(panel, ReactionsPanel):
 			return
 		for option in panel.options:
+			if skip and option.emoji in skip:
+				continue
 			try:
 				await message.add_reaction(self._emoji(guild, option.emoji))
 			except discord.HTTPException:
@@ -273,8 +294,12 @@ class ReactionRoles(commands.Cog, name="ReactionRoles"):
 		return stored
 
 	async def _turn_off(self, guild_id: int, panel: ReactionRolePanel) -> ReactionRolePanel:
+		# Re-read it, so an edit saved since this reconcile started isn't overwritten.
+		fresh = next((p for p in await self.bot.api.reaction_roles.panels(guild_id) if p.name == panel.name), None)
+		if fresh is None:
+			return panel
 		stored = await self.bot.api.reaction_roles.replace(
-			guild_id, panel.name, panel.model_copy(update={"enabled": False})
+			guild_id, panel.name, fresh.model_copy(update={"enabled": False})
 		)
 		self._remember(guild_id, stored)
 		return stored
@@ -362,6 +387,15 @@ class ReactionRoles(commands.Cog, name="ReactionRoles"):
 			await member.remove_roles(*(discord.Object(role_id) for role_id in remove_ids), reason=AUDIT_REASON)
 		return add_ids, remove_ids
 
+	@staticmethod
+	async def _fresh(member: discord.Member) -> discord.Member:
+		"""The member as Discord has it now. The cache lags behind role changes the bot just made, so a quick second
+		pick computed from it would miss roles to replace."""
+		try:
+			return await member.guild.fetch_member(member.id)
+		except discord.HTTPException:
+			return member
+
 	def _panel_by_message(self, guild_id: int, message_id: int) -> ReactionsPanel | None:
 		for panel in self.panels(guild_id):
 			if isinstance(panel, ReactionsPanel) and panel.message_id == message_id:
@@ -397,6 +431,8 @@ class ReactionRoles(commands.Cog, name="ReactionRoles"):
 			return
 
 		async with self._member_locks[(guild.id, member.id)]:
+			if panel.exclusive and added:
+				member = await self._fresh(member)
 			picked, unpicked = ({option.role_id}, set()) if added else (set(), {option.role_id})
 			try:
 				_, removed = await self._apply(member, panel, picked, unpicked)
@@ -432,6 +468,7 @@ class ReactionRoles(commands.Cog, name="ReactionRoles"):
 			name: The panel's name.
 			values: The picked options' values (role IDs).
 		"""
+		await interaction.response.defer()  # role changes can take longer than Discord waits for the first answer
 		guild, member = interaction.guild, interaction.user
 		panel = next((p for p in self.panels(interaction.guild_id or 0) if p.name == name), None)
 		if guild is None or not isinstance(member, discord.Member) or not isinstance(panel, SelectPanel):
@@ -443,9 +480,13 @@ class ReactionRoles(commands.Cog, name="ReactionRoles"):
 			# A pick replaces all of the member's panel roles, so it is applied as inclusive: pick, drop the rest.
 			as_inclusive = panel.model_copy(update={"exclusive": False})
 			try:
-				add, remove = await self._apply(member, as_inclusive, picked, panel_roles - picked)
+				add, remove = await self._apply(await self._fresh(member), as_inclusive, picked, panel_roles - picked)
 			except CannotAssign as exc:
 				await self._respond(interaction, "reaction_roles.errors.cannot_assign", roles=_mentions(exc.role_ids))
+				return
+			except discord.HTTPException:
+				logger.warning(f"Couldn't change reaction roles of {member.id} in {guild.id}", exc_info=True)
+				await self._respond(interaction, "reaction_roles.errors.failed")
 				return
 		if add and remove:
 			await self._respond(
@@ -460,7 +501,7 @@ class ReactionRoles(commands.Cog, name="ReactionRoles"):
 
 	async def _respond(self, interaction: discord.Interaction, key: str, **kwargs: Any) -> None:
 		payload = _send_kwargs(await self.bot.custom_response.get_message(key, interaction, **kwargs))
-		await interaction.response.send_message(**payload)
+		await interaction.followup.send(**{k: v for k, v in payload.items() if k in FOLLOWUP_KWARGS})
 
 
 async def setup(bot: Bot) -> None:

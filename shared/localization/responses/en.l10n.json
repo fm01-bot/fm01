@@ -3456,6 +3456,10 @@
         "content": "I can't hand out {roles}. Ask a moderator to move my role above them.",
         "ephemeral": true
       },
+      "failed": {
+        "content": "I couldn't change your roles. Try again later.",
+        "ephemeral": true
+      },
       "gone": {
         "content": "This role panel no longer exists.",
         "ephemeral": true
@@ -3463,7 +3467,7 @@
     },
     "panel": {
       "option": "{emoji} <@&{role_id}>",
-      "placeholder": "Pick your roles",
+      "placeholder": "Pick every role you want to have",
       "reactions": {
         "allowed_mentions": [
           "none"

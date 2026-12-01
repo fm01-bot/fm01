@@ -66,7 +66,8 @@ class _Panel(BaseModel):
 	enabled: bool = True
 	"""The bot turns a panel off when it can't post in its channel. An off panel has no message."""
 	title: Annotated[str, StringConstraints(max_length=256)] | None = None
-	description: Annotated[str, StringConstraints(max_length=4000)] | None = None
+	description: Annotated[str, StringConstraints(max_length=3000)] | None = None
+	"""Leaves room for the title and the option list in Discord's 4000 characters of text per message."""
 	message_channel_id: Snowflake | None = None
 	"""Where the bot posted the panel. Read-only: the bot records it, writes ignore it."""
 	message_id: Snowflake | None = None

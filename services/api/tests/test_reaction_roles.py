@@ -176,6 +176,7 @@ def _reaction_options(count: int) -> list[dict]:
 		reactions(kind="buttons"),
 		reactions(name="Has Caps"),
 		reactions(title="x" * 257),
+		reactions(description="x" * 3001),
 	],
 	ids=[
 		"21 reactions",
@@ -189,6 +190,7 @@ def _reaction_options(count: int) -> list[dict]:
 		"unknown kind",
 		"bad name",
 		"title too long",
+		"description too long",
 	],
 )
 async def test_invalid_panels_are_rejected(api, body):
