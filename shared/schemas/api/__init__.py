@@ -23,13 +23,7 @@ from api.automod import (
 	AUTOMOD_SETTING,
 	AutoModConfig,
 )
-from api.blacklist import (
-	BLACKLIST_CHANGED,
-	BlacklistAdd,
-	BlacklistChanged,
-	BlacklistEntry,
-	BlacklistKind,
-)
+from api.autorole import AUTOROLE_SETTING, MAX_AUTOROLES, AutoRoles
 from api.bear_trap import (
 	BEAR_TRAP_SETTING,
 	BearTrap,
@@ -38,6 +32,13 @@ from api.bear_trap import (
 	BearTrapMessage,
 	BearTrapState,
 	GuildBearTrap,
+)
+from api.blacklist import (
+	BLACKLIST_CHANGED,
+	BlacklistAdd,
+	BlacklistChanged,
+	BlacklistEntry,
+	BlacklistKind,
 )
 from api.dashboard import DashboardUser, ManagedGuild, SessionExchange, SessionGrant
 from api.economy import (
@@ -209,6 +210,7 @@ from api.tickets import (
 __all__ = (
 	"ALL_LOG_MODULES",
 	"AUTOMOD_SETTING",
+	"AUTOROLE_SETTING",
 	"BEAR_TRAP_SETTING",
 	"BLACKLIST_CHANGED",
 	"EVENTS_CHANNEL",
@@ -224,6 +226,7 @@ __all__ = (
 	"LOG_SETTING",
 	"MAX_ACTIVE_GIVEAWAYS",
 	"MAX_ALERTS",
+	"MAX_AUTOROLES",
 	"MAX_PANELS",
 	"MAX_REACTION_OPTIONS",
 	"MAX_SELECT_OPTIONS",
@@ -252,6 +255,7 @@ __all__ = (
 	"AlertMedia",
 	"Amount",
 	"AutoModConfig",
+	"AutoRoles",
 	"Balance",
 	"BearTrap",
 	"BearTrapChannel",

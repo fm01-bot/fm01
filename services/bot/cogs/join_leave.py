@@ -11,7 +11,7 @@ from args.member import Member
 from discord.ext import commands
 from helpers.formatting import SafeFormatter
 
-from api import GreetingConfig, GreetingKind, GreetingUpdate
+from api import AUTOROLE_SETTING, AutoRoles, GreetingConfig, GreetingKind, GreetingUpdate
 
 if TYPE_CHECKING:
 	from core import Bot
@@ -41,6 +41,19 @@ def greeting_setting(
 	return settings.add_remote(kind, load, None)
 
 
+def autorole_setting(settings: GuildSettings, api: ApiClient) -> GuildSetting[AutoRoles]:
+	"""Register a guild's autoroles, stored behind the API (usable without the cog loaded).
+
+	Args:
+		settings: The registry to add it to.
+		api: The API client it loads through.
+
+	Returns:
+		The setting. Empty for guilds without autoroles.
+	"""
+	return settings.add_remote(AUTOROLE_SETTING, api.autorole.get, None)
+
+
 async def update_greeting(bot: Bot, kind: GreetingKind, guild_id: int, changes: GreetingUpdate) -> GreetingConfig:
 	"""Change a guild's join or leave configuration and cache what the API stored.
 
@@ -63,6 +76,7 @@ class JoinLeave(commands.Cog, name="JoinLeave"):
 		self.client = client
 		self.join: GuildSetting[GreetingConfig | None] = greeting_setting(client.settings, client.api, "join")
 		self.leave: GuildSetting[GreetingConfig | None] = greeting_setting(client.settings, client.api, "leave")
+		self.autorole: GuildSetting[AutoRoles] = autorole_setting(client.settings, client.api)
 
 	def format_message(
 		self, template: str, member: discord.Member, channel: discord.abc.Messageable | None = None
@@ -103,10 +117,30 @@ class JoinLeave(commands.Cog, name="JoinLeave"):
 		except discord.HTTPException:
 			logger.debug(f"Failed to send {kind} message in {cfg.channel_id} for guild {member.guild.id}")
 
+	async def _grant_autoroles(self, member: discord.Member) -> None:
+		"""Gives ``member`` the guild's autoroles that still exist."""
+		config = await self.autorole.get(member.guild.id)
+		roles = [role for role in map(member.guild.get_role, config.role_ids) if role is not None]
+		if not roles:
+			return
+		reason = await self.client.custom_response.get_message("autorole.reason", member.guild)
+		try:
+			await member.add_roles(*roles, reason=reason if isinstance(reason, str) else None)
+		except discord.HTTPException:
+			logger.debug(f"Failed to grant autoroles to {member.id} in guild {member.guild.id}")
+
 	@commands.Cog.listener()
 	async def on_member_join(self, member: discord.Member):
 		if not member.bot:
+			if not member.pending:
+				await self._grant_autoroles(member)
 			await self._greet("join", await self.join.get(member.guild.id), member)
+
+	@commands.Cog.listener()
+	async def on_member_update(self, before: discord.Member, after: discord.Member):
+		# Members in membership screening get their autoroles once they pass it, not on join.
+		if before.pending and not after.pending and not after.bot:
+			await self._grant_autoroles(after)
 
 	@commands.Cog.listener()
 	async def on_member_remove(self, member: discord.Member):

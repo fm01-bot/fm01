@@ -17,6 +17,7 @@ from app.afk import routes as afk_routes
 from app.alerts import routes as alert_routes
 from app.auth import require_internal
 from app.automod import routes as automod_routes
+from app.autorole import routes as autorole_routes
 from app.bear_trap import routes as bear_trap_routes
 from app.blacklist import routes as blacklist_routes
 from app.config import Settings
@@ -100,6 +101,7 @@ def create_app(config: Settings | None = None, state_factory: StateFactory = bui
 	internal.include_router(bear_trap_routes.internal)
 	internal.include_router(starboard_routes.internal)
 	internal.include_router(reaction_role_routes.internal)
+	internal.include_router(autorole_routes.internal)
 	internal.include_router(suggestion_routes.internal)
 	for routes in (
 		greeting_routes,
@@ -123,6 +125,7 @@ def create_app(config: Settings | None = None, state_factory: StateFactory = bui
 	dashboard.include_router(bear_trap_routes.dashboard)
 	dashboard.include_router(starboard_routes.dashboard)
 	dashboard.include_router(reaction_role_routes.dashboard)
+	dashboard.include_router(autorole_routes.dashboard)
 	dashboard.include_router(suggestion_routes.dashboard)
 
 	public = APIRouter(prefix="/public")

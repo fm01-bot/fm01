@@ -34,6 +34,8 @@ class ErrorCode(StrEnum):
 	"""Another board in the guild has that emoji and threshold."""
 	INVALID_ROLE = "invalid_role"
 	"""The role doesn't exist in the guild, or the caller or the bot can't hand it out."""
+	AUTOROLE_LIMIT = "autorole_limit"
+	"""The guild already grants the most autoroles it may."""
 	REACTION_ROLE_LIMIT = "reaction_role_limit"
 	"""The guild already has the most reaction role panels it may have."""
 	REACTION_ROLE_NAME_TAKEN = "reaction_role_name_taken"
