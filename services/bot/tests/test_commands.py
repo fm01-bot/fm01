@@ -146,6 +146,7 @@ class TestStatusCog:
 		cmd1.qualified_name = "ping"
 		cmd1.hidden = False
 		mock_bot.commands = [cmd1]
+		mock_bot.health.guild_count = AsyncMock(return_value=41)
 
 		await cog.statusupdate()
 
@@ -154,12 +155,13 @@ class TestStatusCog:
 		assert presence_kwargs["status"] == discord.Status.online
 		activity = presence_kwargs["activity"]
 		assert isinstance(activity, discord.CustomActivity)
-		assert "2 servers | ?!ping" in activity.name
+		assert "41 servers | ?!ping" in activity.name
 
 	@pytest.mark.asyncio
 	async def test_statusupdate_empty_commands(self, mock_bot):
 		cog = Status(mock_bot)
 		mock_bot.commands = []
+		mock_bot.health.guild_count = AsyncMock(return_value=None)  # Redis unreadable: falls back to own guilds
 
 		await cog.statusupdate()
 

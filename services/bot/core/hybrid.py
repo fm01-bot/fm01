@@ -339,7 +339,7 @@ class HybridGroup(_CommandOptions, commands.HybridGroup):
 	def _ensure_assignment_on_copy(self, other: Self) -> Self:
 		return self._copy_options(super()._ensure_assignment_on_copy(other))
 
-	def command(  # type: ignore[override]
+	def command(  # ty: ignore[incompatible-method-override]
 		self,
 		name: str | app_commands.locale_str | None = None,
 		*args: Any,
