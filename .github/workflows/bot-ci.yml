@@ -47,5 +47,8 @@ jobs:
       - name: Verify Ruff formatting
         run: uv run ruff format --check .
 
+      - name: Type check
+        run: uv run ty check
+
       - name: Verify syntax and compilation
         run: uv run python -m compileall -q core cogs helpers args tests
