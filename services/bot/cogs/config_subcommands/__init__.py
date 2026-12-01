@@ -4,6 +4,7 @@ from helpers.cli_parser import CLINode
 
 from .alert import setup_alert_subcommands
 from .automod import setup_automod_subcommands
+from .autorole import setup_autorole_subcommands
 from .bear_trap import setup_bear_trap_subcommands
 from .join import setup_join_subcommands
 from .leave import setup_leave_subcommands
@@ -23,6 +24,7 @@ def register_all_subcommands(root_node: CLINode) -> None:
 	setup_log_subcommands(root_node)
 	setup_mod_subcommands(root_node)
 	setup_join_subcommands(root_node)
+	setup_autorole_subcommands(root_node)
 	setup_leave_subcommands(root_node)
 	setup_prefix_subcommands(root_node)
 	setup_locale_subcommands(root_node)

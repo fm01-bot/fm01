@@ -11,6 +11,7 @@ from api import (
 	EVENTS_CHANNEL,
 	LOG_SETTING,
 	AutoModConfig,
+	AutoRoles,
 	CaseClosed,
 	CaseCreate,
 	CaseFilter,
@@ -160,6 +161,26 @@ class FakeAutoMod:
 
 	async def set(self, guild_id: int, config: AutoModConfig) -> None:
 		self.configs[guild_id] = config.model_copy(deep=True)
+
+
+class FakeAutoRole:
+	"""`AutoRoleApi` over a dict of role ID lists by guild."""
+
+	def __init__(self) -> None:
+		self.roles: dict[int, list[int]] = {}
+
+	async def get(self, guild_id: int) -> AutoRoles:
+		return AutoRoles(role_ids=self.roles.get(guild_id, []))
+
+	async def add(self, guild_id: int, role_id: int) -> AutoRoles:
+		roles = self.roles.setdefault(guild_id, [])
+		if role_id not in roles:
+			roles.append(role_id)
+		return await self.get(guild_id)
+
+	async def remove(self, guild_id: int, role_id: int) -> AutoRoles:
+		self.roles[guild_id] = [r for r in self.roles.get(guild_id, []) if r != role_id]
+		return await self.get(guild_id)
 
 
 class FakeTickets:

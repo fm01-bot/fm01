@@ -15,6 +15,7 @@ from fastapi import Request
 from app.afk.store import AfkStore
 from app.alerts.store import AlertStore
 from app.automod.store import AutoModStore
+from app.autorole.store import AutoRoleStore
 from app.bear_trap.store import BearTrapStore
 from app.blacklist.store import BlacklistStore
 from app.config import Settings
@@ -53,6 +54,7 @@ class AppState:
 		bear_traps: The bear trap store.
 		starboards: The starboard store.
 		reaction_roles: The reaction role panel store.
+		autoroles: The autorole store.
 		greetings: The join and leave message store.
 		automod: The AutoMod configuration store.
 		log: The log configuration store.
@@ -79,6 +81,7 @@ class AppState:
 	bear_traps: BearTrapStore
 	starboards: StarboardStore
 	reaction_roles: ReactionRoleStore
+	autoroles: AutoRoleStore
 	suggestions: SuggestionStore
 	greetings: GreetingStore
 	automod: AutoModStore
@@ -150,6 +153,7 @@ def assemble(config: Settings, pool: asyncpg.Pool, redis: aioredis.Redis, http: 
 		bear_traps=BearTrapStore(pool, announcer),
 		starboards=StarboardStore(pool, announcer),
 		reaction_roles=ReactionRoleStore(pool, announcer),
+		autoroles=AutoRoleStore(pool, announcer),
 		suggestions=SuggestionStore(pool, announcer),
 		greetings=GreetingStore(pool, announcer),
 		automod=AutoModStore(pool, announcer),

@@ -6,6 +6,7 @@ from api import ErrorCode, GuildReactionRoles, PanelMessage, PanelName, Reaction
 from fastapi import APIRouter, Response
 
 from app.auth import CurrentSession, ManagedGuildId, Origin, RoleManagedGuildId, State
+from app.dashboard.roles import check_roles
 from app.errors import ApiError
 from app.state import AppState
 
@@ -107,11 +108,7 @@ async def internal_set_panel_message(
 
 
 async def _check_panel(state: AppState, guild_id: int, user_id: int, panel: ReactionRolePanel) -> None:
-	"""Check a panel's channel, emojis and roles against Discord.
-
-	A role is allowed only if it is a plain role of the guild (not ``@everyone``, not managed by an integration) below
-	the bot's top role, and below the caller's top role unless the caller owns the guild: otherwise a panel would hand
-	out roles its author couldn't.
+	"""Check a panel's channel, emojis and roles (see `check_roles`) against Discord.
 
 	Args:
 		state: The app state.
@@ -130,24 +127,7 @@ async def _check_panel(state: AppState, guild_id: int, user_id: int, panel: Reac
 		if emoji is not None and emoji.isdigit() and await state.discord.guild_emoji(guild_id, int(emoji)) is None:
 			raise ApiError(ErrorCode.INVALID_EMOJI, "the emoji is not a custom emoji of this guild")
 
-	guild = await state.discord.guild(guild_id)
-	if guild is None:
-		raise ApiError(ErrorCode.NOT_FOUND, "the bot is not in this guild")
-	roles = {int(role["id"]): role for role in guild.get("roles", [])}
-
-	async def top_position(member_id: int) -> float:
-		member = await state.discord.guild_member(guild_id, member_id)
-		if member is None:
-			return 0
-		return max((roles[int(r)]["position"] for r in member.get("roles", []) if int(r) in roles), default=0)
-
-	limit = await top_position(await state.discord.bot_user_id())
-	if int(guild.get("owner_id", 0)) != user_id:
-		limit = min(limit, await top_position(user_id))
-	for option in panel.options:
-		role = roles.get(option.role_id)
-		if role is None or option.role_id == guild_id or role.get("managed") or role["position"] >= limit:
-			raise ApiError(ErrorCode.INVALID_ROLE, f"role {option.role_id} can't be handed out by this panel")
+	await check_roles(state.discord, guild_id, user_id, (option.role_id for option in panel.options))
 
 
 @dashboard.get("")
