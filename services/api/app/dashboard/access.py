@@ -16,11 +16,20 @@ from app.dashboard.discord import DiscordClient, OAuthTokenSet
 from app.dashboard.sessions import Session, SessionStore
 from app.errors import ApiError
 
-__all__ = ("ADMINISTRATOR", "BAN_MEMBERS", "MANAGE_GUILD", "GuildAccess", "has_permission", "is_guild_manager")
+__all__ = (
+	"ADMINISTRATOR",
+	"BAN_MEMBERS",
+	"MANAGE_GUILD",
+	"MANAGE_ROLES",
+	"GuildAccess",
+	"has_permission",
+	"is_guild_manager",
+)
 
 BAN_MEMBERS = 1 << 2
 ADMINISTRATOR = 1 << 3
 MANAGE_GUILD = 1 << 5
+MANAGE_ROLES = 1 << 28
 _REFRESH_MARGIN = timedelta(minutes=1)
 _BOT_GUILDS_KEY = "fm01:bot:guilds"
 """The guilds the bot is in, across every cluster: the Redis set the bot's ``RedisStateStore`` keeps."""
