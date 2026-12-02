@@ -45,6 +45,7 @@ class DiscordClient:
 		self._client_id = client_id
 		self._client_secret = client_secret
 		self._bot_token = bot_token
+		self._bot_id: int | None = None
 
 	async def exchange_code(self, code: str, redirect_uri: str) -> OAuthTokenSet:
 		"""Trade an OAuth2 authorization code for the user's tokens.
@@ -158,6 +159,46 @@ class DiscordClient:
 			ApiError: ``discord_unavailable`` if Discord fails.
 		"""
 		return await self._bot_get(f"/guilds/{guild_id}/emojis/{emoji_id}")
+
+	async def guild(self, guild_id: int) -> dict[str, Any] | None:
+		"""Look up a guild as the bot.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			Discord's guild object, with ``owner_id`` and ``roles``, or ``None`` if the bot isn't in it.
+
+		Raises:
+			ApiError: ``discord_unavailable`` if Discord fails.
+		"""
+		return await self._bot_get(f"/guilds/{guild_id}")
+
+	async def guild_member(self, guild_id: int, user_id: int) -> dict[str, Any] | None:
+		"""Look up a member of a guild as the bot.
+
+		Args:
+			guild_id: The guild.
+			user_id: The user.
+
+		Returns:
+			Discord's member object, with ``roles``, or ``None`` if the user isn't a member.
+
+		Raises:
+			ApiError: ``discord_unavailable`` if Discord fails.
+		"""
+		return await self._bot_get(f"/guilds/{guild_id}/members/{user_id}")
+
+	async def bot_user_id(self) -> int:
+		"""Get the bot's own user ID, fetched once.
+
+		Raises:
+			ApiError: ``discord_unavailable`` if Discord fails.
+		"""
+		if self._bot_id is None:
+			user = await self._get("/users/@me", f"Bot {self._bot_token}", user_call=False)
+			self._bot_id = int(user["id"])
+		return self._bot_id
 
 	async def _bot_get(self, path: str) -> dict[str, Any] | None:
 		"""Send a GET request to Discord as the bot.

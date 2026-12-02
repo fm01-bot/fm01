@@ -189,7 +189,9 @@ def _without_empty(data: Any) -> Any:
 	"""
 	if isinstance(data, dict):
 		cleaned = {key: _without_empty(value) for key, value in data.items()}
-		return {key: value for key, value in cleaned.items() if value not in ("", {}, [])}
+		kept = {key: value for key, value in cleaned.items() if value not in ("", {}, [])}
+		# An embed field without its value is invalid, so it goes as a whole.
+		return {} if "value" in data and "value" not in kept else kept
 	if isinstance(data, list):
 		cleaned = [_without_empty(item) for item in data]
 		return [item for item in cleaned if item not in ("", {}, [])]
@@ -209,6 +211,31 @@ def _image(message: discord.Message) -> discord.Attachment | None:
 		if (attachment.content_type or "").startswith("image/"):
 			return attachment
 	return None
+
+
+REPLY_PREVIEW = 500
+"""The most characters of a replied-to message shown above a post."""
+
+
+def _texts(components: Iterable[Any]) -> Iterable[str]:
+	for component in components:
+		if isinstance(component, discord.components.TextDisplay):
+			yield component.content
+		yield from _texts(getattr(component, "children", ()))
+
+
+def _reply_text(message: discord.Message) -> str | None:
+	"""Find the text to show for a replied-to message: its content, else its first embed's or its layout's text.
+
+	Args:
+		message: The replied-to message.
+
+	Returns:
+		The text, cut to `REPLY_PREVIEW`, or ``None`` if it has none.
+	"""
+	embeds = [embed.description or embed.title for embed in message.embeds]
+	text = message.content or next(filter(None, embeds), None) or "\n".join(_texts(message.components))
+	return text[:REPLY_PREVIEW] + "…" if len(text) > REPLY_PREVIEW else text or None
 
 
 def _copy_embed(embed: discord.Embed) -> discord.Embed | None:
@@ -397,7 +424,9 @@ class Starboards(commands.Cog, name="Starboard"):
 			)
 		)
 
-	async def _embed(self, key: str, guild: discord.Guild, message: discord.Message) -> discord.Embed:
+	async def _embed(
+		self, key: str, guild: discord.Guild, message: discord.Message, content: str | None
+	) -> discord.Embed:
 		"""Render one of a post's embeds from its localized template."""
 		payload = await self.responses.get_message(
 			key,
@@ -405,7 +434,7 @@ class Starboards(commands.Cog, name="Starboard"):
 			convert_embeds=False,
 			convert_components=False,
 			author=message.author,
-			content=message.content or None,
+			content=content,
 			jump=message.jump_url,
 			timestamp=message.created_at.isoformat(),
 			attachments="\n".join(
@@ -435,8 +464,8 @@ class Starboards(commands.Cog, name="Starboard"):
 		embeds: list[discord.Embed] = []
 		replied = original.reference.resolved if original.reference else None
 		if isinstance(replied, discord.Message):
-			embeds.append(await self._embed("starboard.post.reply", guild, replied))
-		embeds.append(await self._embed("starboard.post.message", guild, original))
+			embeds.append(await self._embed("starboard.post.reply", guild, replied, _reply_text(replied)))
+		embeds.append(await self._embed("starboard.post.message", guild, original, original.content or None))
 		for embed in original.embeds:
 			if len(embeds) >= MAX_EMBEDS:
 				break

@@ -29,8 +29,10 @@ class Status(commands.Cog, command_attrs={"hidden": True}):
 		except IndexError:
 			random_command = prefix + "help"
 
+		# Each cluster only holds its own shards' guilds, so the total comes from every cluster's health reports.
+		guilds = await self.client.health.guild_count(self.client.shard_count or 1) or len(self.client.guilds)
 		await self.client.change_presence(
-			activity=discord.CustomActivity(name=f"{len(self.client.guilds)} servers | {random_command}"),
+			activity=discord.CustomActivity(name=f"{guilds} servers | {random_command}"),
 			status=discord.Status.online,
 		)
 

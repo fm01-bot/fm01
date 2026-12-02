@@ -23,13 +23,7 @@ from api.automod import (
 	AUTOMOD_SETTING,
 	AutoModConfig,
 )
-from api.blacklist import (
-	BLACKLIST_CHANGED,
-	BlacklistAdd,
-	BlacklistChanged,
-	BlacklistEntry,
-	BlacklistKind,
-)
+from api.autorole import AUTOROLE_SETTING, MAX_AUTOROLES, AutoRoles
 from api.bear_trap import (
 	BEAR_TRAP_SETTING,
 	BearTrap,
@@ -38,6 +32,13 @@ from api.bear_trap import (
 	BearTrapMessage,
 	BearTrapState,
 	GuildBearTrap,
+)
+from api.blacklist import (
+	BLACKLIST_CHANGED,
+	BlacklistAdd,
+	BlacklistChanged,
+	BlacklistEntry,
+	BlacklistKind,
 )
 from api.dashboard import DashboardUser, ManagedGuild, SessionExchange, SessionGrant
 from api.economy import (
@@ -111,6 +112,20 @@ from api.moderation import (
 	PendingCase,
 	Retention,
 )
+from api.reaction_roles import (
+	MAX_PANELS,
+	MAX_REACTION_OPTIONS,
+	MAX_SELECT_OPTIONS,
+	REACTION_ROLES_SETTING,
+	GuildReactionRoles,
+	PanelMessage,
+	PanelName,
+	ReactionOption,
+	ReactionRolePanel,
+	ReactionsPanel,
+	SelectOption,
+	SelectPanel,
+)
 from api.settings import (
 	LOCALE_SETTING,
 	PREFIX_SETTING,
@@ -168,6 +183,7 @@ from api.status import (
 )
 from api.suggestions import (
 	MAX_SUGGESTION_LENGTH,
+	MAX_SUGGESTION_NUMBER,
 	MAX_SUGGESTION_REASON_LENGTH,
 	SUGGESTIONS_SETTING,
 	CastVote,
@@ -194,6 +210,7 @@ from api.tickets import (
 __all__ = (
 	"ALL_LOG_MODULES",
 	"AUTOMOD_SETTING",
+	"AUTOROLE_SETTING",
 	"BEAR_TRAP_SETTING",
 	"BLACKLIST_CHANGED",
 	"EVENTS_CHANNEL",
@@ -209,11 +226,17 @@ __all__ = (
 	"LOG_SETTING",
 	"MAX_ACTIVE_GIVEAWAYS",
 	"MAX_ALERTS",
+	"MAX_AUTOROLES",
+	"MAX_PANELS",
+	"MAX_REACTION_OPTIONS",
+	"MAX_SELECT_OPTIONS",
 	"MAX_SHOP_ITEMS",
 	"MAX_STARBOARDS",
 	"MAX_SUGGESTION_LENGTH",
+	"MAX_SUGGESTION_NUMBER",
 	"MAX_SUGGESTION_REASON_LENGTH",
 	"PREFIX_SETTING",
+	"REACTION_ROLES_SETTING",
 	"RETENTION_SETTING",
 	"SHARDS_PER_CLUSTER_KEY",
 	"SHARDS_TOTAL_KEY",
@@ -232,6 +255,7 @@ __all__ = (
 	"AlertMedia",
 	"Amount",
 	"AutoModConfig",
+	"AutoRoles",
 	"Balance",
 	"BearTrap",
 	"BearTrapChannel",
@@ -276,6 +300,7 @@ __all__ = (
 	"GuildLocale",
 	"GuildLogConfig",
 	"GuildPrefix",
+	"GuildReactionRoles",
 	"GuildStarboards",
 	"InvalidateSetting",
 	"Leaderboard",
@@ -299,12 +324,19 @@ __all__ = (
 	"MoveRequest",
 	"NewSuggestion",
 	"OpenTicketCount",
+	"PanelMessage",
+	"PanelName",
 	"PendingCase",
 	"Prefix",
 	"PrefixText",
+	"ReactionOption",
+	"ReactionRolePanel",
+	"ReactionsPanel",
 	"RemoveMoneyRequest",
 	"RemovedAlerts",
 	"Retention",
+	"SelectOption",
+	"SelectPanel",
 	"SessionExchange",
 	"SessionGrant",
 	"ShardDay",

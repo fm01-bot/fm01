@@ -1,429 +1,202 @@
 {
-  "header": {
-    "premium": "Premium",
-    "docs": "Dokumentáció",
-    "status": "Státusz",
-    "features": "Modulok",
-    "dashboard": "Vezérlőpult"
-  },
-  "footer": {
-    "contact": {
-      "title": "Kapcsolat",
-      "discord": "Csatlakozz Discord szerverünkhöz"
-    },
-    "links": {
-      "title": "Linkek",
-      "tos": "Szolgáltatási feltételek",
-      "privacy": "Adatvédelmi irányelvek",
-      "cookies": "Sütik használati szabályzata",
-      "github": "GitHub",
-      "providers": "Szolgáltatók"
-    },
-    "special": {
-      "title": "Külön köszönjük",
-      "dev": "Fejlesztette",
-      "host": "Tárhelye"
-    },
-    "status": "Rendszerállapot",
-    "copyright": "Minden jog fenntartva.",
-    "affiliate": "Nem áll kapcsolatban a Discord Inc.-vel."
-  },
-  "notFound": {
-    "title": "Nem található",
-    "description": "A keresett erőforrás nem található.",
-    "home": "Vissza a főoldalra"
-  },
-  "main": {
-    "hero": {
-      "title": [
-        "A",
-        "mindenes",
-        "bot"
-      ],
-      "subtext": [
-        "30 000+ szerveren használják,",
-        "az fm01 mindent elvégz helyetted."
-      ],
-      "invite_btn": "Próbáld ki most",
-      "support_btn": "Funkciók"
-    },
-    "servers": {
-      "title": "Közösségek bíznak bennünk",
-      "subtext": [
-        "Az fm01 már",
-        "szerveren működik,",
-        "taggal."
-      ],
-      "memberstext": "tag",
-      "invitetext": "Hívj meg most"
-    },
-    "features": {
-      "title": "Funkciók",
-      "subtext": "Túl hosszú lenne elmesélni, nézd meg inkább magad!",
-      "container": {
-        "channels": [
-          {
-            "title": "moderáció",
-            "description": "Kezeld a szabálysértőket könnyedén!",
-            "messages": [
-              {
-                "username": "rnxm",
-                "avatar": "/images/rnxm.webp",
-                "bot": false,
-                "message": "Hahaha feltöröm a szervered!"
-              },
-              {
-                "username": "Pearoo",
-                "avatar": "/images/pearoo.webp",
-                "bot": false,
-                "message": "?!warn @rnxm 1w Feltöréssel fenyegetőzés"
-              },
-              {
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true,
-                "botResponse": "mod.warn.response",
-                "values": {
-                  "warn.id": {
-                    "randomInt": [
-                      1111,
-                      9999
-                    ],
-                    "prefix": "#"
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "title": "sorsolások",
-            "description": "Könnyedén jutalmazd közösségedet!",
-            "messages": [
-              {
-                "username": "Pearoo",
-                "avatar": "/images/pearoo.webp",
-                "bot": false,
-                "message": "?!giveaway 2d 2 nitro ($10)"
-              },
-              {
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true,
-                "botResponse": "giveaway.layout.active",
-                "values": {
-                  "giveaway.ends.relative": "2 nap múlva",
-                  "giveaway.ends": "2 nap",
-                  "giveaway.entries": {
-                    "randomInt": [
-                      111,
-                      999
-                    ]
-                  },
-                  "giveaway.id": {
-                    "randomInt": [
-                      1000,
-                      9999
-                    ]
-                  },
-                  "requirements": ""
-                }
-              }
-            ]
-          },
-          {
-            "title": "gazdaság",
-            "description": "Vonzd be a tagokat globális gazdasággal!",
-            "messages": [
-              {
-                "username": "Pearoo",
-                "avatar": "/images/pearoo.webp",
-                "bot": false,
-                "message": "?!work"
-              },
-              {
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true,
-                "botResponse": "work.embeds",
-                "values": {
-                  "amount": {
-                    "randomInt": [
-                      50,
-                      500
-                    ]
-                  },
-                  "random": {
-                    "botList": "work.random"
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "title": "biztonság",
-            "description": "Védelmezheted szerveredet a legjobb funkciókkal!",
-            "messages": [
-              {
-                "message": "Most kaptál 500 érmét!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          },
-          {
-            "title": "szerepkör-kezelés",
-            "description": "Kezeld a szerepköröket egyszerűen és gyorsan!",
-            "messages": [
-              {
-                "message": "Most kaptál 500 érmét!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          },
-          {
-            "title": "lokalizáció",
-            "description": "Nyelvhez igazítsd szerveredet pillanatok alatt!",
-            "messages": [
-              {
-                "message": "Most kaptál 500 érmét!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          },
-          {
-            "title": "egyéni-üzenetek",
-            "description": "Minden üzenetet saját ízlésed szerint alakítsd!",
-            "messages": [
-              {
-                "message": "Most kaptál 500 érmét!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          },
-          {
-            "title": "zene",
-            "description": "Zenével dobhatod fel a hangulatot szervereden!",
-            "messages": [
-              {
-                "username": "Pearoo",
-                "avatar": "/images/pearoo.webp",
-                "bot": false,
-                "message": "?!play rick astley"
-              },
-              {
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true,
-                "botResponse": "voice.play.now_playing",
-                "values": {
-                  "track.title": "Never Gonna Give You Up",
-                  "track.author": "Rick Astley",
-                  "track.duration": "3:34",
-                  "track.url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-                }
-              }
-            ]
-          },
-          {
-            "title": "naplózás",
-            "description": "Kövesd nyomon minden eseményt és tevékenységet!",
-            "messages": [
-              {
-                "message": "Most kaptál 500 érmét!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          },
-          {
-            "title": "információ",
-            "description": "Adatokat és friss híreket közvetíts gyorsan!",
-            "messages": [
-              {
-                "message": "Most kaptál 500 érmét!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          },
-          {
-            "title": "egyéni-márkaépítés",
-            "description": "Formáld egyedivé a szervered megjelenését!",
-            "messages": [
-              {
-                "message": "Most kaptál 500 érmét!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          }
-        ],
-        "noperms": "Nincs jogosultságod üzeneteket küldeni ebben a csatornában."
-      }
-    },
-    "premium": {
-      "title": "Premium",
-      "subtext": "Oldd fel a fejlett korlátokat és a prémium testreszabást.",
-      "tiers": {
-        "free": {
-          "name": "Alap",
-          "features": [
-            "10 testreszabható üzenet",
-            "Teljes vezérlőpult-hozzáférés",
-            "Kész lokalizáció",
-            "Minden modul",
-            "Szerver és felhasználói telepítés"
-          ],
-          "price": "Ingyenes",
-          "button": "Hívd meg"
-        },
-        "premium": {
-          "name": "Premium",
-          "features": [
-            "Minden üzenet testreszabható",
-            "Prioritásos támogatás",
-            "Egyéni rang a támogatói szerveren"
-          ],
-          "price": "5€/hó",
-          "button": "Válts Premiumra"
-        },
-        "custom": {
-          "name": "Egyéni",
-          "features": [
-            "Premium terv tartalmazva",
-            "Egyéni név, avatar és bio"
-          ],
-          "price": "10€/hó",
-          "button": "Érdeklődj"
-        }
-      },
-      "disclosure": "A bot saját szerveren is futtatható ingyenes prémium hozzáféréssel, ha letöltöd a forráskódot a következő helyről: "
-    },
-    "invite": {
-      "title": "Mire vársz még?",
-      "subtext": "Vágj bele még ma!"
-    }
-  },
-  "team": {
-    "hero": {
-      "title": [
-        "Ismerd meg",
-        "a",
-        "csapatot"
-      ]
-    },
-    "members": {
-      "name": "John Doe",
-      "alias": "Pearoo",
-      "aliases": [
-        "Pear",
-        "Dev"
-      ],
-      "role": "Fő fejlesztő",
-      "connect": {
-        "github": "https://github.com/your-profile",
-        "twitter": "https://twitter.com/your-profile"
-      },
-      "introduction": "Helló! Full-stack fejlesztőként keményen dolgozom (vagy legalábbis úgy teszem), hogy a legjobb Discord-bot élményt nyújtsam. Nyugodtan keress meg bármilyen kérdéssel!"
-    }
-  },
-  "status": {
-    "hero": {
-      "title": [
-        "Rendszer",
-        "állapot"
-      ]
-    },
-    "shards": {
-      "title": "Shard kapcsolat",
-      "subtext": "Minden shard jelenleg működik, és normálisan feldolgozza az eseményeket."
-    }
-  },
-  "premium": {
-    "title": "Kezeld a Premium előfizetésed"
-  },
-  "legal": {
-    "breadcrumb": "Jogi",
-    "breadcrumb_label": "Morzsamenü",
-    "nav_label": "Jogi dokumentumok",
-    "groups": {
-      "bot": "Discord bot",
-      "web": "Weboldal"
-    },
-    "index": {
-      "title": [
-        "Jogi",
-        "dokumentumok"
-      ],
-      "subtext": "Minden, ami az fm01 használatára vonatkozik, egy helyen.",
-      "meta_title": "Jogi információk",
-      "meta_description": "Az fm01 összes jogi dokumentuma: szolgáltatási feltételek, adatvédelmi és sütikezelési szabályzatok, valamint szolgáltatók."
-    },
-    "meta_description": "Olvasd el: fm01 – {title}.",
-    "documents": {
-      "providers": {
-        "title": "Szolgáltatók",
-        "nav": "Szolgáltatók",
-        "description": "Azok a szolgáltatások, amelyekre a bot és a weboldal működéséhez támaszkodunk."
-      },
-      "bot-tos": {
-        "title": "A bot szolgáltatási feltételei",
-        "nav": "Szolgáltatási feltételek",
-        "description": "Az fm01 meghívásának és a szervereden való használatának szabályai."
-      },
-      "bot-privacy": {
-        "title": "A bot adatvédelmi irányelvei",
-        "nav": "Adatvédelmi irányelvek",
-        "description": "Milyen adatokat kezel a bot a szervereddel kapcsolatban, és miért."
-      },
-      "web-tos": {
-        "title": "A weboldal szolgáltatási feltételei",
-        "nav": "Szolgáltatási feltételek",
-        "description": "A weboldal használatának szabályai."
-      },
-      "web-privacy": {
-        "title": "A weboldal adatvédelmi irányelvei",
-        "nav": "Adatvédelmi irányelvek",
-        "description": "Milyen adatokat gyűjtünk, amikor meglátogatod az oldalt vagy kapcsolatba lépsz velünk."
-      },
-      "web-cookies": {
-        "title": "A weboldal sütikezelési szabályzata",
-        "nav": "Sütik használati szabályzata",
-        "description": "Milyen sütiket használunk, és hogyan kezelheted őket."
-      }
-    }
-  },
   "features": {
-    "meta": {
-      "title": "Funkciók - Minden, amire a Discord szerverednek szüksége van",
-      "description": "Moderáció, biztonság, zene, naplózás, gazdaság és még sok más — mind egyetlen botban, összehangoltan.",
-      "image_title": "Minden, amire a Discord szerverednek szüksége van"
+    "branding": {
+      "channel": "üdvözlés",
+      "cta": "Testreszabás →",
+      "highlight": "A te arculatod.",
+      "kicker": "Egyéni arculat",
+      "messages": [
+        {
+          "avatar": "/images/notredam.webp",
+          "bot": true,
+          "embeds": [
+            {
+              "color": "var(--theme-accent)",
+              "description": "Minden válasz a saját botod nevében érkezik - az fm01 erejével.",
+              "footer": {
+                "text": "fm01 · A közösségedért"
+              },
+              "title": "A te neved, avatarod és bemutatkozásod"
+            }
+          ],
+          "message": "Üdv a szerveren, @rnxm!",
+          "username": "Notredam Utility"
+        }
+      ],
+      "text": "Igazítsd az fm01-et a közösségedhez, ne a közösségedet a bothoz.",
+      "title": "A te szervered."
     },
     "hero": {
       "aria": "Funkciók áttekintése",
+      "pricing": "Árak megtekintése",
+      "subtext": "Moderáció, biztonság, zene, naplózás, gazdaság és még sok más — mind egyetlen botban, összehangoltan.",
       "title": [
         "Minden, amire a",
         "Discord szerverednek",
         "szüksége van."
+      ]
+    },
+    "logging": {
+      "channel": "szerver-napló",
+      "channel_description": "Szerveresemények élőben",
+      "chips": [
+        "Üzenetek",
+        "Tagok",
+        "Rangok",
+        "Csatornák",
+        "Hang",
+        "AutoMod"
       ],
-      "subtext": "Moderáció, biztonság, zene, naplózás, gazdaság és még sok más — mind egyetlen botban, összehangoltan.",
-      "pricing": "Árak megtekintése"
+      "highlight": "történt.",
+      "kicker": "Naplózás",
+      "messages": [
+        {
+          "avatar": "/images/logo.webp",
+          "bot": true,
+          "embeds": [
+            {
+              "color": "var(--theme-unavailable)",
+              "description": "@Alex üzenete törölve itt: #general",
+              "fields": [
+                {
+                  "name": "Tartalom",
+                  "value": "lol check out this server discord.gg/…"
+                }
+              ],
+              "footer": {
+                "text": "14:41:08"
+              },
+              "title": "Üzenet törölve"
+            }
+          ],
+          "message": "",
+          "username": "fm01"
+        },
+        {
+          "avatar": "/images/logo.webp",
+          "bot": true,
+          "embeds": [
+            {
+              "color": "var(--theme-primary)",
+              "fields": [
+                {
+                  "inline": true,
+                  "name": "Rang",
+                  "value": "@Moderator"
+                },
+                {
+                  "inline": true,
+                  "name": "Változás",
+                  "value": "Jogosultságok"
+                },
+                {
+                  "inline": true,
+                  "name": "Módosította",
+                  "value": "@Pearoo"
+                }
+              ],
+              "footer": {
+                "text": "14:40:52"
+              },
+              "title": "Rang módosítva"
+            }
+          ],
+          "message": "",
+          "username": "fm01"
+        },
+        {
+          "avatar": "/images/logo.webp",
+          "bot": true,
+          "embeds": [
+            {
+              "color": "var(--theme-available)",
+              "description": "@*.✮Aleksz✮.° csatlakozott a szerverhez",
+              "footer": {
+                "text": "14:39:17"
+              },
+              "title": "Új tag"
+            }
+          ],
+          "message": "",
+          "username": "fm01"
+        },
+        {
+          "avatar": "/images/logo.webp",
+          "bot": true,
+          "embeds": [
+            {
+              "color": "var(--theme-secondary)",
+              "fields": [
+                {
+                  "inline": true,
+                  "name": "Csatorna",
+                  "value": "#events"
+                },
+                {
+                  "inline": true,
+                  "name": "Típus",
+                  "value": "Szöveges"
+                },
+                {
+                  "inline": true,
+                  "name": "Módosította",
+                  "value": "@Pearoo"
+                }
+              ],
+              "footer": {
+                "text": "14:38:04"
+              },
+              "title": "Csatorna létrehozva"
+            }
+          ],
+          "message": "",
+          "username": "fm01"
+        },
+        {
+          "avatar": "/images/logo.webp",
+          "bot": true,
+          "embeds": [
+            {
+              "color": "var(--theme-interrupted)",
+              "description": "Üzenet blokkolva itt: #general",
+              "fields": [
+                {
+                  "inline": true,
+                  "name": "Szabály",
+                  "value": "Meghívószűrő"
+                },
+                {
+                  "inline": true,
+                  "name": "Művelet",
+                  "value": "Blokkolva"
+                },
+                {
+                  "inline": true,
+                  "name": "Csatorna",
+                  "value": "#general"
+                }
+              ],
+              "footer": {
+                "text": "14:36:49"
+              },
+              "title": "AutoMod művelet"
+            }
+          ],
+          "message": "",
+          "username": "fm01"
+        }
+      ],
+      "text": "Kövesd nyomon a fontos változásokat: üzenetek, tagok, rangok, csatornák, hangállapotok, moderációs műveletek, AutoMod és még sok más.",
+      "title": "Tudd, mi"
+    },
+    "meta": {
+      "description": "Moderáció, biztonság, zene, naplózás, gazdaság és még sok más — mind egyetlen botban, összehangoltan.",
+      "image_title": "Minden, amire a Discord szerverednek szüksége van",
+      "title": "Funkciók - Minden, amire a Discord szerverednek szüksége van"
     },
     "moderation": {
-      "kicker": "Moderáció",
-      "title": "Tartsd kézben",
-      "highlight": "a szervered.",
-      "text": "Kezeld gyorsan a szabálysértőket anélkül, hogy a moderáció nyűggé válna. Az ügyek, figyelmeztetések, némítások, kirúgások, kitiltások és a többi napi eszköz ott van, ahol a csapatod amúgy is dolgozik: a Discordon.",
+      "channel": "mod-napló",
+      "channel_description": "Ma 14:32-kor",
       "chips": [
         "Figyelmeztetés",
         "Némítás",
@@ -433,41 +206,117 @@
         "Ügyek",
         "Lassú mód"
       ],
-      "channel": "mod-napló",
-      "channel_description": "Ma 14:32-kor",
+      "highlight": "a szervered.",
+      "kicker": "Moderáció",
       "messages": [
         {
-          "username": "rnxm",
           "avatar": "/images/rnxm.webp",
-          "message": "Haha feltöröm a szervered!"
+          "message": "Haha feltöröm a szervered!",
+          "username": "rnxm"
         },
         {
-          "username": "Pearoo",
           "avatar": "/images/pearoo.webp",
-          "message": "?!warn @rnxm 1w Feltöréssel fenyegetőzés"
+          "message": "?!warn @rnxm 1w Feltöréssel fenyegetőzés",
+          "username": "Pearoo"
         },
         {
-          "username": "fm01",
           "avatar": "/images/logo.webp",
           "bot": true,
           "botResponse": "mod.warn.response",
+          "username": "fm01",
           "values": {
             "warn.id": {
+              "prefix": "#",
               "randomInt": [
                 1111,
                 9999
-              ],
-              "prefix": "#"
+              ]
             }
           }
         }
-      ]
+      ],
+      "text": "Kezeld gyorsan a szabálysértőket anélkül, hogy a moderáció nyűggé válna. Az ügyek, figyelmeztetések, némítások, kirúgások, kitiltások és a többi napi eszköz ott van, ahol a csapatod amúgy is dolgozik: a Discordon.",
+      "title": "Tartsd kézben"
+    },
+    "more": {
+      "items": {
+        "custom_messages": {
+          "text": "Alakíts át és hozz létre üzeneteket az ASCII-tól a QR-kódokig terjedő eszközökkel.",
+          "title": "Egyéni üzenetek"
+        },
+        "economy": {
+          "text": "Egyenleg, munka, bűnözés, napi jutalmak, utalások, nyerőgép, betétek és szerverbolt.",
+          "title": "Gazdaság"
+        },
+        "giveaways": {
+          "text": "Indíts sorsolásokat időtartammal, nyertesekkel, nyereményekkel és interaktív részvétellel.",
+          "title": "Sorsolások"
+        },
+        "information": {
+          "text": "Nézz utána felhasználóknak, szervereknek, rangoknak, csatornáknak, emojiknak és más Discord-elemeknek.",
+          "title": "Információ"
+        },
+        "join_leave": {
+          "text": "Állíts be egyéni üzeneteket a szerverre érkező és onnan távozó tagoknak.",
+          "title": "Belépés és kilépés"
+        },
+        "levels": {
+          "text": "XP, ranglisták, jutalmak, csatorna- és rangszorzók.",
+          "title": "Szintek"
+        },
+        "localization": {
+          "text": "Állítsd át a bot nyelvét a Discordból, és add meg a közösségednek a kívánt élményt.",
+          "title": "Lokalizáció"
+        },
+        "snapshots": {
+          "text": "Félsz hogy elveszted a szervered? Mentsd le, a többiről mi gondoskodunk.",
+          "title": "Mentések"
+        }
+      },
+      "kicker": "A többi",
+      "text": "A fő rendszerek kapják a reflektorfényt. Minden más teszi az fm01-et teljessé.",
+      "title": "És minden, ami közte van."
+    },
+    "music": {
+      "channel": "zene",
+      "channel_description": "Most szól",
+      "chips": [
+        "Lejátszás",
+        "Szünet",
+        "Sor",
+        "Tekerés",
+        "Keverés",
+        "Ismétlés",
+        "Hangerő"
+      ],
+      "highlight": "zenéje.",
+      "kicker": "Zene",
+      "messages": [
+        {
+          "avatar": "/images/pearoo.webp",
+          "bot": false,
+          "message": "?!play rick astley",
+          "username": "Pearoo"
+        },
+        {
+          "avatar": "/images/logo.webp",
+          "bot": true,
+          "botResponse": "voice.play.now_playing",
+          "username": "fm01",
+          "values": {
+            "track.author": "Rick Astley",
+            "track.duration": "3:34",
+            "track.title": "Never Gonna Give You Up",
+            "track.url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+          }
+        }
+      ],
+      "text": "Játssz le és irányíts zenét közvetlenül a Discordból: lejátszási sor, tekerés, hangerő, keverés, ismétlés és lejátszásvezérlés.",
+      "title": "A szervered"
     },
     "security": {
-      "kicker": "Biztonság",
-      "title": "Védelem, ami",
-      "highlight": "csendben dolgozik.",
-      "text": "Az AutoMod kiszűri a tiltott kifejezéseket, linkeket és Discord-meghívókat, a spamvédelem, valamint az említés- és sorkorlátok pedig segítenek kordában tartani a visszaéléseket.",
+      "channel": "automod",
+      "channel_description": "4 szabály bekapcsolva",
       "chips": [
         "AutoMod",
         "Kifejezésszűrő",
@@ -476,22 +325,19 @@
         "Spamvédelem",
         "Kivételek"
       ],
-      "channel": "automod",
-      "channel_description": "4 szabály bekapcsolva",
+      "highlight": "csendben dolgozik.",
+      "kicker": "Biztonság",
       "messages": [
         {
-          "username": "fm01",
           "avatar": "/images/logo.webp",
           "bot": true,
-          "message": "",
           "embeds": [
             {
               "author": {
                 "name": "AutoMod · Aktív"
               },
-              "title": "A szerver védelme aktív",
-              "description": "Nincs beavatkozást igénylő szabálysértés",
               "color": "var(--theme-available)",
+              "description": "Nincs beavatkozást igénylő szabálysértés",
               "fields": [
                 {
                   "name": "Tiltott kifejezések",
@@ -509,266 +355,420 @@
                   "name": "Spamvédelem",
                   "value": "`BE` 5 üzenet / 5 másodperc"
                 }
-              ]
+              ],
+              "title": "A szerver védelme aktív"
             }
-          ]
+          ],
+          "message": "",
+          "username": "fm01"
         }
-      ]
-    },
-    "music": {
-      "kicker": "Zene",
-      "title": "A szervered",
-      "highlight": "zenéje.",
-      "text": "Játssz le és irányíts zenét közvetlenül a Discordból: lejátszási sor, tekerés, hangerő, keverés, ismétlés és lejátszásvezérlés.",
-      "chips": [
-        "Lejátszás",
-        "Szünet",
-        "Sor",
-        "Tekerés",
-        "Keverés",
-        "Ismétlés",
-        "Hangerő"
       ],
-      "channel": "zene",
-      "channel_description": "Most szól",
-      "messages": [
-        {
-          "username": "Pearoo",
-          "avatar": "/images/pearoo.webp",
-          "bot": false,
-          "message": "?!play rick astley"
-        },
-        {
-          "username": "fm01",
-          "avatar": "/images/logo.webp",
-          "bot": true,
-          "botResponse": "voice.play.now_playing",
-          "values": {
-            "track.title": "Never Gonna Give You Up",
-            "track.author": "Rick Astley",
-            "track.duration": "3:34",
-            "track.url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-          }
-        }
-      ]
+      "text": "Az AutoMod kiszűri a tiltott kifejezéseket, linkeket és Discord-meghívókat, a spamvédelem, valamint az említés- és sorkorlátok pedig segítenek kordában tartani a visszaéléseket.",
+      "title": "Védelem, ami"
+    }
+  },
+  "footer": {
+    "affiliate": "Nem áll kapcsolatban a Discord Inc.-vel.",
+    "contact": {
+      "discord": "Csatlakozz Discord szerverünkhöz",
+      "title": "Kapcsolat"
     },
-    "logging": {
-      "kicker": "Naplózás",
-      "title": "Tudd, mi",
-      "highlight": "történt.",
-      "text": "Kövesd nyomon a fontos változásokat: üzenetek, tagok, rangok, csatornák, hangállapotok, moderációs műveletek, AutoMod és még sok más.",
-      "chips": [
-        "Üzenetek",
-        "Tagok",
-        "Rangok",
-        "Csatornák",
-        "Hang",
-        "AutoMod"
-      ],
-      "channel": "szerver-napló",
-      "channel_description": "Szerveresemények élőben",
-      "messages": [
-        {
-          "username": "fm01",
-          "avatar": "/images/logo.webp",
-          "bot": true,
-          "message": "",
-          "embeds": [
-            {
-              "title": "Üzenet törölve",
-              "description": "@Alex üzenete törölve itt: #general",
-              "color": "var(--theme-unavailable)",
-              "fields": [
-                {
-                  "name": "Tartalom",
-                  "value": "lol check out this server discord.gg/…"
-                }
-              ],
-              "footer": {
-                "text": "14:41:08"
-              }
-            }
-          ]
-        },
-        {
-          "username": "fm01",
-          "avatar": "/images/logo.webp",
-          "bot": true,
-          "message": "",
-          "embeds": [
-            {
-              "title": "Rang módosítva",
-              "color": "var(--theme-primary)",
-              "fields": [
-                {
-                  "name": "Rang",
-                  "value": "@Moderator",
-                  "inline": true
-                },
-                {
-                  "name": "Változás",
-                  "value": "Jogosultságok",
-                  "inline": true
-                },
-                {
-                  "name": "Módosította",
-                  "value": "@Pearoo",
-                  "inline": true
-                }
-              ],
-              "footer": {
-                "text": "14:40:52"
-              }
-            }
-          ]
-        },
-        {
-          "username": "fm01",
-          "avatar": "/images/logo.webp",
-          "bot": true,
-          "message": "",
-          "embeds": [
-            {
-              "title": "Új tag",
-              "description": "@*.✮Aleksz✮.° csatlakozott a szerverhez",
-              "color": "var(--theme-available)",
-              "footer": {
-                "text": "14:39:17"
-              }
-            }
-          ]
-        },
-        {
-          "username": "fm01",
-          "avatar": "/images/logo.webp",
-          "bot": true,
-          "message": "",
-          "embeds": [
-            {
-              "title": "Csatorna létrehozva",
-              "color": "var(--theme-secondary)",
-              "fields": [
-                {
-                  "name": "Csatorna",
-                  "value": "#events",
-                  "inline": true
-                },
-                {
-                  "name": "Típus",
-                  "value": "Szöveges",
-                  "inline": true
-                },
-                {
-                  "name": "Módosította",
-                  "value": "@Pearoo",
-                  "inline": true
-                }
-              ],
-              "footer": {
-                "text": "14:38:04"
-              }
-            }
-          ]
-        },
-        {
-          "username": "fm01",
-          "avatar": "/images/logo.webp",
-          "bot": true,
-          "message": "",
-          "embeds": [
-            {
-              "title": "AutoMod művelet",
-              "description": "Üzenet blokkolva itt: #general",
-              "color": "var(--theme-interrupted)",
-              "fields": [
-                {
-                  "name": "Szabály",
-                  "value": "Meghívószűrő",
-                  "inline": true
-                },
-                {
-                  "name": "Művelet",
-                  "value": "Blokkolva",
-                  "inline": true
-                },
-                {
-                  "name": "Csatorna",
-                  "value": "#general",
-                  "inline": true
-                }
-              ],
-              "footer": {
-                "text": "14:36:49"
-              }
-            }
-          ]
-        }
-      ]
+    "copyright": "Minden jog fenntartva.",
+    "links": {
+      "cookies": "Sütik használati szabályzata",
+      "github": "GitHub",
+      "privacy": "Adatvédelmi irányelvek",
+      "providers": "Szolgáltatók",
+      "title": "Linkek",
+      "tos": "Szolgáltatási feltételek"
     },
-    "more": {
-      "kicker": "A többi",
-      "title": "És minden, ami közte van.",
-      "text": "A fő rendszerek kapják a reflektorfényt. Minden más teszi az fm01-et teljessé.",
-      "items": {
-        "economy": {
-          "title": "Gazdaság",
-          "text": "Egyenleg, munka, bűnözés, napi jutalmak, utalások, nyerőgép, betétek és szerverbolt."
-        },
-        "giveaways": {
-          "title": "Sorsolások",
-          "text": "Indíts sorsolásokat időtartammal, nyertesekkel, nyereményekkel és interaktív részvétellel."
-        },
-        "levels": {
-          "title": "Szintek",
-          "text": "XP, ranglisták, jutalmak, csatorna- és rangszorzók."
-        },
-        "information": {
-          "title": "Információ",
-          "text": "Nézz utána felhasználóknak, szervereknek, rangoknak, csatornáknak, emojiknak és más Discord-elemeknek."
-        },
-        "localization": {
-          "title": "Lokalizáció",
-          "text": "Állítsd át a bot nyelvét a Discordból, és add meg a közösségednek a kívánt élményt."
-        },
-        "custom_messages": {
-          "title": "Egyéni üzenetek",
-          "text": "Alakíts át és hozz létre üzeneteket az ASCII-tól a QR-kódokig terjedő eszközökkel."
-        },
-        "join_leave": {
-          "title": "Belépés és kilépés",
-          "text": "Állíts be egyéni üzeneteket a szerverre érkező és onnan távozó tagoknak."
-        },
-        "snapshots": {
-          "title": "Mentések",
-          "text": "Félsz hogy elveszted a szervered? Mentsd le, a többiről mi gondoskodunk."
-        }
+    "special": {
+      "dev": "Fejlesztette",
+      "host": "Tárhelye",
+      "title": "Külön köszönjük"
+    },
+    "status": "Rendszerállapot"
+  },
+  "header": {
+    "dashboard": "Vezérlőpult",
+    "docs": "Dokumentáció",
+    "features": "Modulok",
+    "premium": "Premium",
+    "status": "Státusz"
+  },
+  "legal": {
+    "breadcrumb": "Jogi",
+    "breadcrumb_label": "Morzsamenü",
+    "documents": {
+      "bot-privacy": {
+        "description": "Milyen adatokat kezel a bot a szervereddel kapcsolatban, és miért.",
+        "nav": "Adatvédelmi irányelvek",
+        "title": "A bot adatvédelmi irányelvei"
+      },
+      "bot-tos": {
+        "description": "Az fm01 meghívásának és a szervereden való használatának szabályai.",
+        "nav": "Szolgáltatási feltételek",
+        "title": "A bot szolgáltatási feltételei"
+      },
+      "providers": {
+        "description": "Azok a szolgáltatások, amelyekre a bot és a weboldal működéséhez támaszkodunk.",
+        "nav": "Szolgáltatók",
+        "title": "Szolgáltatók"
+      },
+      "web-cookies": {
+        "description": "Milyen sütiket használunk, és hogyan kezelheted őket.",
+        "nav": "Sütik használati szabályzata",
+        "title": "A weboldal sütikezelési szabályzata"
+      },
+      "web-privacy": {
+        "description": "Milyen adatokat gyűjtünk, amikor meglátogatod az oldalt vagy kapcsolatba lépsz velünk.",
+        "nav": "Adatvédelmi irányelvek",
+        "title": "A weboldal adatvédelmi irányelvei"
+      },
+      "web-tos": {
+        "description": "A weboldal használatának szabályai.",
+        "nav": "Szolgáltatási feltételek",
+        "title": "A weboldal szolgáltatási feltételei"
       }
     },
-    "branding": {
-      "kicker": "Egyéni arculat",
-      "title": "A te szervered.",
-      "highlight": "A te arculatod.",
-      "text": "Igazítsd az fm01-et a közösségedhez, ne a közösségedet a bothoz.",
-      "cta": "Testreszabás →",
-      "channel": "üdvözlés",
-      "messages": [
-        {
-          "username": "Notredam Utility",
-          "avatar": "/images/notredam.webp",
-          "bot": true,
-          "message": "Üdv a szerveren, @rnxm!",
-          "embeds": [
-            {
-              "title": "A te neved, avatarod és bemutatkozásod",
-              "description": "Minden válasz a saját botod nevében érkezik - az fm01 erejével.",
-              "color": "var(--theme-accent)",
-              "footer": {
-                "text": "fm01 · A közösségedért"
-              }
-            }
-          ]
-        }
+    "groups": {
+      "bot": "Discord bot",
+      "web": "Weboldal"
+    },
+    "index": {
+      "meta_description": "Az fm01 összes jogi dokumentuma: szolgáltatási feltételek, adatvédelmi és sütikezelési szabályzatok, valamint szolgáltatók.",
+      "meta_title": "Jogi információk",
+      "subtext": "Minden, ami az fm01 használatára vonatkozik, egy helyen.",
+      "title": [
+        "Jogi",
+        "dokumentumok"
       ]
+    },
+    "meta_description": "Olvasd el: fm01 – {title}.",
+    "nav_label": "Jogi dokumentumok"
+  },
+  "main": {
+    "features": {
+      "container": {
+        "channels": [
+          {
+            "description": "Kezeld a szabálysértőket könnyedén!",
+            "messages": [
+              {
+                "avatar": "/images/rnxm.webp",
+                "bot": false,
+                "message": "Hahaha feltöröm a szervered!",
+                "username": "rnxm"
+              },
+              {
+                "avatar": "/images/pearoo.webp",
+                "bot": false,
+                "message": "?!warn @rnxm 1w Feltöréssel fenyegetőzés",
+                "username": "Pearoo"
+              },
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "botResponse": "mod.warn.response",
+                "username": "fm01",
+                "values": {
+                  "warn.id": {
+                    "prefix": "#",
+                    "randomInt": [
+                      1111,
+                      9999
+                    ]
+                  }
+                }
+              }
+            ],
+            "title": "moderáció"
+          },
+          {
+            "description": "Könnyedén jutalmazd közösségedet!",
+            "messages": [
+              {
+                "avatar": "/images/pearoo.webp",
+                "bot": false,
+                "message": "?!giveaway 2d 2 nitro ($10)",
+                "username": "Pearoo"
+              },
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "botResponse": "giveaway.layout.active",
+                "username": "fm01",
+                "values": {
+                  "giveaway.ends": "2 nap",
+                  "giveaway.ends.relative": "2 nap múlva",
+                  "giveaway.entries": {
+                    "randomInt": [
+                      111,
+                      999
+                    ]
+                  },
+                  "giveaway.id": {
+                    "randomInt": [
+                      1000,
+                      9999
+                    ]
+                  },
+                  "requirements": ""
+                }
+              }
+            ],
+            "title": "sorsolások"
+          },
+          {
+            "description": "Vonzd be a tagokat globális gazdasággal!",
+            "messages": [
+              {
+                "avatar": "/images/pearoo.webp",
+                "bot": false,
+                "message": "?!work",
+                "username": "Pearoo"
+              },
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "botResponse": "work.embeds",
+                "username": "fm01",
+                "values": {
+                  "amount": {
+                    "randomInt": [
+                      50,
+                      500
+                    ]
+                  },
+                  "random": {
+                    "botList": "work.random"
+                  }
+                }
+              }
+            ],
+            "title": "gazdaság"
+          },
+          {
+            "description": "Védelmezheted szerveredet a legjobb funkciókkal!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "Most kaptál 500 érmét!",
+                "username": "fm01"
+              }
+            ],
+            "title": "biztonság"
+          },
+          {
+            "description": "Kezeld a szerepköröket egyszerűen és gyorsan!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "Most kaptál 500 érmét!",
+                "username": "fm01"
+              }
+            ],
+            "title": "szerepkör-kezelés"
+          },
+          {
+            "description": "Nyelvhez igazítsd szerveredet pillanatok alatt!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "Most kaptál 500 érmét!",
+                "username": "fm01"
+              }
+            ],
+            "title": "lokalizáció"
+          },
+          {
+            "description": "Minden üzenetet saját ízlésed szerint alakítsd!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "Most kaptál 500 érmét!",
+                "username": "fm01"
+              }
+            ],
+            "title": "egyéni-üzenetek"
+          },
+          {
+            "description": "Zenével dobhatod fel a hangulatot szervereden!",
+            "messages": [
+              {
+                "avatar": "/images/pearoo.webp",
+                "bot": false,
+                "message": "?!play rick astley",
+                "username": "Pearoo"
+              },
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "botResponse": "voice.play.now_playing",
+                "username": "fm01",
+                "values": {
+                  "track.author": "Rick Astley",
+                  "track.duration": "3:34",
+                  "track.title": "Never Gonna Give You Up",
+                  "track.url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                }
+              }
+            ],
+            "title": "zene"
+          },
+          {
+            "description": "Kövesd nyomon minden eseményt és tevékenységet!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "Most kaptál 500 érmét!",
+                "username": "fm01"
+              }
+            ],
+            "title": "naplózás"
+          },
+          {
+            "description": "Adatokat és friss híreket közvetíts gyorsan!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "Most kaptál 500 érmét!",
+                "username": "fm01"
+              }
+            ],
+            "title": "információ"
+          },
+          {
+            "description": "Formáld egyedivé a szervered megjelenését!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "Most kaptál 500 érmét!",
+                "username": "fm01"
+              }
+            ],
+            "title": "egyéni-márkaépítés"
+          }
+        ],
+        "noperms": "Nincs jogosultságod üzeneteket küldeni ebben a csatornában."
+      },
+      "subtext": "Túl hosszú lenne elmesélni, nézd meg inkább magad!",
+      "title": "Funkciók"
+    },
+    "hero": {
+      "invite_btn": "Próbáld ki most",
+      "subtext": [
+        "30 000+ szerveren használják,",
+        "az fm01 mindent elvégz helyetted."
+      ],
+      "support_btn": "Funkciók",
+      "title": [
+        "A",
+        "mindenes",
+        "bot"
+      ]
+    },
+    "invite": {
+      "subtext": "Vágj bele még ma!",
+      "title": "Mire vársz még?"
+    },
+    "premium": {
+      "disclosure": "A bot saját szerveren is futtatható ingyenes prémium hozzáféréssel, ha letöltöd a forráskódot a következő helyről: ",
+      "subtext": "Oldd fel a fejlett korlátokat és a prémium testreszabást.",
+      "tiers": {
+        "custom": {
+          "button": "Érdeklődj",
+          "features": [
+            "Premium terv tartalmazva",
+            "Egyéni név, avatar és bio"
+          ],
+          "name": "Egyéni",
+          "price": "10€/hó"
+        },
+        "free": {
+          "button": "Hívd meg",
+          "features": [
+            "10 testreszabható üzenet",
+            "Teljes vezérlőpult-hozzáférés",
+            "Kész lokalizáció",
+            "Minden modul",
+            "Szerver és felhasználói telepítés"
+          ],
+          "name": "Alap",
+          "price": "Ingyenes"
+        },
+        "premium": {
+          "button": "Válts Premiumra",
+          "features": [
+            "Minden üzenet testreszabható",
+            "Prioritásos támogatás",
+            "Egyéni rang a támogatói szerveren"
+          ],
+          "name": "Premium",
+          "price": "5€/hó"
+        }
+      },
+      "title": "Premium"
+    },
+    "servers": {
+      "invitetext": "Hívj meg most",
+      "memberstext": "tag",
+      "subtext": [
+        "Az fm01 már",
+        "szerveren működik,",
+        "taggal."
+      ],
+      "title": "Közösségek bíznak bennünk"
+    }
+  },
+  "notFound": {
+    "description": "A keresett erőforrás nem található.",
+    "home": "Vissza a főoldalra",
+    "title": "Nem található"
+  },
+  "premium": {
+    "title": "Kezeld a Premium előfizetésed"
+  },
+  "status": {
+    "hero": {
+      "title": [
+        "Rendszer",
+        "állapot"
+      ]
+    },
+    "shards": {
+      "subtext": "Minden shard jelenleg működik, és normálisan feldolgozza az eseményeket.",
+      "title": "Shard kapcsolat"
+    }
+  },
+  "team": {
+    "hero": {
+      "title": [
+        "Ismerd meg",
+        "a",
+        "csapatot"
+      ]
+    },
+    "members": {
+      "alias": "Pearoo",
+      "aliases": [
+        "Pear",
+        "Dev"
+      ],
+      "connect": {
+        "github": "https://github.com/your-profile",
+        "twitter": "https://twitter.com/your-profile"
+      },
+      "introduction": "Helló! Full-stack fejlesztőként keményen dolgozom (vagy legalábbis úgy teszem), hogy a legjobb Discord-bot élményt nyújtsam. Nyugodtan keress meg bármilyen kérdéssel!",
+      "name": "John Doe",
+      "role": "Fő fejlesztő"
     }
   }
 }

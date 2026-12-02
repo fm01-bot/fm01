@@ -1,451 +1,202 @@
 {
-  "header": {
-    "premium": "Premium",
-    "docs": "Docs",
-    "status": "Status",
-    "features": "Features",
-    "dashboard": "Dashboard"
-  },
-  "footer": {
-    "contact": {
-      "title": "Contact",
-      "discord": "Join our Discord server"
-    },
-    "links": {
-      "title": "Links",
-      "tos": "Terms of Service",
-      "privacy": "Privacy Policy",
-      "cookies": "Cookie Policy",
-      "github": "GitHub",
-      "providers": "Providers"
-    },
-    "special": {
-      "title": "Special thanks to",
-      "dev": "Developed by",
-      "host": "Hosted by"
-    },
-    "status": "System status",
-    "copyright": "All rights reserved.",
-    "affiliate": "Not affiliated with Discord Inc."
-  },
-  "notFound": {
-    "title": "Not Found",
-    "description": "Could not find requested resource.",
-    "home": "Return Home"
-  },
-  "main": {
-    "hero": {
-      "title": [
-        "Your",
-        "all-in-one",
-        "bot"
-      ],
-      "subtext": [
-        "Used in over 30,000 servers,",
-        "fm01 does everything for you."
-      ],
-      "invite_btn": "Try it now",
-      "support_btn": "Features"
-    },
-    "servers": {
-      "title": "Trusted by communities",
-      "subtext": [
-        "fm01 is already in",
-        "servers serving",
-        "members combined."
-      ],
-      "memberstext": "members",
-      "invitetext": "Invite now"
-    },
-    "features": {
-      "title": "Features",
-      "subtext": "I'd be too long to explain, just take a look for yourself!",
-      "container": {
-        "channels": [
-          {
-            "title": "moderation",
-            "description": "Handle rule breakers with ease!",
-            "messages": [
-              {
-                "username": "rnxm",
-                "avatar": "/images/rnxm.webp",
-                "bot": false,
-                "message": "Hahaha I'll hack your server!"
-              },
-              {
-                "username": "Pearoo",
-                "avatar": "/images/pearoo.webp",
-                "bot": false,
-                "message": "?!warn @rnxm 1w Hacking threats"
-              },
-              {
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true,
-                "botResponse": "mod.warn.response",
-                "values": {
-                  "warn.id": {
-                    "randomInt": [
-                      1111,
-                      9999
-                    ],
-                    "prefix": "#"
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "title": "giveaways",
-            "description": "Easily reward your community!",
-            "messages": [
-              {
-                "username": "Pearoo",
-                "avatar": "/images/pearoo.webp",
-                "bot": false,
-                "message": "?!giveaway 2d 2 nitro ($10)"
-              },
-              {
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true,
-                "botResponse": "giveaway.layout.active",
-                "values": {
-                  "giveaway.ends.relative": "in 2 days",
-                  "giveaway.ends": "2 days",
-                  "giveaway.entries": {
-                    "randomInt": [
-                      111,
-                      999
-                    ]
-                  },
-                  "giveaway.id": {
-                    "randomInt": [
-                      1000,
-                      9999
-                    ]
-                  },
-                  "requirements": ""
-                }
-              }
-            ]
-          },
-          {
-            "title": "economy",
-            "description": "Engage members with a global economy!",
-            "messages": [
-              {
-                "username": "Pearoo",
-                "avatar": "/images/pearoo.webp",
-                "bot": false,
-                "message": "?!work"
-              },
-              {
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true,
-                "botResponse": "work.embeds",
-                "values": {
-                  "amount": {
-                    "randomInt": [
-                      50,
-                      500
-                    ]
-                  },
-                  "random": {
-                    "botList": "work.random"
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "title": "security",
-            "description": "Engage members with a global economy!",
-            "messages": [
-              {
-                "message": "You just earned 500 coins!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          },
-          {
-            "title": "role-management",
-            "description": "Engage members with a global economy!",
-            "messages": [
-              {
-                "message": "You just earned 500 coins!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          },
-          {
-            "title": "localization",
-            "description": "Engage members with a global economy!",
-            "messages": [
-              {
-                "message": "You can change languages however you want to",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              },
-              {
-                "message": "?!config lang hu",
-                "username": "Pearoo",
-                "avatar": "/images/pearoo.webp"
-              },
-              {
-                "message": "Nyelv beállítva **Magyarra** 🇭🇺",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              },
-              {
-                "message": "?!config lang en",
-                "username": "Pearoo",
-                "avatar": "/images/pearoo.webp"
-              },
-              {
-                "message": "Language changed to **English** 🇬🇧",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          },
-          {
-            "title": "custom-messages",
-            "description": "Engage members with a global economy!",
-            "messages": [
-              {
-                "message": "You just earned 500 coins!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          },
-          {
-            "title": "music",
-            "description": "Engage members with a global economy!",
-            "messages": [
-              {
-                "username": "Pearoo",
-                "avatar": "/images/pearoo.webp",
-                "bot": false,
-                "message": "?!play rick astley"
-              },
-              {
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true,
-                "botResponse": "voice.play.now_playing",
-                "values": {
-                  "track.title": "Never Gonna Give You Up",
-                  "track.author": "Rick Astley",
-                  "track.duration": "3:34",
-                  "track.url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-                }
-              }
-            ]
-          },
-          {
-            "title": "logging",
-            "description": "Engage members with a global economy!",
-            "messages": [
-              {
-                "message": "You just earned 500 coins!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          },
-          {
-            "title": "information",
-            "description": "Engage members with a global economy!",
-            "messages": [
-              {
-                "message": "You just earned 500 coins!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          },
-          {
-            "title": "custom-branding",
-            "description": "Engage members with a global economy!",
-            "messages": [
-              {
-                "message": "You just earned 500 coins!",
-                "username": "fm01",
-                "avatar": "/images/logo.webp",
-                "bot": true
-              }
-            ]
-          }
-        ],
-        "noperms": "You do not have permission to send messages in this channel."
-      }
-    },
-    "premium": {
-      "title": "Premium",
-      "subtext": "Unlock advanced limits and premium customization.",
-      "tiers": {
-        "free": {
-          "name": "Base",
-          "features": [
-            "10 customizable message",
-            "Full dashboard access",
-            "Out of the box localization",
-            "All modules",
-            "Server & User install"
-          ],
-          "price": "Free",
-          "button": "Add to Server"
-        },
-        "premium": {
-          "name": "Premium",
-          "features": [
-            "Every message customizable",
-            "Priority support",
-            "Custom role on the support server"
-          ],
-          "price": "5€/mo",
-          "button": "Go Premium"
-        },
-        "custom": {
-          "name": "Custom",
-          "features": [
-            "Premium plan included",
-            "Custom name, avatar and bio"
-          ],
-          "price": "10€/mo",
-          "button": "Inquire"
-        }
-      },
-      "disclosure": "The bot can be self-hosted with free premium access by downloading the source code from our "
-    },
-    "invite": {
-      "title": "What are you waiting for?",
-      "subtext": "Get started for free"
-    }
-  },
-  "team": {
-    "hero": {
-      "title": [
-        "Meet",
-        "the",
-        "brains"
-      ]
-    },
-    "members": {
-      "name": "John Doe",
-      "alias": "Pearoo",
-      "aliases": [
-        "Pear",
-        "Dev"
-      ],
-      "role": "Lead Developer",
-      "connect": {
-        "github": "https://github.com/your-profile",
-        "twitter": "https://twitter.com/your-profile"
-      },
-      "introduction": "Hello! I am a full-stack developer working hard (or hardly working) to bring you the best Discord bot experience. Reach out if you have any questions!"
-    }
-  },
-  "status": {
-    "hero": {
-      "title": [
-        "System",
-        "Status"
-      ]
-    },
-    "shards": {
-      "title": "Shard Connectivity",
-      "subtext": "All shards are currently operational and processing events normally."
-    }
-  },
-  "premium": {
-    "title": "Manage your Premium Subscription"
-  },
-  "legal": {
-    "breadcrumb": "Legal",
-    "breadcrumb_label": "Breadcrumb",
-    "nav_label": "Legal documents",
-    "groups": {
-      "bot": "Discord bot",
-      "web": "Website"
-    },
-    "index": {
-      "title": [
-        "Legal",
-        "documents"
-      ],
-      "subtext": "Everything that applies when you use fm01, in one place.",
-      "meta_title": "Legal",
-      "meta_description": "Every fm01 legal document: terms, privacy and cookie policies, and service providers."
-    },
-    "meta_description": "Read the fm01 {title}.",
-    "documents": {
-      "providers": {
-        "title": "Service Providers",
-        "nav": "Providers",
-        "description": "The services we rely on to run the bot and the website."
-      },
-      "bot-tos": {
-        "title": "Bot Terms of Service",
-        "nav": "Terms of Service",
-        "description": "The rules for inviting and using fm01 in your server."
-      },
-      "bot-privacy": {
-        "title": "Bot Privacy Policy",
-        "nav": "Privacy Policy",
-        "description": "What the bot processes about your server, and why."
-      },
-      "web-tos": {
-        "title": "Website Terms of Service",
-        "nav": "Terms of Service",
-        "description": "The rules for using this website."
-      },
-      "web-privacy": {
-        "title": "Website Privacy Policy",
-        "nav": "Privacy Policy",
-        "description": "What we collect when you visit the site or contact us."
-      },
-      "web-cookies": {
-        "title": "Website Cookie Policy",
-        "nav": "Cookie Policy",
-        "description": "Which cookies we use and how you can manage them."
-      }
-    }
-  },
   "features": {
-    "meta": {
-      "title": "Features - Everything your Discord server needs",
-      "description": "Moderation, security, music, logging, economy and more — all working together in one bot.",
-      "image_title": "Everything your Discord server needs"
+    "branding": {
+      "channel": "welcome",
+      "cta": "Customize →",
+      "highlight": "Your identity.",
+      "kicker": "Custom branding",
+      "messages": [
+        {
+          "avatar": "/images/notredam.webp",
+          "bot": true,
+          "embeds": [
+            {
+              "color": "var(--theme-accent)",
+              "description": "Every reply comes from your own bot identity - powered by fm01.",
+              "footer": {
+                "text": "fm01 · Built for your community"
+              },
+              "title": "Your name, avatar and bio"
+            }
+          ],
+          "message": "Welcome to the server, @rnxm!",
+          "username": "Notredam Utility"
+        }
+      ],
+      "text": "Make fm01 fit your community instead of making your community fit the bot.",
+      "title": "Your server."
     },
     "hero": {
       "aria": "Feature overview",
+      "pricing": "See pricing",
+      "subtext": "Moderation, security, music, logging, economy and more — all working together in one bot.",
       "title": [
         "Everything your",
         "Discord server",
         "needs."
+      ]
+    },
+    "logging": {
+      "channel": "server-logs",
+      "channel_description": "Server activity, live",
+      "chips": [
+        "Messages",
+        "Members",
+        "Roles",
+        "Channels",
+        "Voice",
+        "AutoMod"
       ],
-      "subtext": "Moderation, security, music, logging, economy and more — all working together in one bot.",
-      "pricing": "See pricing"
+      "highlight": "happened.",
+      "kicker": "Logging",
+      "messages": [
+        {
+          "avatar": "/images/logo.webp",
+          "bot": true,
+          "embeds": [
+            {
+              "color": "var(--theme-unavailable)",
+              "description": "Message by @Alex deleted in #general",
+              "fields": [
+                {
+                  "name": "Content",
+                  "value": "lol check out this server discord.gg/…"
+                }
+              ],
+              "footer": {
+                "text": "14:41:08"
+              },
+              "title": "Message deleted"
+            }
+          ],
+          "message": "",
+          "username": "fm01"
+        },
+        {
+          "avatar": "/images/logo.webp",
+          "bot": true,
+          "embeds": [
+            {
+              "color": "var(--theme-primary)",
+              "fields": [
+                {
+                  "inline": true,
+                  "name": "Role",
+                  "value": "@Moderator"
+                },
+                {
+                  "inline": true,
+                  "name": "Change",
+                  "value": "Permissions"
+                },
+                {
+                  "inline": true,
+                  "name": "By",
+                  "value": "@Pearoo"
+                }
+              ],
+              "footer": {
+                "text": "14:40:52"
+              },
+              "title": "Role updated"
+            }
+          ],
+          "message": "",
+          "username": "fm01"
+        },
+        {
+          "avatar": "/images/logo.webp",
+          "bot": true,
+          "embeds": [
+            {
+              "color": "var(--theme-available)",
+              "description": "@Aleksz joined the server",
+              "footer": {
+                "text": "14:39:17"
+              },
+              "title": "Member joined"
+            }
+          ],
+          "message": "",
+          "username": "fm01"
+        },
+        {
+          "avatar": "/images/logo.webp",
+          "bot": true,
+          "embeds": [
+            {
+              "color": "var(--theme-secondary)",
+              "fields": [
+                {
+                  "inline": true,
+                  "name": "Channel",
+                  "value": "#events"
+                },
+                {
+                  "inline": true,
+                  "name": "Type",
+                  "value": "Text"
+                },
+                {
+                  "inline": true,
+                  "name": "By",
+                  "value": "@Pearoo"
+                }
+              ],
+              "footer": {
+                "text": "14:38:04"
+              },
+              "title": "Channel created"
+            }
+          ],
+          "message": "",
+          "username": "fm01"
+        },
+        {
+          "avatar": "/images/logo.webp",
+          "bot": true,
+          "embeds": [
+            {
+              "color": "var(--theme-interrupted)",
+              "description": "Message blocked in #general",
+              "fields": [
+                {
+                  "inline": true,
+                  "name": "Rule",
+                  "value": "Invite filter"
+                },
+                {
+                  "inline": true,
+                  "name": "Action",
+                  "value": "Blocked"
+                },
+                {
+                  "inline": true,
+                  "name": "Channel",
+                  "value": "#general"
+                }
+              ],
+              "footer": {
+                "text": "14:36:49"
+              },
+              "title": "AutoMod action"
+            }
+          ],
+          "message": "",
+          "username": "fm01"
+        }
+      ],
+      "text": "Keep an audit trail of the changes that matter: messages, members, roles, channels, voice states, moderation actions, AutoMod and more.",
+      "title": "Know what"
+    },
+    "meta": {
+      "description": "Moderation, security, music, logging, economy and more — all working together in one bot.",
+      "image_title": "Everything your Discord server needs",
+      "title": "Features - Everything your Discord server needs"
     },
     "moderation": {
-      "kicker": "Moderation",
-      "title": "Keep your server",
-      "highlight": "under control.",
-      "text": "Handle rule breakers quickly without turning moderation into a chore. Cases, warnings, mutes, kicks, bans and other everyday controls stay right where your staff already work: Discord.",
+      "channel": "mod-log",
+      "channel_description": "Today at 14:32",
       "chips": [
         "Warn",
         "Mute",
@@ -455,41 +206,117 @@
         "Cases",
         "Slowmode"
       ],
-      "channel": "mod-log",
-      "channel_description": "Today at 14:32",
+      "highlight": "under control.",
+      "kicker": "Moderation",
       "messages": [
         {
-          "username": "rnxm",
           "avatar": "/images/rnxm.webp",
-          "message": "Haha I'll hack your server!"
+          "message": "Haha I'll hack your server!",
+          "username": "rnxm"
         },
         {
-          "username": "Pearoo",
           "avatar": "/images/pearoo.webp",
-          "message": "?!warn @rnxm 1w Hacking threats"
+          "message": "?!warn @rnxm 1w Hacking threats",
+          "username": "Pearoo"
         },
         {
-          "username": "fm01",
           "avatar": "/images/logo.webp",
           "bot": true,
           "botResponse": "mod.warn.response",
+          "username": "fm01",
           "values": {
             "warn.id": {
+              "prefix": "#",
               "randomInt": [
                 1111,
                 9999
-              ],
-              "prefix": "#"
+              ]
             }
           }
         }
-      ]
+      ],
+      "text": "Handle rule breakers quickly without turning moderation into a chore. Cases, warnings, mutes, kicks, bans and other everyday controls stay right where your staff already work: Discord.",
+      "title": "Keep your server"
+    },
+    "more": {
+      "items": {
+        "custom_messages": {
+          "text": "Transform and generate messages with utilities ranging from ASCII to QR codes.",
+          "title": "Custom Messages"
+        },
+        "economy": {
+          "text": "Balance, work, crime, daily rewards, transfers, slots, deposits and a server shop.",
+          "title": "Economy"
+        },
+        "giveaways": {
+          "text": "Create giveaways with durations, winners, prizes and interactive participation.",
+          "title": "Giveaways"
+        },
+        "information": {
+          "text": "Inspect users, servers, roles, channels, emojis and other Discord resources.",
+          "title": "Information"
+        },
+        "join_leave": {
+          "text": "Configure custom messages for members joining and leaving your server.",
+          "title": "Join & Leave"
+        },
+        "levels": {
+          "text": "XP, leaderboards, rewards, channel multipliers and role multipliers.",
+          "title": "Levels"
+        },
+        "localization": {
+          "text": "Change the bot language from Discord and give your community the experience it wants.",
+          "title": "Localization"
+        },
+        "snapshots": {
+          "text": "Save and load server configuration when you need to restore your setup.",
+          "title": "Snapshots"
+        }
+      },
+      "kicker": "The rest",
+      "text": "The core systems get the spotlight. Everything else makes fm01 feel complete.",
+      "title": "And everything in between."
+    },
+    "music": {
+      "channel": "music",
+      "channel_description": "Now playing",
+      "chips": [
+        "Play",
+        "Pause",
+        "Queue",
+        "Seek",
+        "Shuffle",
+        "Loop",
+        "Volume"
+      ],
+      "highlight": "soundtrack.",
+      "kicker": "Music",
+      "messages": [
+        {
+          "avatar": "/images/pearoo.webp",
+          "bot": false,
+          "message": "?!play rick astley",
+          "username": "Pearoo"
+        },
+        {
+          "avatar": "/images/logo.webp",
+          "bot": true,
+          "botResponse": "voice.play.now_playing",
+          "username": "fm01",
+          "values": {
+            "track.author": "Rick Astley",
+            "track.duration": "3:34",
+            "track.title": "Never Gonna Give You Up",
+            "track.url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+          }
+        }
+      ],
+      "text": "Play and control music directly from Discord with queues, seeking, volume, shuffle, looping and playback controls.",
+      "title": "Your server's"
     },
     "security": {
-      "kicker": "Security",
-      "title": "Protection that",
-      "highlight": "works quietly.",
-      "text": "AutoMod filters forbidden phrases, links and Discord invites while anti-spam, mention and message-line limits help keep abuse under control.",
+      "channel": "automod",
+      "channel_description": "4 rules enabled",
       "chips": [
         "AutoMod",
         "Phrase filter",
@@ -498,22 +325,19 @@
         "Anti-spam",
         "Bypasses"
       ],
-      "channel": "automod",
-      "channel_description": "4 rules enabled",
+      "highlight": "works quietly.",
+      "kicker": "Security",
       "messages": [
         {
-          "username": "fm01",
           "avatar": "/images/logo.webp",
           "bot": true,
-          "message": "",
           "embeds": [
             {
               "author": {
                 "name": "AutoMod · Active"
               },
-              "title": "Server protection active",
-              "description": "No violations requiring action",
               "color": "var(--theme-available)",
+              "description": "No violations requiring action",
               "fields": [
                 {
                   "name": "Forbidden phrases",
@@ -531,266 +355,442 @@
                   "name": "Anti-spam",
                   "value": "`ON` 5 messages / 5 seconds"
                 }
-              ]
+              ],
+              "title": "Server protection active"
             }
-          ]
+          ],
+          "message": "",
+          "username": "fm01"
         }
-      ]
-    },
-    "music": {
-      "kicker": "Music",
-      "title": "Your server's",
-      "highlight": "soundtrack.",
-      "text": "Play and control music directly from Discord with queues, seeking, volume, shuffle, looping and playback controls.",
-      "chips": [
-        "Play",
-        "Pause",
-        "Queue",
-        "Seek",
-        "Shuffle",
-        "Loop",
-        "Volume"
       ],
-      "channel": "music",
-      "channel_description": "Now playing",
-      "messages": [
-        {
-          "username": "Pearoo",
-          "avatar": "/images/pearoo.webp",
-          "bot": false,
-          "message": "?!play rick astley"
-        },
-        {
-          "username": "fm01",
-          "avatar": "/images/logo.webp",
-          "bot": true,
-          "botResponse": "voice.play.now_playing",
-          "values": {
-            "track.title": "Never Gonna Give You Up",
-            "track.author": "Rick Astley",
-            "track.duration": "3:34",
-            "track.url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-          }
-        }
-      ]
+      "text": "AutoMod filters forbidden phrases, links and Discord invites while anti-spam, mention and message-line limits help keep abuse under control.",
+      "title": "Protection that"
+    }
+  },
+  "footer": {
+    "affiliate": "Not affiliated with Discord Inc.",
+    "contact": {
+      "discord": "Join our Discord server",
+      "title": "Contact"
     },
-    "logging": {
-      "kicker": "Logging",
-      "title": "Know what",
-      "highlight": "happened.",
-      "text": "Keep an audit trail of the changes that matter: messages, members, roles, channels, voice states, moderation actions, AutoMod and more.",
-      "chips": [
-        "Messages",
-        "Members",
-        "Roles",
-        "Channels",
-        "Voice",
-        "AutoMod"
-      ],
-      "channel": "server-logs",
-      "channel_description": "Server activity, live",
-      "messages": [
-        {
-          "username": "fm01",
-          "avatar": "/images/logo.webp",
-          "bot": true,
-          "message": "",
-          "embeds": [
-            {
-              "title": "Message deleted",
-              "description": "Message by @Alex deleted in #general",
-              "color": "var(--theme-unavailable)",
-              "fields": [
-                {
-                  "name": "Content",
-                  "value": "lol check out this server discord.gg/…"
-                }
-              ],
-              "footer": {
-                "text": "14:41:08"
-              }
-            }
-          ]
-        },
-        {
-          "username": "fm01",
-          "avatar": "/images/logo.webp",
-          "bot": true,
-          "message": "",
-          "embeds": [
-            {
-              "title": "Role updated",
-              "color": "var(--theme-primary)",
-              "fields": [
-                {
-                  "name": "Role",
-                  "value": "@Moderator",
-                  "inline": true
-                },
-                {
-                  "name": "Change",
-                  "value": "Permissions",
-                  "inline": true
-                },
-                {
-                  "name": "By",
-                  "value": "@Pearoo",
-                  "inline": true
-                }
-              ],
-              "footer": {
-                "text": "14:40:52"
-              }
-            }
-          ]
-        },
-        {
-          "username": "fm01",
-          "avatar": "/images/logo.webp",
-          "bot": true,
-          "message": "",
-          "embeds": [
-            {
-              "title": "Member joined",
-              "description": "@Aleksz joined the server",
-              "color": "var(--theme-available)",
-              "footer": {
-                "text": "14:39:17"
-              }
-            }
-          ]
-        },
-        {
-          "username": "fm01",
-          "avatar": "/images/logo.webp",
-          "bot": true,
-          "message": "",
-          "embeds": [
-            {
-              "title": "Channel created",
-              "color": "var(--theme-secondary)",
-              "fields": [
-                {
-                  "name": "Channel",
-                  "value": "#events",
-                  "inline": true
-                },
-                {
-                  "name": "Type",
-                  "value": "Text",
-                  "inline": true
-                },
-                {
-                  "name": "By",
-                  "value": "@Pearoo",
-                  "inline": true
-                }
-              ],
-              "footer": {
-                "text": "14:38:04"
-              }
-            }
-          ]
-        },
-        {
-          "username": "fm01",
-          "avatar": "/images/logo.webp",
-          "bot": true,
-          "message": "",
-          "embeds": [
-            {
-              "title": "AutoMod action",
-              "description": "Message blocked in #general",
-              "color": "var(--theme-interrupted)",
-              "fields": [
-                {
-                  "name": "Rule",
-                  "value": "Invite filter",
-                  "inline": true
-                },
-                {
-                  "name": "Action",
-                  "value": "Blocked",
-                  "inline": true
-                },
-                {
-                  "name": "Channel",
-                  "value": "#general",
-                  "inline": true
-                }
-              ],
-              "footer": {
-                "text": "14:36:49"
-              }
-            }
-          ]
-        }
-      ]
+    "copyright": "All rights reserved.",
+    "links": {
+      "cookies": "Cookie Policy",
+      "github": "GitHub",
+      "privacy": "Privacy Policy",
+      "providers": "Providers",
+      "title": "Links",
+      "tos": "Terms of Service"
     },
-    "more": {
-      "kicker": "The rest",
-      "title": "And everything in between.",
-      "text": "The core systems get the spotlight. Everything else makes fm01 feel complete.",
-      "items": {
-        "economy": {
-          "title": "Economy",
-          "text": "Balance, work, crime, daily rewards, transfers, slots, deposits and a server shop."
-        },
-        "giveaways": {
-          "title": "Giveaways",
-          "text": "Create giveaways with durations, winners, prizes and interactive participation."
-        },
-        "levels": {
-          "title": "Levels",
-          "text": "XP, leaderboards, rewards, channel multipliers and role multipliers."
-        },
-        "information": {
-          "title": "Information",
-          "text": "Inspect users, servers, roles, channels, emojis and other Discord resources."
-        },
-        "localization": {
-          "title": "Localization",
-          "text": "Change the bot language from Discord and give your community the experience it wants."
-        },
-        "custom_messages": {
-          "title": "Custom Messages",
-          "text": "Transform and generate messages with utilities ranging from ASCII to QR codes."
-        },
-        "join_leave": {
-          "title": "Join & Leave",
-          "text": "Configure custom messages for members joining and leaving your server."
-        },
-        "snapshots": {
-          "title": "Snapshots",
-          "text": "Save and load server configuration when you need to restore your setup."
-        }
+    "special": {
+      "dev": "Developed by",
+      "host": "Hosted by",
+      "title": "Special thanks to"
+    },
+    "status": "System status"
+  },
+  "header": {
+    "dashboard": "Dashboard",
+    "docs": "Docs",
+    "features": "Features",
+    "premium": "Premium",
+    "status": "Status"
+  },
+  "legal": {
+    "breadcrumb": "Legal",
+    "breadcrumb_label": "Breadcrumb",
+    "documents": {
+      "bot-privacy": {
+        "description": "What the bot processes about your server, and why.",
+        "nav": "Privacy Policy",
+        "title": "Bot Privacy Policy"
+      },
+      "bot-tos": {
+        "description": "The rules for inviting and using fm01 in your server.",
+        "nav": "Terms of Service",
+        "title": "Bot Terms of Service"
+      },
+      "providers": {
+        "description": "The services we rely on to run the bot and the website.",
+        "nav": "Providers",
+        "title": "Service Providers"
+      },
+      "web-cookies": {
+        "description": "Which cookies we use and how you can manage them.",
+        "nav": "Cookie Policy",
+        "title": "Website Cookie Policy"
+      },
+      "web-privacy": {
+        "description": "What we collect when you visit the site or contact us.",
+        "nav": "Privacy Policy",
+        "title": "Website Privacy Policy"
+      },
+      "web-tos": {
+        "description": "The rules for using this website.",
+        "nav": "Terms of Service",
+        "title": "Website Terms of Service"
       }
     },
-    "branding": {
-      "kicker": "Custom branding",
-      "title": "Your server.",
-      "highlight": "Your identity.",
-      "text": "Make fm01 fit your community instead of making your community fit the bot.",
-      "cta": "Customize →",
-      "channel": "welcome",
-      "messages": [
-        {
-          "username": "Notredam Utility",
-          "avatar": "/images/notredam.webp",
-          "bot": true,
-          "message": "Welcome to the server, @rnxm!",
-          "embeds": [
-            {
-              "title": "Your name, avatar and bio",
-              "description": "Every reply comes from your own bot identity - powered by fm01.",
-              "color": "var(--theme-accent)",
-              "footer": {
-                "text": "fm01 · Built for your community"
-              }
-            }
-          ]
-        }
+    "groups": {
+      "bot": "Discord bot",
+      "web": "Website"
+    },
+    "index": {
+      "meta_description": "Every fm01 legal document: terms, privacy and cookie policies, and service providers.",
+      "meta_title": "Legal",
+      "subtext": "Everything that applies when you use fm01, in one place.",
+      "title": [
+        "Legal",
+        "documents"
       ]
+    },
+    "meta_description": "Read the fm01 {title}.",
+    "nav_label": "Legal documents"
+  },
+  "main": {
+    "features": {
+      "container": {
+        "channels": [
+          {
+            "description": "Handle rule breakers with ease!",
+            "messages": [
+              {
+                "avatar": "/images/rnxm.webp",
+                "bot": false,
+                "message": "Hahaha I'll hack your server!",
+                "username": "rnxm"
+              },
+              {
+                "avatar": "/images/pearoo.webp",
+                "bot": false,
+                "message": "?!warn @rnxm 1w Hacking threats",
+                "username": "Pearoo"
+              },
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "botResponse": "mod.warn.response",
+                "username": "fm01",
+                "values": {
+                  "warn.id": {
+                    "prefix": "#",
+                    "randomInt": [
+                      1111,
+                      9999
+                    ]
+                  }
+                }
+              }
+            ],
+            "title": "moderation"
+          },
+          {
+            "description": "Easily reward your community!",
+            "messages": [
+              {
+                "avatar": "/images/pearoo.webp",
+                "bot": false,
+                "message": "?!giveaway 2d 2 nitro ($10)",
+                "username": "Pearoo"
+              },
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "botResponse": "giveaway.layout.active",
+                "username": "fm01",
+                "values": {
+                  "giveaway.ends": "2 days",
+                  "giveaway.ends.relative": "in 2 days",
+                  "giveaway.entries": {
+                    "randomInt": [
+                      111,
+                      999
+                    ]
+                  },
+                  "giveaway.id": {
+                    "randomInt": [
+                      1000,
+                      9999
+                    ]
+                  },
+                  "requirements": ""
+                }
+              }
+            ],
+            "title": "giveaways"
+          },
+          {
+            "description": "Engage members with a global economy!",
+            "messages": [
+              {
+                "avatar": "/images/pearoo.webp",
+                "bot": false,
+                "message": "?!work",
+                "username": "Pearoo"
+              },
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "botResponse": "work.embeds",
+                "username": "fm01",
+                "values": {
+                  "amount": {
+                    "randomInt": [
+                      50,
+                      500
+                    ]
+                  },
+                  "random": {
+                    "botList": "work.random"
+                  }
+                }
+              }
+            ],
+            "title": "economy"
+          },
+          {
+            "description": "Engage members with a global economy!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "You just earned 500 coins!",
+                "username": "fm01"
+              }
+            ],
+            "title": "security"
+          },
+          {
+            "description": "Engage members with a global economy!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "You just earned 500 coins!",
+                "username": "fm01"
+              }
+            ],
+            "title": "role-management"
+          },
+          {
+            "description": "Engage members with a global economy!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "You can change languages however you want to",
+                "username": "fm01"
+              },
+              {
+                "avatar": "/images/pearoo.webp",
+                "message": "?!config lang hu",
+                "username": "Pearoo"
+              },
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "Nyelv beállítva **Magyarra** 🇭🇺",
+                "username": "fm01"
+              },
+              {
+                "avatar": "/images/pearoo.webp",
+                "message": "?!config lang en",
+                "username": "Pearoo"
+              },
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "Language changed to **English** 🇬🇧",
+                "username": "fm01"
+              }
+            ],
+            "title": "localization"
+          },
+          {
+            "description": "Engage members with a global economy!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "You just earned 500 coins!",
+                "username": "fm01"
+              }
+            ],
+            "title": "custom-messages"
+          },
+          {
+            "description": "Engage members with a global economy!",
+            "messages": [
+              {
+                "avatar": "/images/pearoo.webp",
+                "bot": false,
+                "message": "?!play rick astley",
+                "username": "Pearoo"
+              },
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "botResponse": "voice.play.now_playing",
+                "username": "fm01",
+                "values": {
+                  "track.author": "Rick Astley",
+                  "track.duration": "3:34",
+                  "track.title": "Never Gonna Give You Up",
+                  "track.url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                }
+              }
+            ],
+            "title": "music"
+          },
+          {
+            "description": "Engage members with a global economy!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "You just earned 500 coins!",
+                "username": "fm01"
+              }
+            ],
+            "title": "logging"
+          },
+          {
+            "description": "Engage members with a global economy!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "You just earned 500 coins!",
+                "username": "fm01"
+              }
+            ],
+            "title": "information"
+          },
+          {
+            "description": "Engage members with a global economy!",
+            "messages": [
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "You just earned 500 coins!",
+                "username": "fm01"
+              }
+            ],
+            "title": "custom-branding"
+          }
+        ],
+        "noperms": "You do not have permission to send messages in this channel."
+      },
+      "subtext": "I'd be too long to explain, just take a look for yourself!",
+      "title": "Features"
+    },
+    "hero": {
+      "invite_btn": "Try it now",
+      "subtext": [
+        "Used in over 30,000 servers,",
+        "fm01 does everything for you."
+      ],
+      "support_btn": "Features",
+      "title": [
+        "Your",
+        "all-in-one",
+        "bot"
+      ]
+    },
+    "invite": {
+      "subtext": "Get started for free",
+      "title": "What are you waiting for?"
+    },
+    "premium": {
+      "disclosure": "The bot can be self-hosted with free premium access by downloading the source code from our ",
+      "subtext": "Unlock advanced limits and premium customization.",
+      "tiers": {
+        "custom": {
+          "button": "Inquire",
+          "features": [
+            "Premium plan included",
+            "Custom name, avatar and bio"
+          ],
+          "name": "Custom",
+          "price": "10€/mo"
+        },
+        "free": {
+          "button": "Add to Server",
+          "features": [
+            "10 customizable message",
+            "Full dashboard access",
+            "Out of the box localization",
+            "All modules",
+            "Server & User install"
+          ],
+          "name": "Base",
+          "price": "Free"
+        },
+        "premium": {
+          "button": "Go Premium",
+          "features": [
+            "Every message customizable",
+            "Priority support",
+            "Custom role on the support server"
+          ],
+          "name": "Premium",
+          "price": "5€/mo"
+        }
+      },
+      "title": "Premium"
+    },
+    "servers": {
+      "invitetext": "Invite now",
+      "memberstext": "members",
+      "subtext": [
+        "fm01 is already in",
+        "servers serving",
+        "members combined."
+      ],
+      "title": "Trusted by communities"
+    }
+  },
+  "notFound": {
+    "description": "Could not find requested resource.",
+    "home": "Return Home",
+    "title": "Not Found"
+  },
+  "premium": {
+    "title": "Manage your Premium Subscription"
+  },
+  "status": {
+    "hero": {
+      "title": [
+        "System",
+        "Status"
+      ]
+    },
+    "shards": {
+      "subtext": "All shards are currently operational and processing events normally.",
+      "title": "Shard Connectivity"
+    }
+  },
+  "team": {
+    "hero": {
+      "title": [
+        "Meet",
+        "the",
+        "brains"
+      ]
+    },
+    "members": {
+      "alias": "Pearoo",
+      "aliases": [
+        "Pear",
+        "Dev"
+      ],
+      "connect": {
+        "github": "https://github.com/your-profile",
+        "twitter": "https://twitter.com/your-profile"
+      },
+      "introduction": "Hello! I am a full-stack developer working hard (or hardly working) to bring you the best Discord bot experience. Reach out if you have any questions!",
+      "name": "John Doe",
+      "role": "Lead Developer"
     }
   }
 }

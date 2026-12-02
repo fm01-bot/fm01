@@ -90,3 +90,24 @@ async def test_reporter_writes_layout_and_reports():
 	assert redis.data[SHARDS_TOTAL_KEY] == 8
 	assert redis.data[SHARDS_PER_CLUSTER_KEY] == 4
 	assert ShardHealth.model_validate_json(redis.data[HEALTH_KEY]["3"]) == health
+
+
+class _FakeHashRedis:
+	def __init__(self, reports: list) -> None:
+		self.reports = reports
+
+	async def hvals(self, key: str) -> list:
+		return self.reports
+
+
+@pytest.mark.asyncio
+async def test_guild_count_sums_every_clusters_shards():
+	reports = [
+		ShardHealth.model_validate({**_health(_FakeShard(0.05)).model_dump(), "shard_id": i, "guild_count": n})
+		.model_dump_json()
+		.encode()
+		for i, n in [(0, 24), (1, 17), (5, 99)]
+	]
+	reporter = HealthReporter(cast(aioredis.Redis, _FakeHashRedis([*reports, b"garbage"])))
+	assert await reporter.guild_count(2) == 41
+	assert await HealthReporter(cast(aioredis.Redis, _FakeHashRedis([]))).guild_count(2) is None

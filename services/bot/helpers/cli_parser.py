@@ -90,7 +90,7 @@ class CLINode(argparse.ArgumentParser):
 
 		return super().add_argument(*flags, **opt_kwargs)
 
-	def add_argument(  # type: ignore[override]
+	def add_argument(  # ty: ignore[incompatible-method-override]
 		self,
 		*args: Any,
 		required: bool = True,

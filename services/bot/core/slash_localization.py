@@ -6,6 +6,8 @@ import discord
 from discord import app_commands
 from discord.ext import localization
 
+from core.locale import DEFAULT_LOCALE, merge_translation
+
 __all__ = ("SlashCommandLocalizer", "command_key", "lookup", "update_slash_localizations")
 
 logger = getLogger(__name__)
@@ -55,9 +57,14 @@ def update_slash_localizations():
 			slash_localizations.setdefault(lang, {}).update(data)
 		except json.JSONDecodeError as e:
 			logger.warning(f"Failed to load {file_path}: {e}")
+	english = slash_localizations.get(DEFAULT_LOCALE, {})
+	slash_localizations = {
+		lang: data if lang == DEFAULT_LOCALE else merge_translation(english, data)
+		for lang, data in slash_localizations.items()
+	}
 	global slash_command_localization
 	slash_command_localization = localization.Localization(
-		slash_localizations, default_locale="en", separator=SEPARATOR
+		slash_localizations, default_locale=DEFAULT_LOCALE, separator=SEPARATOR
 	)
 
 

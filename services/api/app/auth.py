@@ -9,7 +9,7 @@ from api import ErrorCode, Snowflake
 from fastapi import Depends, Header
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.dashboard.access import BAN_MEMBERS
+from app.dashboard.access import BAN_MEMBERS, MANAGE_ROLES
 from app.dashboard.sessions import Session
 from app.errors import ApiError
 from app.state import AppState, get_state
@@ -20,6 +20,7 @@ __all__ = (
 	"CurrentSession",
 	"ManagedGuildId",
 	"Origin",
+	"RoleManagedGuildId",
 	"State",
 	"require_internal",
 )
@@ -156,3 +157,26 @@ async def ban_managed_guild_id(guild_id: Snowflake, state: State, session: Curre
 
 
 BanManagedGuildId = Annotated[int, Depends(ban_managed_guild_id)]
+
+
+async def role_managed_guild_id(guild_id: Snowflake, state: State, session: CurrentSession) -> int:
+	"""Check that the session's user is a guild manager of the guild who may also manage roles in it.
+
+	For settings that hand out roles (reaction roles), so Manage Server alone can't.
+
+	Args:
+		guild_id: The ``guild_id`` path parameter.
+		state: The app state.
+		session: The caller's dashboard session.
+
+	Returns:
+		The guild ID.
+
+	Raises:
+		ApiError: ``forbidden``, ``blacklisted`` or ``not_found``. See `GuildAccess.require_manager`.
+	"""
+	await state.access.require_manager(session, guild_id, MANAGE_ROLES)
+	return guild_id
+
+
+RoleManagedGuildId = Annotated[int, Depends(role_managed_guild_id)]

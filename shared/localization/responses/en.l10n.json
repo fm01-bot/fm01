@@ -118,6 +118,9 @@
       }
     }
   },
+  "autorole": {
+    "reason": "Autorole"
+  },
   "balance": {
     "embeds": [
       {
@@ -300,6 +303,7 @@
     "bad_argument": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "Correct usage:\n```{command.usage}```",
           "fields": [
             {
@@ -320,6 +324,7 @@
     "bot_missing_permissions": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "The bot needs additional permissions to run this command.",
           "fields": [
             {
@@ -335,6 +340,7 @@
     "channel_not_found": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "The channel you specified was not found.",
           "title": "Channel not found"
         }
@@ -343,6 +349,7 @@
     "command_not_found": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "The command you tried to run does not exist.",
           "title": "Command not found"
         }
@@ -351,6 +358,7 @@
     "command_on_cooldown": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "You may use this command in `{retry_after}`.",
           "title": "You're on cooldown"
         }
@@ -359,6 +367,7 @@
     "emoji_not_found": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "The emoji you specified was not found.",
           "title": "Emoji not found"
         }
@@ -367,6 +376,7 @@
     "forbidden": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "The bot got a 403 Forbidden error. Please check for role hierarchy and bot permissions.",
           "title": "Forbidden"
         }
@@ -383,6 +393,7 @@
     "member_not_found": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "The member you specified was not found.",
           "title": "Member not found"
         }
@@ -391,6 +402,7 @@
     "missing_permissions": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "You need additional permissions to run this command.",
           "fields": [
             {
@@ -406,6 +418,7 @@
     "missing_required_argument": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "Correct usage:\n```{command.usage}```",
           "fields": [
             {
@@ -422,6 +435,7 @@
     "not_owner": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "You are not an owner of this bot.",
           "title": "Not the owner"
         }
@@ -430,6 +444,7 @@
     "role_not_found": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "The role you specified was not found.",
           "title": "Role not found"
         }
@@ -438,6 +453,7 @@
     "user_not_found": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "The user you specified was not found.",
           "title": "User not found"
         }
@@ -1765,6 +1781,7 @@
       "action": {
         "embeds": [
           {
+            "color": 15105570,
             "description": "A message by {execution.member.mention} was flagged.",
             "fields": [
               {
@@ -1921,6 +1938,7 @@
       "create": {
         "embeds": [
           {
+            "color": 5763719,
             "description": "Channel {channel.mention} (`{channel.name}`) was created by {created_by.mention}.",
             "title": "Channel Created"
           }
@@ -1931,6 +1949,7 @@
       "delete": {
         "embeds": [
           {
+            "color": 15548997,
             "description": "Channel `{channel.name}` was deleted by {deleted_by.mention}.",
             "title": "Channel Deleted"
           }
@@ -1941,6 +1960,7 @@
       "pins": {
         "embeds": [
           {
+            "color": 2067276,
             "description": "The pins in {channel.mention} were updated.",
             "fields": [
               {
@@ -1958,6 +1978,7 @@
       "name": {
         "embeds": [
           {
+            "color": 3447003,
             "description": "The name of {after.mention} was updated by {updated_by.mention}.",
             "fields": [
               {
@@ -1978,6 +1999,7 @@
       "nsfw": {
         "embeds": [
           {
+            "color": 3447003,
             "description": "The NSFW status of {after.mention} was updated {updated_by.mention}.",
             "fields": [
               {
@@ -1993,6 +2015,7 @@
       "permissions": {
         "embeds": [
           {
+            "color": 3447003,
             "description": "Permissions for {channel.mention} were updated by {updated_by.mention}.\n\n{diff}",
             "title": "Channel Permissions Updated"
           }
@@ -2001,6 +2024,7 @@
       "position": {
         "embeds": [
           {
+            "color": 3447003,
             "description": "{after.mention} was moved from position `{before.position}` to `{after.position}`.",
             "title": "Channel Position Updated"
           }
@@ -2009,6 +2033,7 @@
       "slowmode_delay": {
         "embeds": [
           {
+            "color": 3447003,
             "description": "The slowmode of {after.mention} was changed from `{before.slowmode_delay}s` to `{after.slowmode_delay}s` by {updated_by.mention}.",
             "title": "Channel Slowmode Updated"
           }
@@ -2017,6 +2042,7 @@
       "topic": {
         "embeds": [
           {
+            "color": 3447003,
             "description": "The topic of {after.mention} was updated {updated_by.mention}.",
             "fields": [
               {
@@ -2161,6 +2187,7 @@
       "create": {
         "embeds": [
           {
+            "color": 5763719,
             "description": "Invite `{invite.code}` was created for {invite.channel.mention} by {invite.author.mention}.",
             "fields": [
               {
@@ -2188,6 +2215,7 @@
       "delete": {
         "embeds": [
           {
+            "color": 15548997,
             "description": "Invite `{invite.code}` for {invite.channel.mention} was deleted by {invite.author.mention}.",
             "title": "Invite Deleted"
           }
@@ -2400,6 +2428,7 @@
       "attachments": {
         "embeds": [
           {
+            "color": 3447003,
             "description": "Attachments in a message from {after.author.mention} in {after.channel.mention} were updated. [Jump to message]({after.jump_url})",
             "fields": [
               {
@@ -2420,6 +2449,7 @@
       "content": {
         "embeds": [
           {
+            "color": 3447003,
             "description": "A message from {after.author.mention} in {after.channel.mention} was edited. [Jump to message]({after.jump_url})",
             "fields": [
               {
@@ -2438,6 +2468,7 @@
       "embeds": {
         "embeds": [
           {
+            "color": 3447003,
             "description": "Embeds in a message from {after.author.mention} in {after.channel.mention} were updated. [Jump to message]({after.jump_url})",
             "fields": [
               {
@@ -2458,6 +2489,7 @@
       "pinned": {
         "embeds": [
           {
+            "color": 3447003,
             "description": "The pin status of a message from {after.author.mention} in {after.channel.mention} was updated. [Jump to message]({after.jump_url})",
             "fields": [
               {
@@ -2835,16 +2867,17 @@
         "bot": {
           "content": "I'm invincible."
         },
-        "hierarchy": {
-          "content": "You can't ban a user with a higher role than you."
-        },
         "bot_hierarchy": {
           "content": "I can't ban a member whose top role is the same as or higher than mine."
+        },
+        "hierarchy": {
+          "content": "You can't ban a user with a higher role than you."
         }
       },
       "notify": {
         "embeds": [
           {
+            "color": 13369344,
             "description": "You have been banned from **{guild}**.",
             "fields": [
               {
@@ -2895,6 +2928,7 @@
       "response": {
         "embeds": [
           {
+            "color": 6656243,
             "description": "Case `{case.id}` has been deleted.",
             "title": "Case deleted"
           }
@@ -2913,6 +2947,7 @@
       "response": {
         "embeds": [
           {
+            "color": 6656243,
             "description": "Case `{case.id}` has been edited.",
             "timestamp": "{now}",
             "title": "Case edited"
@@ -2975,16 +3010,17 @@
         "bot": {
           "content": "I'm invincible."
         },
-        "hierarchy": {
-          "content": "You can't kick a user with a higher role than you."
-        },
         "bot_hierarchy": {
           "content": "I can't kick a member whose top role is the same as or higher than mine."
+        },
+        "hierarchy": {
+          "content": "You can't kick a user with a higher role than you."
         }
       },
       "notify": {
         "embeds": [
           {
+            "color": 13369344,
             "description": "You have been kicked from **{guild}**.",
             "fields": [
               {
@@ -3003,6 +3039,7 @@
       "response": {
         "embeds": [
           {
+            "color": 6656243,
             "description": "Kicked {kick.user.mention} for {kick.reason}.",
             "footer": {
               "text": "{kick.id}"
@@ -3035,22 +3072,23 @@
     },
     "mute": {
       "errors": {
+        "administrator": {
+          "content": "I can't mute an administrator."
+        },
         "bot": {
           "content": "I'm invincible."
-        },
-        "hierarchy": {
-          "content": "You can't mute a user with a higher role than you."
         },
         "bot_hierarchy": {
           "content": "I can't mute a member whose top role is the same as or higher than mine."
         },
-        "administrator": {
-          "content": "I can't mute an administrator."
+        "hierarchy": {
+          "content": "You can't mute a user with a higher role than you."
         }
       },
       "notify": {
         "embeds": [
           {
+            "color": 13369344,
             "description": "You have been muted in **{guild}**.",
             "fields": [
               {
@@ -3073,6 +3111,7 @@
       "response": {
         "embeds": [
           {
+            "color": 6656243,
             "description": "Muted {mute.user.mention}.",
             "fields": [
               {
@@ -3094,6 +3133,7 @@
       "unmuted": {
         "embeds": [
           {
+            "color": 6656243,
             "description": "You have been unmuted in **{guild}**.",
             "fields": [
               {
@@ -3150,6 +3190,7 @@
       "response": {
         "embeds": [
           {
+            "color": 6656243,
             "description": "Set slowmode in {channel.mention} to `{time}`.",
             "timestamp": "{now}",
             "title": "Slowmode changed"
@@ -3186,6 +3227,7 @@
       "response": {
         "embeds": [
           {
+            "color": 6656243,
             "description": "Unbanned {user.mention}.",
             "title": "Unban"
           }
@@ -3216,6 +3258,7 @@
       "response": {
         "embeds": [
           {
+            "color": 6656243,
             "description": "Unmuted {user.mention}.",
             "title": "Unmute"
           }
@@ -3242,6 +3285,7 @@
       "notify": {
         "embeds": [
           {
+            "color": 13369344,
             "description": "You have been warned in **{warn.guild}**.",
             "fields": [
               {
@@ -3285,6 +3329,7 @@
       "unwarned": {
         "embeds": [
           {
+            "color": 6656243,
             "description": "Your warn in **{warn.guild}** has been removed.",
             "fields": [
               {
@@ -3404,6 +3449,94 @@
       }
     ],
     "reply": false
+  },
+  "reaction_roles": {
+    "errors": {
+      "cannot_assign": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "content": "I can't hand out {roles}. Ask a moderator to move my role above them.",
+        "ephemeral": true
+      },
+      "failed": {
+        "content": "I couldn't change your roles. Try again later.",
+        "ephemeral": true
+      },
+      "gone": {
+        "content": "This role panel no longer exists.",
+        "ephemeral": true
+      }
+    },
+    "panel": {
+      "option": "{emoji} <@&{role_id}>",
+      "placeholder": "Pick every role you want to have",
+      "reactions": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "components": [
+          {
+            "accent_color": "#5865F2",
+            "components": [
+              {
+                "content": "### {title}\n{description}",
+                "type": "text_display"
+              },
+              {
+                "content": "{options}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "select": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "components": [
+          {
+            "accent_color": "#5865F2",
+            "components": [
+              {
+                "content": "### {title}\n{description}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      }
+    },
+    "select": {
+      "added": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "content": "Added {roles}.",
+        "ephemeral": true
+      },
+      "changed": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "content": "Added {added} and removed {removed}.",
+        "ephemeral": true
+      },
+      "removed": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "content": "Removed {roles}.",
+        "ephemeral": true
+      },
+      "unchanged": {
+        "content": "Your roles didn't change.",
+        "ephemeral": true
+      }
+    }
   },
   "removemoney": {
     "errors": {
@@ -3596,6 +3729,7 @@
     "create": {
       "embeds": [
         {
+          "color": 6656243,
           "description": "The snapshot has been created successfully.\nCode: ```{code}```",
           "title": "Snapshot"
         }
@@ -3604,6 +3738,7 @@
     "load": {
       "embeds": [
         {
+          "color": 6656243,
           "description": "The snapshot has been loaded successfully. You can restore the old state of the server by running the **/snapshot load** command with the code: ```{code}```.",
           "title": "Snapshot"
         }
@@ -3612,6 +3747,7 @@
     "not_found": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "The snapshot you specified was not found.",
           "title": "Snapshot not found"
         }
@@ -3620,6 +3756,7 @@
     "owner_alert": {
       "embeds": [
         {
+          "color": 13369344,
           "description": "{author.name} has loaded a snapshot in {guild.name}. You can restore the old state of the server by running the snapshot load command with the code `{code}`.",
           "title": "Snapshot load alert"
         }
@@ -3707,33 +3844,37 @@
         "allowed_mentions": [
           "none"
         ],
-        "embeds": [
+        "components": [
           {
-            "color": "#57F287",
-            "description": "{content}",
-            "fields": [
+            "accent_color": "#57F287",
+            "components": [
               {
-                "inline": true,
-                "name": "Suggested by",
-                "value": "<@{author_id}>"
+                "content": "### Suggestion #{number}\n{content}",
+                "type": "text_display"
               },
               {
-                "inline": true,
-                "name": "Status",
-                "value": "✅ Approved"
+                "type": "separator"
               },
               {
-                "inline": true,
-                "name": "Approved by",
-                "value": "<@{moderator_id}>"
+                "content": "**Suggested by:** <@{author_id}>\n**Status:** ✅ Approved\n**Approved by:** <@{moderator_id}>\n**Reason:** {reason}",
+                "type": "text_display"
               },
               {
-                "inline": false,
-                "name": "Reason",
-                "value": "{reason}"
+                "custom_id": "suggestion:{number}:up",
+                "disabled": true,
+                "label": "👍 {up}",
+                "style": "success",
+                "type": "button"
+              },
+              {
+                "custom_id": "suggestion:{number}:down",
+                "disabled": true,
+                "label": "👎 {down}",
+                "style": "danger",
+                "type": "button"
               }
             ],
-            "title": "Suggestion #{number}"
+            "type": "container"
           }
         ]
       },
@@ -3741,33 +3882,37 @@
         "allowed_mentions": [
           "none"
         ],
-        "embeds": [
+        "components": [
           {
-            "color": "#ED4245",
-            "description": "{content}",
-            "fields": [
+            "accent_color": "#ED4245",
+            "components": [
               {
-                "inline": true,
-                "name": "Suggested by",
-                "value": "<@{author_id}>"
+                "content": "### Suggestion #{number}\n{content}",
+                "type": "text_display"
               },
               {
-                "inline": true,
-                "name": "Status",
-                "value": "❌ Denied"
+                "type": "separator"
               },
               {
-                "inline": true,
-                "name": "Denied by",
-                "value": "<@{moderator_id}>"
+                "content": "**Suggested by:** <@{author_id}>\n**Status:** ❌ Denied\n**Denied by:** <@{moderator_id}>\n**Reason:** {reason}",
+                "type": "text_display"
               },
               {
-                "inline": false,
-                "name": "Reason",
-                "value": "{reason}"
+                "custom_id": "suggestion:{number}:up",
+                "disabled": true,
+                "label": "👍 {up}",
+                "style": "success",
+                "type": "button"
+              },
+              {
+                "custom_id": "suggestion:{number}:down",
+                "disabled": true,
+                "label": "👎 {down}",
+                "style": "danger",
+                "type": "button"
               }
             ],
-            "title": "Suggestion #{number}"
+            "type": "container"
           }
         ]
       },
@@ -3775,23 +3920,37 @@
         "allowed_mentions": [
           "none"
         ],
-        "embeds": [
+        "components": [
           {
-            "color": "#5865F2",
-            "description": "{content}",
-            "fields": [
+            "accent_color": "#5865F2",
+            "components": [
               {
-                "inline": true,
-                "name": "Suggested by",
-                "value": "<@{author_id}>"
+                "content": "### Suggestion #{number}\n{content}",
+                "type": "text_display"
               },
               {
-                "inline": true,
-                "name": "Status",
-                "value": "🕒 Open"
+                "type": "separator"
+              },
+              {
+                "content": "**Suggested by:** <@{author_id}>\n**Status:** 🕒 Open",
+                "type": "text_display"
+              },
+              {
+                "custom_id": "suggestion:{number}:up",
+                "disabled": false,
+                "label": "👍 {up}",
+                "style": "success",
+                "type": "button"
+              },
+              {
+                "custom_id": "suggestion:{number}:down",
+                "disabled": false,
+                "label": "👎 {down}",
+                "style": "danger",
+                "type": "button"
               }
             ],
-            "title": "Suggestion #{number}"
+            "type": "container"
           }
         ]
       }
@@ -4169,6 +4328,7 @@
       "playlist_enqueued": {
         "embeds": [
           {
+            "color": 5793266,
             "description": "**[{name}]({url})**\nEnqueued **{count}** tracks.",
             "footer": {
               "icon_url": "{author.avatar}",

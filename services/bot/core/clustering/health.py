@@ -9,6 +9,7 @@ from logging import getLogger
 
 import discord
 import redis.asyncio as aioredis
+from pydantic import ValidationError
 from redis.typing import EncodableT, FieldT
 
 from api import HEALTH_KEY, SHARDS_PER_CLUSTER_KEY, SHARDS_TOTAL_KEY, ShardHealth
@@ -88,6 +89,30 @@ class HealthReporter:
 				await pipe.execute()
 		except (aioredis.RedisError, OSError) as e:
 			logger.debug(f"Failed to report shard health: {e}")
+
+	async def guild_count(self, total: int) -> int | None:
+		"""Count guilds across every cluster's shards, from their latest reports.
+
+		Args:
+			total: The bot's shard count; reports for shard IDs past it are left over from an older layout.
+
+		Returns:
+			The guild count, or ``None`` if Redis can't be read or holds no reports.
+		"""
+		try:
+			raw = await self._redis.hvals(HEALTH_KEY)
+		except (aioredis.RedisError, OSError) as e:
+			logger.debug(f"Failed to read shard health: {e}")
+			return None
+		counts = []
+		for report in raw:
+			try:
+				health = ShardHealth.model_validate_json(report)
+			except ValidationError:
+				continue
+			if health.shard_id < total:
+				counts.append(health.guild_count)
+		return sum(counts) if counts else None
 
 	async def close(self) -> None:
 		"""Close the Redis connection."""

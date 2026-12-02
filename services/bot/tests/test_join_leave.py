@@ -6,6 +6,7 @@ import discord
 import pytest
 from cogs.join_leave import JoinLeave
 from core.settings import GuildSettings
+from tests.fake_api import FakeAutoRole
 
 from api import GreetingConfig
 
@@ -156,6 +157,7 @@ def test_format_message_with_channel_and_server_and_extra_kwargs():
 async def test_on_member_join_listener():
 	bot = MagicMock()
 	bot.api.greetings.get = AsyncMock()
+	bot.api.autorole = FakeAutoRole()
 	bot.settings = GuildSettings(bot.event_bus)
 	cog = JoinLeave(bot)
 
@@ -176,6 +178,7 @@ async def test_on_member_join_listener():
 async def test_on_member_join_disabled_or_no_message():
 	bot = MagicMock()
 	bot.api.greetings.get = AsyncMock()
+	bot.api.autorole = FakeAutoRole()
 	bot.settings = GuildSettings(bot.event_bus)
 	cog = JoinLeave(bot)
 
@@ -205,6 +208,7 @@ async def test_on_member_join_disabled_or_no_message():
 async def test_on_member_remove_listener():
 	bot = MagicMock()
 	bot.api.greetings.get = AsyncMock()
+	bot.api.autorole = FakeAutoRole()
 	bot.settings = GuildSettings(bot.event_bus)
 	cog = JoinLeave(bot)
 

@@ -241,8 +241,112 @@ services:
     profiles:
       - website
 
+  # Serves the public sites (services/proxy/Caddyfile) and gets their TLS certificates. Opt-in (COMPOSE_PROFILES=proxy).
+  # Domains come from WEBSITE_DOMAIN, API_DOMAIN and WEBLATE_DOMAIN (default: localhost, api.localhost,
+  # weblate.localhost, with Caddy's own local certificates). The ports are the only public ones; change them when 80 or
+  # 443 are taken, as on a dev machine.
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      PROXY_HTTP_PORT: ${PROXY_HTTP_PORT:-80}
+      PROXY_HTTPS_PORT: ${PROXY_HTTPS_PORT:-443}
+      WEBSITE_DOMAIN: ${WEBSITE_DOMAIN:-localhost}
+      API_DOMAIN: ${API_DOMAIN:-api.localhost}
+      WEBLATE_DOMAIN: ${WEBLATE_DOMAIN:-weblate.localhost}
+    # Same port inside and out, so Caddy's redirects and URLs carry the right one.
+    ports:
+      - "${PROXY_HTTP_PORT:-80}:${PROXY_HTTP_PORT:-80}"
+      - "${PROXY_HTTPS_PORT:-443}:${PROXY_HTTPS_PORT:-443}"
+      - "${PROXY_HTTPS_PORT:-443}:${PROXY_HTTPS_PORT:-443}/udp"
+    volumes:
+      - ./services/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    networks: [default, weblate]
+    profiles:
+      - proxy
+
+  weblate-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: weblate
+      POSTGRES_PASSWORD: ${WEBLATE_DB_PASSWORD:-}  # Postgres refuses to start without one
+      POSTGRES_DB: weblate
+    volumes:
+      - weblate_db:/var/lib/postgresql/data
+    networks: [weblate]
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U weblate" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    profiles:
+      - weblate
+
+  # Weblate's Celery queue and cache, apart from the main Redis, which doesn't persist.
+  weblate-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save 60 1
+    volumes:
+      - weblate_redis:/data
+    networks: [weblate]
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    profiles:
+      - weblate
+
+  # fm01's own Weblate, where people translate shared/localization; self-hosters don't need it. Served by proxy at
+  # WEBLATE_DOMAIN. Opt-in (COMPOSE_PROFILES=weblate). Setup: services/weblate/README.md.
+  weblate:
+    image: weblate/weblate:2026
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [ /run, /tmp ]
+    depends_on:
+      weblate-db:
+        condition: service_healthy
+      weblate-redis:
+        condition: service_healthy
+    environment:
+      WEBLATE_SITE_DOMAIN: ${WEBLATE_SITE_DOMAIN:-${WEBLATE_DOMAIN:-weblate.localhost}}
+      WEBLATE_ADMIN_EMAIL: ${WEBLATE_ADMIN_EMAIL:-}
+      WEBLATE_SERVER_EMAIL: ${WEBLATE_ADMIN_EMAIL:-}
+      WEBLATE_DEFAULT_FROM_EMAIL: ${WEBLATE_ADMIN_EMAIL:-}
+      # Unset: Weblate creates the admin with a random password and prints it in its first startup log.
+      WEBLATE_ADMIN_PASSWORD: ${WEBLATE_ADMIN_PASSWORD:-}
+      WEBLATE_ENABLE_HTTPS: 1
+      WEBLATE_SECURE_PROXY_SSL_HEADER: HTTP_X_FORWARDED_PROTO,https
+      WEBLATE_IP_PROXY_HEADER: HTTP_X_FORWARDED_FOR
+      # Docker's address ranges, not the name proxy: the image's built-in nginx looks names up at startup and won't
+      # start when the proxy container isn't running.
+      WEBLATE_TRUSTED_PROXY_ADDRESSES: 172.16.0.0/12 192.168.0.0/16
+      # Opens the translation pull requests.
+      WEBLATE_GITHUB_USERNAME: ${WEBLATE_GITHUB_USERNAME:-}
+      WEBLATE_GITHUB_TOKEN: ${WEBLATE_GITHUB_TOKEN:-}
+      POSTGRES_HOST: weblate-db
+      POSTGRES_USER: weblate
+      POSTGRES_PASSWORD: ${WEBLATE_DB_PASSWORD:-}
+      POSTGRES_DB: weblate
+      REDIS_HOST: weblate-redis
+    volumes:
+      - weblate_data:/app/data
+      - weblate_cache:/app/cache
+    networks: [weblate]
+    profiles:
+      - weblate
+
 volumes:
   postgres_data:
+  weblate_db:
+  weblate_redis:
+  weblate_data:
+  weblate_cache:
+  caddy_data:
 
 networks:
   default:   # the API and the bot: internet access (Discord), and where Caddy reaches the API
@@ -251,3 +355,4 @@ networks:
   lavalink:  # Lavalink: the bot
   cobalt:    # cobalt: the bot
   discord:   # twilight-proxy and gateway-proxy, which act as the bot: the bot
+  weblate:   # Weblate, its Postgres and Redis, and proxy

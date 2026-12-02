@@ -40,7 +40,7 @@ fm01 is a monorepo. Everything runs in Docker Compose ([`compose.yml`](compose.y
 | `services/migrations/`                 | Alembic migrations for the database schema                                 |
 | `services/website/`                    | The public website, https://fm01.bot (Next.js)                             |
 | `services/dashboard/`                  | The server dashboard (Next.js)                                             |
-| `services/{gateway-proxy,lavalink,proxy}/` | Configs for infrastructure containers                                 |
+| `services/{gateway-proxy,lavalink,proxy,weblate}/` | Configs for infrastructure containers                                 |
 | `shared/schemas/`                      | Wire models (Pydantic) shared by the API and the bot, plus generated TypeScript types |
 | `shared/localization/`                 | Every user-facing text: bot responses, slash command names, website copy   |
 

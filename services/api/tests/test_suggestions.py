@@ -179,6 +179,15 @@ async def test_an_unknown_suggestion_is_not_found(api):
 	assert [(r.status_code, r.json()["code"]) for r in responses] == [(404, "not_found")] * 4
 
 
+@pytest.mark.parametrize("number", [0, 2**31, 1577038603639459862])
+async def test_a_number_out_of_range_is_an_invalid_request(api, number):
+	await enable(api)
+
+	response = await decide(api, number=number)
+
+	assert (response.status_code, response.json()["code"]) == (422, "invalid_request")
+
+
 async def test_suggestions_belong_to_their_guild(api):
 	await enable(api)
 	await enable(api, OTHER_GUILD)
