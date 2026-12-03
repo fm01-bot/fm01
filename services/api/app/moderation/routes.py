@@ -14,6 +14,8 @@ from api import (
 	ErrorCode,
 	PendingCase,
 	Snowflake,
+	TempRole,
+	TempRoleCreate,
 )
 from fastapi import APIRouter, Query, Response
 
@@ -204,4 +206,32 @@ async def internal_delete_case(guild_id: Snowflake, case_id: Snowflake, state: S
 		An empty response.
 	"""
 	await state.cases.delete(guild_id, case_id)
+	return Response(status_code=204)
+
+
+@internal.get("/temp-roles/pending")
+async def internal_pending_temp_roles(state: State) -> list[TempRole]:
+	"""List every active temporary role assignment."""
+	return await state.cases.pending_temp_roles()
+
+
+@internal.get("/temp-roles/{temp_role_id}")
+async def internal_get_temp_role(temp_role_id: int, state: State) -> TempRole:
+	"""Get a temporary role assignment by ID."""
+	record = await state.cases.get_temp_role(temp_role_id)
+	if record is None:
+		raise ApiError(ErrorCode.NOT_FOUND, "no such temp role")
+	return record
+
+
+@internal.put("/guilds/{guild_id}/temp-roles")
+async def internal_upsert_temp_role(guild_id: Snowflake, body: TempRoleCreate, state: State) -> TempRole:
+	"""Record or update a temporary role assignment."""
+	return await state.cases.upsert_temp_role(guild_id, body)
+
+
+@internal.delete("/guilds/{guild_id}/temp-roles/{temp_role_id}", status_code=204)
+async def internal_delete_temp_role(guild_id: Snowflake, temp_role_id: int, state: State) -> Response:
+	"""Delete a temporary role assignment."""
+	await state.cases.delete_temp_role(guild_id, temp_role_id)
 	return Response(status_code=204)
