@@ -47,6 +47,12 @@ class AfkStore:
 			Whether the member is now away, and the nickname to restore if they're back.
 		"""
 		async with self._db.acquire() as conn, conn.transaction():
+			# FOR UPDATE locks nothing before the first row exists, so concurrent first toggles would each insert one.
+			await conn.execute(
+				"SELECT pg_advisory_xact_lock(hashtextextended('afk:' || $1::text || ':' || $2::text, 0))",
+				str(guild_id),
+				str(user_id),
+			)
 			row = await conn.fetchrow(
 				"SELECT id, state, previous_nick FROM afk WHERE user_id = $1 AND guild_id = $2 ORDER BY id LIMIT 1 "
 				"FOR UPDATE",
