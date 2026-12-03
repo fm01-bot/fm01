@@ -14,7 +14,7 @@ from app.events import Announcer
 
 __all__ = ("LogStore",)
 
-_COLUMNS = "guild_id, is_on, channel, channels, modules, webhook"
+_COLUMNS = "guild_id, is_on, channel, channels, modules, webhook, excluded_channels"
 
 
 def _config(row: Mapping[str, Any]) -> GuildLogConfig:
@@ -39,6 +39,7 @@ def _config(row: Mapping[str, Any]) -> GuildLogConfig:
 		channels={str(k): int(v) for k, v in channels.items() if v} if isinstance(channels, dict) else {},
 		modules=list(row["modules"] or ()),
 		webhook_url=row["webhook"],
+		excluded_channels=[int(ch) for ch in (row["excluded_channels"] or ())],
 	)
 
 
@@ -85,19 +86,23 @@ class LogStore:
 		Returns:
 			The stored configuration.
 		"""
+		excluded = sorted(set(config.excluded_channels))
 		await self._db.execute(
-			"INSERT INTO log (guild_id, is_on, channel, modules, channels, webhook) VALUES ($1, $2, $3, $4, $5, $6) "
+			"INSERT INTO log (guild_id, is_on, channel, modules, channels, webhook, excluded_channels) "
+			"VALUES ($1, $2, $3, $4, $5, $6, $7) "
 			"ON CONFLICT (guild_id) DO UPDATE SET is_on = EXCLUDED.is_on, channel = EXCLUDED.channel, "
-			"modules = EXCLUDED.modules, channels = EXCLUDED.channels, webhook = EXCLUDED.webhook",
+			"modules = EXCLUDED.modules, channels = EXCLUDED.channels, webhook = EXCLUDED.webhook, "
+			"excluded_channels = EXCLUDED.excluded_channels",
 			guild_id,
 			config.enabled,
 			config.channel_id,
 			sorted(set(config.modules)),
 			{event: str(channel) for event, channel in config.channels.items()},
 			config.webhook_url,
+			excluded,
 		)
 		await self._announcer.setting_changed(LOG_SETTING, guild_id, origin)
-		return config
+		return config.model_copy(update={"excluded_channels": excluded})
 
 	async def delete(self, guild_id: int, origin: str | None) -> None:
 		"""Remove a guild's log configuration.

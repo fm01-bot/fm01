@@ -653,6 +653,23 @@
     "name": "achievement",
     "usage": "say achievement [message: 1...50]"
   },
+  "mcstats": {
+    "args": {
+      "address": {
+        "desc": "The Minecraft server address (host or host:port)",
+        "name": "address"
+      },
+      "edition": {
+        "bedrock": "Bedrock",
+        "desc": "Server edition (Java or Bedrock)",
+        "java": "Java",
+        "name": "edition"
+      }
+    },
+    "desc": "Check the status of a Minecraft server",
+    "name": "minecraft",
+    "usage": "info minecraft [address] (edition)"
+  },
   "mod": "mod",
   "mute": {
     "args": {
@@ -1135,6 +1152,17 @@
     "desc": "Warn a member",
     "name": "warn",
     "usage": "warn [member] (duration) (reason)"
+  },
+  "weather": {
+    "args": {
+      "location": {
+        "desc": "The city or place name to look up",
+        "name": "location"
+      }
+    },
+    "desc": "Show the current weather for a location",
+    "name": "weather",
+    "usage": "info weather [location]"
   },
   "withdraw": {
     "args": {
