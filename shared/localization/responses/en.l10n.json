@@ -2707,7 +2707,7 @@
       "clear": {
         "embeds": [
           {
-            "description": "All {count} reactions were cleared from a [message]({message_url}).",
+            "description": "All reactions were cleared from a [message]({message_url}).",
             "title": "Reactions Cleared"
           }
         ]
@@ -3080,6 +3080,13 @@
         ]
       }
     },
+    "confirm": {
+      "cancel": "Cancel",
+      "cancelled": {
+        "content": "Action cancelled."
+      },
+      "confirm": "Confirm"
+    },
     "delete": {
       "errors": {
         "not_found": {
@@ -3231,6 +3238,17 @@
         ]
       }
     },
+    "lock": {
+      "reason": "Channel locked by {moderator.name}",
+      "response": {
+        "embeds": [
+          {
+            "description": "Locked {channel.mention} for {role.mention}.",
+            "title": "Channel Locked"
+          }
+        ]
+      }
+    },
     "mute": {
       "errors": {
         "administrator": {
@@ -3310,6 +3328,26 @@
         ]
       }
     },
+    "nick": {
+      "errors": {
+        "bot": {
+          "content": "I cannot change my own nickname with this command."
+        },
+        "bot_hierarchy": {
+          "content": "I cannot change {member.mention}'s nickname because their highest role is at or above mine."
+        },
+        "hierarchy": {
+          "content": "You cannot change {member.mention}'s nickname because their highest role is at or above yours."
+        }
+      },
+      "reason": "Nickname changed by {moderator.name}",
+      "reset": {
+        "content": "Reset {member.mention}'s nickname."
+      },
+      "response": {
+        "content": "Changed {member.mention}'s nickname to **{nickname}**."
+      }
+    },
     "purge": {
       "none": {
         "content": "No messages in {channel.mention} matched.",
@@ -3341,6 +3379,46 @@
             "title": "Case removed"
           }
         ]
+      }
+    },
+    "roleall": {
+      "confirm": {
+        "content": "Grant {role.mention} to **{count}** member(s)?"
+      },
+      "errors": {
+        "bot_hierarchy": {
+          "content": "I cannot manage {role.mention} because it is at or above my highest role."
+        },
+        "hierarchy": {
+          "content": "You cannot manage {role.mention} because it is at or above your highest role."
+        },
+        "unassignable": {
+          "content": "That role cannot be assigned."
+        }
+      },
+      "reason": "Bulk role grant by {moderator.name}",
+      "response": {
+        "content": "Granted {role.mention} to **{count}** member(s) (**{failed}** failed)."
+      }
+    },
+    "roleremovall": {
+      "confirm": {
+        "content": "Remove {role.mention} from **{count}** member(s)?"
+      },
+      "errors": {
+        "bot_hierarchy": {
+          "content": "I cannot manage {role.mention} because it is at or above my highest role."
+        },
+        "hierarchy": {
+          "content": "You cannot manage {role.mention} because it is at or above your highest role."
+        },
+        "unassignable": {
+          "content": "That role cannot be removed."
+        }
+      },
+      "reason": "Bulk role removal by {moderator.name}",
+      "response": {
+        "content": "Removed {role.mention} from **{count}** member(s) (**{failed}** failed)."
       }
     },
     "slowmode": {
@@ -3379,6 +3457,29 @@
       },
       "reason": "Soft-banned by {moderator.name}"
     },
+    "temprole": {
+      "errors": {
+        "bot_hierarchy": {
+          "content": "I cannot manage {role.mention} because it is at or above my highest role."
+        },
+        "hierarchy": {
+          "content": "You cannot manage {role.mention} because it is at or above your highest role."
+        },
+        "unassignable": {
+          "content": "That role cannot be assigned."
+        }
+      },
+      "expire_reason": "Temporary role {role.name} expired",
+      "reason": "Temporary role granted by {moderator.name}",
+      "response": {
+        "embeds": [
+          {
+            "description": "Granted {role.mention} to {member.mention} for **{duration}** (expires {expires.relative}).",
+            "title": "Temporary Role Granted"
+          }
+        ]
+      }
+    },
     "unban": {
       "case_reason": "Ban case {case.id} closed",
       "notify": {
@@ -3391,6 +3492,29 @@
             "color": 6656243,
             "description": "Unbanned {user.mention}.",
             "title": "Unban"
+          }
+        ]
+      }
+    },
+    "unbanall": {
+      "confirm": {
+        "content": "Unban all **{count}** banned user(s) from this server?"
+      },
+      "none": {
+        "content": "There are no banned users in this server."
+      },
+      "reason": "Bulk unban by {moderator.name}",
+      "response": {
+        "content": "Unbanned **{count}** user(s) (**{failed}** failed)."
+      }
+    },
+    "unlock": {
+      "reason": "Channel unlocked by {moderator.name}",
+      "response": {
+        "embeds": [
+          {
+            "description": "Unlocked {channel.mention} for {role.mention}.",
+            "title": "Channel Unlocked"
           }
         ]
       }
@@ -3728,6 +3852,10 @@
     },
     "ascii": {
       "content": "```\n{ascii}```"
+    },
+    "channel": {
+      "content": "Message sent to {channel.mention}.",
+      "ephemeral": true
     },
     "clap": {
       "content": "{message}"

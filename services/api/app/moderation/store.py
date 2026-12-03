@@ -17,6 +17,8 @@ from api import (
 	ErrorCode,
 	PendingCase,
 	Retention,
+	TempRole,
+	TempRoleCreate,
 )
 
 from app.errors import ApiError
@@ -233,3 +235,65 @@ class CaseStore:
 			PendingCase(case_id=int(row["case_id"]), guild_id=int(row["guild_id"]), expires=row["expires"])
 			for row in rows
 		]
+
+	async def upsert_temp_role(self, guild_id: int, grant: TempRoleCreate) -> TempRole:
+		"""Record or update a temporary role assignment.
+
+		Args:
+			guild_id: The guild.
+			grant: The member, role, and expiry timestamp.
+
+		Returns:
+			The stored temporary role assignment.
+		"""
+		row = await self._db.fetchrow(
+			"INSERT INTO temp_roles (guild_id, user_id, role_id, expires) VALUES ($1, $2, $3, $4) "
+			"ON CONFLICT (guild_id, user_id, role_id) DO UPDATE SET expires = EXCLUDED.expires "
+			"RETURNING id, guild_id, user_id, role_id, expires",
+			guild_id,
+			grant.user_id,
+			grant.role_id,
+			grant.expires,
+		)
+		assert row is not None
+		return TempRole(
+			id=int(row["id"]),
+			guild_id=int(row["guild_id"]),
+			user_id=int(row["user_id"]),
+			role_id=int(row["role_id"]),
+			expires=row["expires"],
+		)
+
+	async def get_temp_role(self, temp_role_id: int) -> TempRole | None:
+		"""Get a temporary role assignment by ID, or ``None``."""
+		row = await self._db.fetchrow(
+			"SELECT id, guild_id, user_id, role_id, expires FROM temp_roles WHERE id = $1",
+			temp_role_id,
+		)
+		if row is None:
+			return None
+		return TempRole(
+			id=int(row["id"]),
+			guild_id=int(row["guild_id"]),
+			user_id=int(row["user_id"]),
+			role_id=int(row["role_id"]),
+			expires=row["expires"],
+		)
+
+	async def pending_temp_roles(self) -> list[TempRole]:
+		"""List every active temporary role assignment."""
+		rows = await self._db.fetch("SELECT id, guild_id, user_id, role_id, expires FROM temp_roles")
+		return [
+			TempRole(
+				id=int(row["id"]),
+				guild_id=int(row["guild_id"]),
+				user_id=int(row["user_id"]),
+				role_id=int(row["role_id"]),
+				expires=row["expires"],
+			)
+			for row in rows
+		]
+
+	async def delete_temp_role(self, guild_id: int, temp_role_id: int) -> None:
+		"""Delete a temporary role assignment. Missing rows are ignored."""
+		await self._db.execute("DELETE FROM temp_roles WHERE id = $1 AND guild_id = $2", temp_role_id, guild_id)

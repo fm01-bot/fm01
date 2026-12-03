@@ -453,11 +453,11 @@ class AutoMod(commands.Cog, name="AutoMod"):
 		await self.inspect_message(message, skip_spam=False)
 
 	@commands.Cog.listener()
-	async def on_message_edit(self, before: discord.Message, after: discord.Message) -> None:
-		"""Process edited messages through auto-moderation."""
-		if before.content == after.content:
+	async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:
+		"""Process edited messages through auto-moderation (raw event, since max_messages=None)."""
+		if not payload.guild_id or payload.data.get("content") is None:
 			return
-		await self.inspect_message(after, skip_spam=True)
+		await self.inspect_message(payload.message, skip_spam=True)
 
 
 async def setup(client: Bot) -> None:
