@@ -64,18 +64,13 @@ async def set_defense(
 ) -> ServerDefenseConfig:
 	"""Replace a guild's server defense configuration.
 
-	Changing or enabling antialt or whitelist requires Kick Members; changing or enabling verification requires
-	Manage Roles and role hierarchy clearance for the configured role.
+	Changing antialt or whitelist requires Kick Members; changing verification requires Manage Roles and role
+	hierarchy clearance for the configured role. Sections sent back unchanged need neither.
 	"""
 	existing = await state.defense.get(guild_id)
-	if (
-		body.antialt != existing.antialt
-		or body.whitelist != existing.whitelist
-		or body.antialt.enabled
-		or body.whitelist.enabled
-	):
+	if body.antialt != existing.antialt or body.whitelist != existing.whitelist:
 		await state.access.require_manager(session, guild_id, KICK_MEMBERS)
-	if body.verification != existing.verification or body.verification.enabled or body.verification.role_id is not None:
+	if body.verification != existing.verification:
 		await state.access.require_manager(session, guild_id, MANAGE_ROLES)
 		if body.verification.role_id is not None:
 			await check_roles(state.discord, guild_id, session.user.id, [body.verification.role_id])
