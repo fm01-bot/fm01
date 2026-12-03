@@ -361,7 +361,6 @@ class Logging(commands.Cog, name="Logging"):
 		except discord.HTTPException:
 			logger.debug(f"Failed to send log in {channel_id} for guild {guild.id}")
 
-	@commands.Cog.listener()
 	async def on_message_delete(self, message: discord.Message):
 		if not message.guild or message.author.bot:
 			return
@@ -380,22 +379,25 @@ class Logging(commands.Cog, name="Logging"):
 		)
 
 	@commands.Cog.listener()
-	async def on_bulk_message_delete(self, messages: list[discord.Message]):
-		if not messages or not messages[0].guild:
+	async def on_raw_bulk_message_delete(self, payload: discord.RawBulkMessageDeleteEvent):
+		if not payload.guild_id or not payload.message_ids:
 			return
 
-		guild = messages[0].guild
-		channel = messages[0].channel
+		guild = self.client.get_guild(payload.guild_id)
+		if not guild:
+			return
+		channel = guild.get_channel_or_thread(payload.channel_id)
+		if not channel:
+			return
 
 		await self._send(
 			guild,
 			"on_bulk_message_delete",
 			"log.on_bulk_message_delete.delete",
 			channel=convert_to_custom_channel(channel),
-			count=len(messages),
+			count=len(payload.message_ids),
 		)
 
-	@commands.Cog.listener()
 	async def on_message_edit(self, before: discord.Message, after: discord.Message):
 		if not after.guild or after.author.bot:
 			return
@@ -1024,57 +1026,82 @@ class Logging(commands.Cog, name="Logging"):
 		)
 
 	@commands.Cog.listener()
-	async def on_reaction_add(self, reaction: discord.Reaction, user: discord.Member | discord.User):
-		if not reaction.message.guild or user.bot:
+	async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent):
+		if not payload.guild_id:
 			return
+		guild = self.client.get_guild(payload.guild_id)
+		if not guild:
+			return
+		user: discord.Member | discord.User | None = (
+			payload.member or guild.get_member(payload.user_id) or self.client.get_user(payload.user_id)
+		)
+		if user and user.bot:
+			return
+		message_url = f"https://discord.com/channels/{payload.guild_id}/{payload.channel_id}/{payload.message_id}"
 		await self._send(
-			reaction.message.guild,
+			guild,
 			"on_reaction_add",
 			"log.on_reaction_add.add",
-			user=user,
-			emoji=str(reaction.emoji),
-			message_url=reaction.message.jump_url,
+			user=_user_arg(user) if user else _UnknownActor(f"<@{payload.user_id}>"),
+			emoji=str(payload.emoji),
+			message_url=message_url,
 		)
 
 	@commands.Cog.listener()
-	async def on_reaction_remove(self, reaction: discord.Reaction, user: discord.Member | discord.User):
-		if not reaction.message.guild or user.bot:
+	async def on_raw_reaction_remove(self, payload: discord.RawReactionActionEvent):
+		if not payload.guild_id:
 			return
+		guild = self.client.get_guild(payload.guild_id)
+		if not guild:
+			return
+		user: discord.Member | discord.User | None = guild.get_member(payload.user_id) or self.client.get_user(
+			payload.user_id
+		)
+		if user and user.bot:
+			return
+		message_url = f"https://discord.com/channels/{payload.guild_id}/{payload.channel_id}/{payload.message_id}"
 		await self._send(
-			reaction.message.guild,
+			guild,
 			"on_reaction_remove",
 			"log.on_reaction_remove.remove",
-			user=user,
-			emoji=str(reaction.emoji),
-			message_url=reaction.message.jump_url,
+			user=_user_arg(user) if user else _UnknownActor(f"<@{payload.user_id}>"),
+			emoji=str(payload.emoji),
+			message_url=message_url,
 		)
 
 	@commands.Cog.listener()
-	async def on_reaction_clear(self, message: discord.Message, reactions: list[discord.Reaction]):
-		if not message.guild:
+	async def on_raw_reaction_clear(self, payload: discord.RawReactionClearEvent):
+		if not payload.guild_id:
 			return
+		guild = self.client.get_guild(payload.guild_id)
+		if not guild:
+			return
+		message_url = f"https://discord.com/channels/{payload.guild_id}/{payload.channel_id}/{payload.message_id}"
 		await self._send(
-			message.guild,
+			guild,
 			"on_reaction_clear",
 			"log.on_reaction_clear.clear",
-			message_url=message.jump_url,
-			count=len(reactions),
+			message_url=message_url,
 		)
 
 	@commands.Cog.listener()
-	async def on_reaction_clear_emoji(self, reaction: discord.Reaction):
-		if not reaction.message.guild:
+	async def on_raw_reaction_clear_emoji(self, payload: discord.RawReactionClearEmojiEvent):
+		if not payload.guild_id:
 			return
+		guild = self.client.get_guild(payload.guild_id)
+		if not guild:
+			return
+		message_url = f"https://discord.com/channels/{payload.guild_id}/{payload.channel_id}/{payload.message_id}"
 		await self._send(
-			reaction.message.guild,
+			guild,
 			"on_reaction_clear_emoji",
 			"log.on_reaction_clear_emoji.clear",
-			emoji=str(reaction.emoji),
-			message_url=reaction.message.jump_url,
+			emoji=str(payload.emoji),
+			message_url=message_url,
 		)
 
 	@commands.Cog.listener()
-	async def on_poll_vote_add(self, payload: discord.RawPollVoteActionEvent):
+	async def on_raw_poll_vote_add(self, payload: discord.RawPollVoteActionEvent):
 		guild = self.client.get_guild(payload.guild_id) if payload.guild_id else None
 		if not guild:
 			return
@@ -1088,7 +1115,7 @@ class Logging(commands.Cog, name="Logging"):
 		)
 
 	@commands.Cog.listener()
-	async def on_poll_vote_remove(self, payload: discord.RawPollVoteActionEvent):
+	async def on_raw_poll_vote_remove(self, payload: discord.RawPollVoteActionEvent):
 		guild = self.client.get_guild(payload.guild_id) if payload.guild_id else None
 		if not guild:
 			return
