@@ -155,3 +155,65 @@ async def test_blackjack_and_tictactoe_timeout_prevent_free_refund_exploit():
 	ttt.turn = "X"
 	await ttt.on_timeout()
 	bot.api.economy.add_money.assert_awaited_once_with(GUILD_ID, 2, 100)
+
+
+async def test_guessmovie_answered_by_someone_else_pays_nobody():
+	bot = MagicMock()
+	bot.api.economy.remove_money = AsyncMock()
+	bot.api.economy.add_money = AsyncMock()
+	bot.custom_response.get_message = AsyncMock(return_value={"🦁 👑": "The Lion King"})
+	cog = Games(bot)
+
+	ctx = MagicMock()
+	ctx.guild = MagicMock(spec=discord.Guild, id=GUILD_ID)
+	ctx.channel = MagicMock(spec=discord.TextChannel, id=10)
+	ctx.author = MagicMock(spec=discord.Member, id=1)
+	ctx.send = AsyncMock()
+	alt_answer = MagicMock(spec=discord.Message)
+	alt_answer.author = MagicMock(spec=discord.Member, id=2)
+	alt_answer.channel = ctx.channel
+	alt_answer.content = "the lion king"
+	bot.wait_for = AsyncMock(return_value=alt_answer)
+
+	await cog.guessmovie.callback(cog, ctx, bet=1000)
+
+	# The stake is lost; paying the answerer would mint money (stake 1000 on a main, answer with an alt).
+	bot.api.economy.remove_money.assert_awaited_once_with(GUILD_ID, 1, 1000)
+	bot.api.economy.add_money.assert_not_awaited()
+
+
+async def _click(view: discord.ui.View, user: discord.Member, label: str) -> MagicMock:
+	"""Dispatch a button click the way discord.py does: interaction_check first, then the callback."""
+	interaction = MagicMock()
+	interaction.user = user
+	interaction.response.send_message = AsyncMock()
+	interaction.response.edit_message = AsyncMock()
+	button = next(b for b in view.children if isinstance(b, discord.ui.Button) and b.label == label)
+	if await view.interaction_check(interaction):
+		await button.callback(interaction)
+	return interaction
+
+
+async def test_rps_pvp_both_players_pick_with_buttons_so_no_choice_is_public():
+	bot = MagicMock()
+	bot.api.economy.remove_money = AsyncMock()
+	bot.api.economy.add_money = AsyncMock()
+	bot.custom_response.get_message = AsyncMock(side_effect=lambda key, *a, **k: key.rsplit(".", 1)[-1].title())
+	cog = Games(bot)
+
+	challenger = MagicMock(spec=discord.Member, id=1, bot=False)
+	opponent = MagicMock(spec=discord.Member, id=2, bot=False)
+	ctx = MagicMock()
+	ctx.guild = MagicMock(spec=discord.Guild, id=GUILD_ID)
+	ctx.author = challenger
+	ctx.send = AsyncMock()
+
+	# No move in the command: anything typed there is visible to the opponent.
+	await cog.rps.callback(cog, ctx, opponent=opponent, bet=10)
+	view = ctx.send.await_args.kwargs["view"]
+
+	first = await _click(view, challenger, "Paper")
+	first.response.edit_message.assert_not_awaited()  # the opponent still has to pick
+	await _click(view, opponent, "Rock")
+
+	bot.api.economy.add_money.assert_awaited_once_with(GUILD_ID, challenger.id, 20)
