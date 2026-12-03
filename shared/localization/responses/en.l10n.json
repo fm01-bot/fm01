@@ -2546,7 +2546,7 @@
       "clear": {
         "embeds": [
           {
-            "description": "All {count} reactions were cleared from a [message]({message_url}).",
+            "description": "All reactions were cleared from a [message]({message_url}).",
             "title": "Reactions Cleared"
           }
         ]
@@ -3691,6 +3691,10 @@
     },
     "ascii": {
       "content": "```\n{ascii}```"
+    },
+    "channel": {
+      "content": "Message sent to {channel.mention}.",
+      "ephemeral": true
     },
     "clap": {
       "content": "{message}"
