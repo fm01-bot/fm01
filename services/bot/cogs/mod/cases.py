@@ -156,6 +156,9 @@ class Case:
 	async def after_deletion(self) -> None:
 		"""Called after an active case is closed (deleted or deactivated)."""
 
+	async def on_expires_edited(self) -> None:
+		"""Called after an active case's expiry is edited."""
+
 	async def _audit_reason(self, key: str) -> str | None:
 		"""The localized audit-log reason for this case's Discord action."""
 		text = await custom_response.CustomResponse(self.bot, "mod").get_message(
@@ -314,6 +317,22 @@ class Mute(Case):
 		"""Notifies the user about the unmute."""
 		await self._notify("mod.unmute.notify", mute=self)
 
+	async def on_expires_edited(self) -> None:
+		"""Updates the member's Discord timeout when an active mute's expiry is edited."""
+		member = self._guild.get_member(self._user.id)
+		if member is None:
+			return
+		reason = await self._audit_reason("mod.mute.reason")
+		if self.expires is None:
+			await member.edit(timed_out_until=None, reason=reason)
+			return
+		now = datetime.datetime.now(tz=datetime.UTC)
+		expires_utc = min(self.expires.astimezone(datetime.UTC), now + datetime.timedelta(days=28))
+		if expires_utc <= now:
+			await member.edit(timed_out_until=None, reason=reason)
+		else:
+			await member.timeout(expires_utc, reason=reason)
+
 
 class Ban(Case):
 	def __init__(
@@ -350,9 +369,8 @@ class Ban(Case):
 			pass
 
 	async def after_deletion(self) -> None:
-		"""Notifies the user about the unban, if they share a server with the bot."""
-		if self._guild.get_member(self._user.id):
-			await self._notify("mod.unban.notify", ban=self)
+		"""Notifies the user about the unban, if the bot can still DM them."""
+		await self._notify("mod.unban.notify", ban=self)
 
 
 CASE_CLASSES: dict[CaseType, Callable[..., Case]] = {
@@ -515,6 +533,8 @@ class CaseStore:
 		await self._api.update(
 			case._guild.id, case.id, CaseUpdate(reason=case.reason, expires=case.expires, message=case.message)
 		)
+		if case.active and expires is not MISSING:
+			await case.on_expires_edited()
 		self._scheduler.cancel(case.id)
 		if case.active and case.expires:
 			self._scheduler.schedule_at(case.id, case._guild.id, case.expires)

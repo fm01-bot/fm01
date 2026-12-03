@@ -11,6 +11,7 @@ from api import (
 	EVENTS_CHANNEL,
 	LOG_SETTING,
 	AutoModConfig,
+	AutoNickConfig,
 	AutoRoles,
 	CaseClosed,
 	CaseCreate,
@@ -21,14 +22,23 @@ from api import (
 	GreetingConfig,
 	GreetingUpdate,
 	GuildLogConfig,
+	GuildNamedayConfig,
+	GuildServerStats,
 	InvalidateSetting,
 	LogConfig,
 	MediaAlert,
+	NamedayConfig,
 	PendingCase,
+	Reminder,
+	ReminderCreate,
 	Retention,
+	ServerDefenseConfig,
+	ServerStatsConfig,
 	Suggestion,
 	SuggestionConfig,
 	SuggestionDecision,
+	TempRole,
+	TempRoleCreate,
 	Ticket,
 	TicketConfig,
 	TicketConfigUpdate,
@@ -44,6 +54,8 @@ class FakeCases:
 	def __init__(self) -> None:
 		self.cases: dict[int, CaseRecord] = {}
 		self.retentions: dict[int, Retention] = {}
+		self.temp_roles: dict[int, TempRole] = {}
+		self._next_temp_role_id = 1
 
 	async def retention(self, guild_id: int) -> Retention:
 		return self.retentions.get(guild_id, "keep")
@@ -110,6 +122,32 @@ class FakeCases:
 			if case.active and case.expires is not None
 		]
 
+	async def upsert_temp_role(self, guild_id: int, grant: TempRoleCreate) -> TempRole:
+		for existing in self.temp_roles.values():
+			if (
+				existing.guild_id == guild_id
+				and existing.user_id == grant.user_id
+				and existing.role_id == grant.role_id
+			):
+				updated = existing.model_copy(update={"expires": grant.expires})
+				self.temp_roles[existing.id] = updated
+				return updated
+		record = TempRole(id=self._next_temp_role_id, guild_id=guild_id, **grant.model_dump())
+		self._next_temp_role_id += 1
+		self.temp_roles[record.id] = record
+		return record
+
+	async def get_temp_role(self, temp_role_id: int) -> TempRole | None:
+		return self.temp_roles.get(temp_role_id)
+
+	async def pending_temp_roles(self) -> list[TempRole]:
+		return list(self.temp_roles.values())
+
+	async def delete_temp_role(self, guild_id: int, temp_role_id: int) -> None:
+		record = self.temp_roles.get(temp_role_id)
+		if record is not None and record.guild_id == guild_id:
+			del self.temp_roles[temp_role_id]
+
 
 class FakeLogStore:
 	"""Log configurations shared by every instance's `FakeLog`, announced on the bus like the API does."""
@@ -164,13 +202,14 @@ class FakeAutoMod:
 
 
 class FakeAutoRole:
-	"""`AutoRoleApi` over a dict of role ID lists by guild."""
+	"""`AutoRoleApi` over dicts of role ID lists by guild."""
 
 	def __init__(self) -> None:
 		self.roles: dict[int, list[int]] = {}
+		self.bot_roles: dict[int, list[int]] = {}
 
 	async def get(self, guild_id: int) -> AutoRoles:
-		return AutoRoles(role_ids=self.roles.get(guild_id, []))
+		return AutoRoles(role_ids=self.roles.get(guild_id, []), bot_role_ids=self.bot_roles.get(guild_id, []))
 
 	async def add(self, guild_id: int, role_id: int) -> AutoRoles:
 		roles = self.roles.setdefault(guild_id, [])
@@ -181,6 +220,108 @@ class FakeAutoRole:
 	async def remove(self, guild_id: int, role_id: int) -> AutoRoles:
 		self.roles[guild_id] = [r for r in self.roles.get(guild_id, []) if r != role_id]
 		return await self.get(guild_id)
+
+	async def add_bot(self, guild_id: int, role_id: int) -> AutoRoles:
+		roles = self.bot_roles.setdefault(guild_id, [])
+		if role_id not in roles:
+			roles.append(role_id)
+		return await self.get(guild_id)
+
+	async def remove_bot(self, guild_id: int, role_id: int) -> AutoRoles:
+		self.bot_roles[guild_id] = [r for r in self.bot_roles.get(guild_id, []) if r != role_id]
+		return await self.get(guild_id)
+
+
+class FakeDefense:
+	"""`DefenseApi` over in-memory dicts."""
+
+	def __init__(self) -> None:
+		self.configs: dict[int, ServerDefenseConfig] = {}
+		self.autonicks: dict[int, AutoNickConfig] = {}
+
+	async def get(self, guild_id: int) -> ServerDefenseConfig:
+		return self.configs.get(guild_id, ServerDefenseConfig())
+
+	async def set(self, guild_id: int, config: ServerDefenseConfig) -> ServerDefenseConfig:
+		self.configs[guild_id] = config
+		return config
+
+	async def set_verification_message(self, guild_id: int, message_id: int | None) -> ServerDefenseConfig:
+		current = await self.get(guild_id)
+		updated = current.model_copy(
+			update={"verification": current.verification.model_copy(update={"message_id": message_id})}
+		)
+		self.configs[guild_id] = updated
+		return updated
+
+	async def get_autonick(self, guild_id: int) -> AutoNickConfig:
+		return self.autonicks.get(guild_id, AutoNickConfig())
+
+	async def set_autonick(self, guild_id: int, config: AutoNickConfig) -> AutoNickConfig:
+		self.autonicks[guild_id] = config
+		return config
+
+
+class FakeServerUtils:
+	"""In-memory stand-in for `ServerUtilsApi`."""
+
+	def __init__(self) -> None:
+		self.stats: dict[int, ServerStatsConfig] = {}
+		self.reminders: dict[int, Reminder] = {}
+		self._next_reminder_id = 1
+		self.namedays: dict[int, NamedayConfig] = {}
+
+	async def all_stats(self) -> list[GuildServerStats]:
+		return [
+			GuildServerStats(guild_id=gid, channels=cfg.channels) for gid, cfg in self.stats.items() if cfg.channels
+		]
+
+	async def get_stats(self, guild_id: int) -> ServerStatsConfig:
+		return self.stats.get(guild_id, ServerStatsConfig())
+
+	async def set_stats(self, guild_id: int, config: ServerStatsConfig) -> ServerStatsConfig:
+		self.stats[guild_id] = config
+		return config
+
+	async def pending_reminders(self) -> list[Reminder]:
+		return list(self.reminders.values())
+
+	async def get_reminder(self, reminder_id: int) -> Reminder | None:
+		return self.reminders.get(reminder_id)
+
+	async def user_reminders(self, user_id: int) -> list[Reminder]:
+		return [r for r in self.reminders.values() if r.user_id == user_id]
+
+	async def create_reminder(self, body: ReminderCreate) -> Reminder:
+		rec = Reminder(
+			id=self._next_reminder_id,
+			created_at=datetime.datetime.now(tz=datetime.UTC),
+			**body.model_dump(),
+		)
+		self._next_reminder_id += 1
+		self.reminders[rec.id] = rec
+		return rec
+
+	async def delete_reminder(self, reminder_id: int, user_id: int | None = None) -> None:
+		rec = self.reminders.get(reminder_id)
+		if rec is not None and (user_id is None or rec.user_id == user_id):
+			del self.reminders[reminder_id]
+
+	async def all_namedays(self) -> list[GuildNamedayConfig]:
+		return [
+			GuildNamedayConfig(guild_id=gid, **cfg.model_dump()) for gid, cfg in self.namedays.items() if cfg.enabled
+		]
+
+	async def get_namedays(self, guild_id: int) -> NamedayConfig:
+		return self.namedays.get(guild_id, NamedayConfig())
+
+	async def set_namedays(self, guild_id: int, config: NamedayConfig) -> NamedayConfig:
+		self.namedays[guild_id] = config
+		return config
+
+	async def mark_nameday_sent(self, guild_id: int, sent_date: datetime.date) -> None:
+		current = await self.get_namedays(guild_id)
+		self.namedays[guild_id] = current.model_copy(update={"last_sent_date": sent_date})
 
 
 class FakeTickets:

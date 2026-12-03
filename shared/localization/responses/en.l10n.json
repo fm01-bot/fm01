@@ -247,6 +247,75 @@
       "You work as a sysadmin. You were called to replace an old router with a new one, but you stole the new one, earning $**{amount}**!"
     ]
   },
+  "defense": {
+    "antialt": {
+      "dm": {
+        "content": "You were kicked from **{guild.name}** because your account must be at least **{min_days}** day(s) old to join."
+      },
+      "reason": "Account younger than {min_days} day(s) (antialt)"
+    },
+    "autonick": {
+      "reason": "Role-based auto-nickname"
+    },
+    "verify": {
+      "button": "Verify",
+      "errors": {
+        "already_verified": {
+          "content": "You are already verified."
+        },
+        "audio_unavailable": {
+          "content": "Audio CAPTCHA is not available on this bot instance right now."
+        },
+        "disabled": {
+          "content": "Verification is currently disabled on this server."
+        },
+        "expired": {
+          "content": "Your verification challenge expired. Click Verify again to start a new one."
+        },
+        "role_failed": {
+          "content": "I could not assign the verified role. Please contact a server administrator."
+        },
+        "role_missing": {
+          "content": "The configured verified role no longer exists."
+        }
+      },
+      "failed": {
+        "content": "Too many incorrect attempts. Click Verify again to get a new challenge."
+      },
+      "modal": {
+        "label": "CAPTCHA Code",
+        "placeholder": "Type the verification code here",
+        "title": "Server Verification"
+      },
+      "panel": {
+        "embeds": [
+          {
+            "description": "Click the **Verify** button below and complete the CAPTCHA to gain access to **{guild.name}**.",
+            "title": "Server Verification"
+          }
+        ]
+      },
+      "prompt": {
+        "audio": "Listen to the audio clip and click **Enter Code** to submit it ({attempts} attempt(s) left).",
+        "code": "Click **Enter Code** and type `{code}` to verify ({attempts} attempt(s) left).",
+        "image": "Read the code in the image and click **Enter Code** to submit it ({attempts} attempt(s) left)."
+      },
+      "reason": "Passed CAPTCHA verification",
+      "submit_button": "Enter Code",
+      "success": {
+        "content": "You are now verified and received {role.mention}!"
+      },
+      "wrong": {
+        "content": "Incorrect code. You have **{attempts}** attempt(s) left."
+      }
+    },
+    "whitelist": {
+      "dm": {
+        "content": "You were kicked from **{guild.name}** because this server's whitelist is enabled and your account is not listed."
+      },
+      "reason": "Not on server whitelist"
+    }
+  },
   "deposit": {
     "all": [
       "all",
@@ -1865,6 +1934,55 @@
           }
         ]
       },
+      "external_emoji": {
+        "embeds": [
+          {
+            "author": {
+              "icon_url": "{emoji.url}",
+              "name": "{emoji.name}"
+            },
+            "fields": [
+              {
+                "inline": true,
+                "name": "Name",
+                "value": "{emoji.name}"
+              },
+              {
+                "inline": true,
+                "name": "ID",
+                "value": "{emoji.id}"
+              },
+              {
+                "inline": true,
+                "name": "Animated?",
+                "value": "{emoji.animated}"
+              },
+              {
+                "inline": true,
+                "name": "Created",
+                "value": "{emoji.created}"
+              }
+            ],
+            "thumbnail": {
+              "url": "{emoji.url}"
+            },
+            "title": "Emoji information"
+          }
+        ]
+      },
+      "steal": {
+        "button": "Add to server",
+        "failed": {
+          "content": "Could not add this emoji to the server. Make sure I have Manage Expressions permission and free emoji slots."
+        },
+        "no_permission": {
+          "content": "You need the Manage Expressions permission to add emojis to this server."
+        },
+        "reason": "Emoji stolen by {user.name}",
+        "success": {
+          "content": "Added {emoji} to this server!"
+        }
+      },
       "unicode_emoji": {
         "embeds": [
           {
@@ -1941,6 +2059,48 @@
           "title": "IP information"
         }
       ]
+    },
+    "minecraft": {
+      "offline": {
+        "content": "Could not reach Minecraft server `{address}` (offline or invalid address)."
+      },
+      "response": {
+        "embeds": [
+          {
+            "fields": [
+              {
+                "inline": true,
+                "name": "IP:Port",
+                "value": "`{ip}:{port}`"
+              },
+              {
+                "inline": true,
+                "name": "Players",
+                "value": "{online}/{max_players}"
+              },
+              {
+                "inline": true,
+                "name": "Version",
+                "value": "{version}"
+              },
+              {
+                "inline": true,
+                "name": "Software",
+                "value": "{software}"
+              },
+              {
+                "inline": false,
+                "name": "MOTD",
+                "value": "```\n{motd}\n```"
+              }
+            ],
+            "thumbnail": {
+              "url": "attachment://server_icon.png"
+            },
+            "title": "Minecraft Server: {address}"
+          }
+        ]
+      }
     },
     "pokemon": {
       "embeds": [
@@ -2279,6 +2439,76 @@
             ],
             "timestamp": "{now}",
             "title": "User information"
+          }
+        ]
+      }
+    },
+    "weather": {
+      "codes": {
+        "clear": "Clear sky",
+        "drizzle": "Drizzle",
+        "fog": "Fog",
+        "freezing_drizzle": "Freezing drizzle",
+        "freezing_rain": "Freezing rain",
+        "heavy_rain": "Heavy rain",
+        "heavy_snow": "Heavy snow",
+        "mainly_clear": "Mainly clear",
+        "overcast": "Overcast",
+        "partly_cloudy": "Partly cloudy",
+        "rain": "Rain",
+        "rain_showers": "Rain showers",
+        "snow": "Snow",
+        "snow_showers": "Snow showers",
+        "thunderstorm": "Thunderstorm",
+        "unknown": "Unknown"
+      },
+      "error": {
+        "content": "Could not fetch weather data right now. Please try again later."
+      },
+      "not_found": {
+        "content": "Could not find a location matching `{location}`."
+      },
+      "response": {
+        "embeds": [
+          {
+            "fields": [
+              {
+                "inline": true,
+                "name": "Temperature",
+                "value": "**{temperature}°C**"
+              },
+              {
+                "inline": true,
+                "name": "Feels Like",
+                "value": "**{feels_like}°C**"
+              },
+              {
+                "inline": true,
+                "name": "Condition",
+                "value": "{condition}"
+              },
+              {
+                "inline": true,
+                "name": "Humidity",
+                "value": "{humidity}%"
+              },
+              {
+                "inline": true,
+                "name": "Wind",
+                "value": "{wind_speed} km/h"
+              },
+              {
+                "inline": true,
+                "name": "Clouds",
+                "value": "{clouds}%"
+              },
+              {
+                "inline": true,
+                "name": "Pressure",
+                "value": "{pressure} hPa"
+              }
+            ],
+            "title": "Weather: {location}"
           }
         ]
       }
@@ -3117,7 +3347,7 @@
       "clear": {
         "embeds": [
           {
-            "description": "All {count} reactions were cleared from a [message]({message_url}).",
+            "description": "All reactions were cleared from a [message]({message_url}).",
             "title": "Reactions Cleared"
           }
         ]
@@ -3490,6 +3720,13 @@
         ]
       }
     },
+    "confirm": {
+      "cancel": "Cancel",
+      "cancelled": {
+        "content": "Action cancelled."
+      },
+      "confirm": "Confirm"
+    },
     "delete": {
       "errors": {
         "not_found": {
@@ -3641,6 +3878,17 @@
         ]
       }
     },
+    "lock": {
+      "reason": "Channel locked by {moderator.name}",
+      "response": {
+        "embeds": [
+          {
+            "description": "Locked {channel.mention} for {role.mention}.",
+            "title": "Channel Locked"
+          }
+        ]
+      }
+    },
     "mute": {
       "errors": {
         "administrator": {
@@ -3720,6 +3968,26 @@
         ]
       }
     },
+    "nick": {
+      "errors": {
+        "bot": {
+          "content": "I cannot change my own nickname with this command."
+        },
+        "bot_hierarchy": {
+          "content": "I cannot change {member.mention}'s nickname because their highest role is at or above mine."
+        },
+        "hierarchy": {
+          "content": "You cannot change {member.mention}'s nickname because their highest role is at or above yours."
+        }
+      },
+      "reason": "Nickname changed by {moderator.name}",
+      "reset": {
+        "content": "Reset {member.mention}'s nickname."
+      },
+      "response": {
+        "content": "Changed {member.mention}'s nickname to **{nickname}**."
+      }
+    },
     "purge": {
       "none": {
         "content": "No messages in {channel.mention} matched.",
@@ -3751,6 +4019,46 @@
             "title": "Case removed"
           }
         ]
+      }
+    },
+    "roleall": {
+      "confirm": {
+        "content": "Grant {role.mention} to **{count}** member(s)?"
+      },
+      "errors": {
+        "bot_hierarchy": {
+          "content": "I cannot manage {role.mention} because it is at or above my highest role."
+        },
+        "hierarchy": {
+          "content": "You cannot manage {role.mention} because it is at or above your highest role."
+        },
+        "unassignable": {
+          "content": "That role cannot be assigned."
+        }
+      },
+      "reason": "Bulk role grant by {moderator.name}",
+      "response": {
+        "content": "Granted {role.mention} to **{count}** member(s) (**{failed}** failed)."
+      }
+    },
+    "roleremovall": {
+      "confirm": {
+        "content": "Remove {role.mention} from **{count}** member(s)?"
+      },
+      "errors": {
+        "bot_hierarchy": {
+          "content": "I cannot manage {role.mention} because it is at or above my highest role."
+        },
+        "hierarchy": {
+          "content": "You cannot manage {role.mention} because it is at or above your highest role."
+        },
+        "unassignable": {
+          "content": "That role cannot be removed."
+        }
+      },
+      "reason": "Bulk role removal by {moderator.name}",
+      "response": {
+        "content": "Removed {role.mention} from **{count}** member(s) (**{failed}** failed)."
       }
     },
     "slowmode": {
@@ -3789,6 +4097,29 @@
       },
       "reason": "Soft-banned by {moderator.name}"
     },
+    "temprole": {
+      "errors": {
+        "bot_hierarchy": {
+          "content": "I cannot manage {role.mention} because it is at or above my highest role."
+        },
+        "hierarchy": {
+          "content": "You cannot manage {role.mention} because it is at or above your highest role."
+        },
+        "unassignable": {
+          "content": "That role cannot be assigned."
+        }
+      },
+      "expire_reason": "Temporary role {role.name} expired",
+      "reason": "Temporary role granted by {moderator.name}",
+      "response": {
+        "embeds": [
+          {
+            "description": "Granted {role.mention} to {member.mention} for **{duration}** (expires {expires.relative}).",
+            "title": "Temporary Role Granted"
+          }
+        ]
+      }
+    },
     "unban": {
       "case_reason": "Ban case {case.id} closed",
       "notify": {
@@ -3801,6 +4132,29 @@
             "color": 6656243,
             "description": "Unbanned {user.mention}.",
             "title": "Unban"
+          }
+        ]
+      }
+    },
+    "unbanall": {
+      "confirm": {
+        "content": "Unban all **{count}** banned user(s) from this server?"
+      },
+      "none": {
+        "content": "There are no banned users in this server."
+      },
+      "reason": "Bulk unban by {moderator.name}",
+      "response": {
+        "content": "Unbanned **{count}** user(s) (**{failed}** failed)."
+      }
+    },
+    "unlock": {
+      "reason": "Channel unlocked by {moderator.name}",
+      "response": {
+        "embeds": [
+          {
+            "description": "Unlocked {channel.mention} for {role.mention}.",
+            "title": "Channel Unlocked"
           }
         ]
       }
@@ -3912,6 +4266,43 @@
           }
         ]
       }
+    }
+  },
+  "namedays": {
+    "daily": {
+      "embeds": [
+        {
+          "description": "Today's name days ({date}): **{names}**",
+          "fields": [
+            {
+              "inline": false,
+              "name": "Also celebrating",
+              "value": "{other}"
+            }
+          ],
+          "title": "Name Days"
+        }
+      ]
+    },
+    "errors": {
+      "not_eligible": {
+        "content": "Name days are only available on Hungarian-language Community servers where the bot is present."
+      }
+    },
+    "response": {
+      "embeds": [
+        {
+          "description": "Main name days on **{date}**: **{names}**",
+          "fields": [
+            {
+              "inline": false,
+              "name": "Other name days",
+              "value": "{other}"
+            }
+          ],
+          "title": "Hungarian Name Days"
+        }
+      ]
     }
   },
   "pay": {
@@ -4109,6 +4500,71 @@
       }
     }
   },
+  "reminders": {
+    "created": {
+      "embeds": [
+        {
+          "description": "I'll remind you in **{duration}** ({when.relative}):\n{content}",
+          "footer": {
+            "text": "Reminder #{id}"
+          },
+          "title": "Reminder Scheduled"
+        }
+      ]
+    },
+    "deleted": {
+      "content": "Deleted reminder **#{id}**."
+    },
+    "deliver": {
+      "channel": {
+        "content": "{user_mention}",
+        "embeds": [
+          {
+            "description": "{content}\n\n[Jump to original message]({jump_url})",
+            "title": "Reminder"
+          }
+        ]
+      },
+      "dm": {
+        "embeds": [
+          {
+            "description": "{content}\n\n[Jump to original message]({jump_url})",
+            "title": "Reminder"
+          }
+        ]
+      }
+    },
+    "errors": {
+      "limit_reached": {
+        "content": "You already have the maximum number of active reminders (25). Delete one first."
+      },
+      "not_found": {
+        "content": "Could not find reminder **#{id}**."
+      }
+    },
+    "list": {
+      "embeds": [
+        {
+          "fields": [
+            {
+              "inline": false,
+              "name": "#{id} — {when.relative}",
+              "value": "{content}"
+            },
+            {
+              "inline": false,
+              "name": "No reminders",
+              "value": "You have no active reminders."
+            }
+          ],
+          "footer": {
+            "text": "Page {page}/{pages}"
+          },
+          "title": "Your Reminders"
+        }
+      ]
+    }
+  },
   "removemoney": {
     "errors": {
       "balance": {
@@ -4180,6 +4636,10 @@
     },
     "ascii": {
       "content": "```\n{ascii}```"
+    },
+    "channel": {
+      "content": "Message sent to {channel.mention}.",
+      "ephemeral": true
     },
     "clap": {
       "content": "{message}"

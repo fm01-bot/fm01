@@ -93,6 +93,10 @@ class FakeDiscord:
 	"""Guild ID -> its role objects."""
 	owners: dict[int, int] = field(default_factory=dict)
 	"""Guild ID -> its owner's user ID."""
+	guild_locales: dict[int, str] = field(default_factory=dict)
+	"""Guild ID -> preferred_locale."""
+	guild_features: dict[int, list[str]] = field(default_factory=dict)
+	"""Guild ID -> Discord feature flags (e.g. 'COMMUNITY')."""
 	members: dict[tuple[int, int], list[int]] = field(default_factory=dict)
 	"""(Guild ID, user ID) -> the member's role IDs."""
 	scope: str = "identify guilds"
@@ -150,7 +154,14 @@ class FakeDiscord:
 			if guild_id in self.bot_guilds:
 				owner = str(self.owners.get(guild_id, 0))
 				return httpx.Response(
-					200, json={"id": str(guild_id), "owner_id": owner, "roles": self.roles.get(guild_id, [])}
+					200,
+					json={
+						"id": str(guild_id),
+						"owner_id": owner,
+						"roles": self.roles.get(guild_id, []),
+						"preferred_locale": self.guild_locales.get(guild_id, "en-US"),
+						"features": self.guild_features.get(guild_id, []),
+					},
 				)
 			return httpx.Response(403, json={})
 		return httpx.Response(404, json={})
