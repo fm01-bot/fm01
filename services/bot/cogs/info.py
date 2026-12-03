@@ -84,15 +84,34 @@ class StealEmojiView(discord.ui.View):
 	async def interaction_check(self, interaction: discord.Interaction) -> bool:
 		return interaction.user.id == self.author_id
 
+	async def _send_ephemeral(self, interaction: discord.Interaction, msg: Any, *, followup: bool = False) -> None:
+		content: str | None = None
+		embeds: list[discord.Embed] = []
+		if isinstance(msg, dict):
+			raw_content = msg.get("content")
+			content = str(raw_content) if raw_content is not None else None
+			raw_embeds = msg.get("embeds")
+			if isinstance(raw_embeds, list):
+				embeds = raw_embeds
+			elif isinstance(msg.get("embed"), discord.Embed):
+				embeds = [msg["embed"]]
+		else:
+			content = str(msg)
+		if followup:
+			await interaction.followup.send(content=content or "", embeds=embeds, ephemeral=True)
+		else:
+			await interaction.response.send_message(content=content, embeds=embeds, ephemeral=True)
+
 	async def _steal(self, interaction: discord.Interaction) -> None:
 		guild = interaction.guild
 		if guild is None or not isinstance(interaction.user, discord.Member):
 			return
 		perms = interaction.user.guild_permissions
 		if not (perms.manage_expressions or perms.create_expressions):
-			msg = await self.bot.custom_response.get_message("info.emoji.steal.no_permission", interaction)
-			content = str(msg.get("content", "")) if isinstance(msg, dict) else str(msg)
-			await interaction.response.send_message(content=content, ephemeral=True)
+			msg = await self.bot.custom_response.get_message(
+				"info.emoji.steal.no_permission", interaction, convert_embeds=True
+			)
+			await self._send_ephemeral(interaction, msg)
 			return
 		await interaction.response.defer(ephemeral=True)
 		try:
@@ -109,9 +128,10 @@ class StealEmojiView(discord.ui.View):
 				reason=reason_raw if isinstance(reason_raw, str) else None,
 			)
 		except (discord.HTTPException, ValueError):
-			msg = await self.bot.custom_response.get_message("info.emoji.steal.failed", interaction)
-			content = str(msg.get("content", "")) if isinstance(msg, dict) else str(msg)
-			await interaction.followup.send(content=content, ephemeral=True)
+			msg = await self.bot.custom_response.get_message(
+				"info.emoji.steal.failed", interaction, convert_embeds=True
+			)
+			await self._send_ephemeral(interaction, msg, followup=True)
 			return
 		self.steal_button.disabled = True
 		if interaction.message is not None:
@@ -119,9 +139,10 @@ class StealEmojiView(discord.ui.View):
 				await interaction.message.edit(view=self)
 			except discord.HTTPException:
 				pass
-		msg = await self.bot.custom_response.get_message("info.emoji.steal.success", interaction, emoji=created)
-		content = str(msg.get("content", "")) if isinstance(msg, dict) else str(msg)
-		await interaction.followup.send(content=content, ephemeral=True)
+		msg = await self.bot.custom_response.get_message(
+			"info.emoji.steal.success", interaction, convert_embeds=True, emoji=created
+		)
+		await self._send_ephemeral(interaction, msg, followup=True)
 
 
 class Info(commands.Cog, name="Information"):
@@ -230,7 +251,8 @@ class Info(commands.Cog, name="Information"):
 		is_custom = isinstance(emoji, discord.Emoji) or (
 			isinstance(emoji, discord.PartialEmoji) and emoji.is_custom_emoji()
 		)
-		if is_custom and self._can_steal_emoji(ctx):
+		already_in_guild = isinstance(emoji, discord.Emoji) and ctx.guild is not None and emoji.guild_id == ctx.guild.id
+		if is_custom and not already_in_guild and self._can_steal_emoji(ctx):
 			label = await self.client.custom_response.get_message("info.emoji.steal.button", ctx)
 			view = StealEmojiView(
 				self.client, emoji, ctx.author.id, label if isinstance(label, str) else "Add to server"

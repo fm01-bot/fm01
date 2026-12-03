@@ -124,6 +124,8 @@ class AutoMod(commands.Cog, name="AutoMod"):
 			is_ticket = (await self.client.api.tickets.in_channel(channel_id)) is not None
 		except ApiUnavailable:
 			return False
+		if len(self._ticket_channel_cache) >= 256:
+			self._ticket_channel_cache = {k: v for k, v in self._ticket_channel_cache.items() if v[0] > now}
 		self._ticket_channel_cache[channel_id] = (now + 30.0, is_ticket)
 		return is_ticket
 
