@@ -22,7 +22,6 @@ def discord(api):
 		{"id": str(GUILD), "name": "Test", "icon": None, "owner": True, "permissions": str(MANAGE_GUILD)}
 	]
 	fake.bot_guilds = {GUILD}
-	fake.guild_objects = getattr(fake, "guild_objects", {})
 	return fake
 
 
@@ -63,6 +62,13 @@ async def test_server_stats_and_reminders_round_trip(api, events):
 	user_list = (await api.client.get("/internal/users/55/reminders", headers=api.internal)).json()
 	assert [r["id"] for r in user_list] == [rid]
 
+	# Cross-user deletion must leave the reminder intact
+	wrong_user_del = await api.client.delete(
+		f"/internal/reminders/{rid}", params={"user_id": "99"}, headers=api.internal
+	)
+	assert wrong_user_del.status_code == 204
+	assert (await api.client.get(f"/internal/reminders/{rid}", headers=api.internal)).status_code == 200
+
 	deleted = await api.client.delete(f"/internal/reminders/{rid}", params={"user_id": "55"}, headers=api.internal)
 	assert deleted.status_code == 204
 	assert (await api.client.get(f"/internal/reminders/{rid}", headers=api.internal)).status_code == 404
@@ -102,3 +108,26 @@ async def test_dashboard_namedays_requires_hungarian_community_guild(api, discor
 	)
 	assert allowed.status_code == 200
 	assert allowed.json()["enabled"] is True
+
+	fetched = await api.client.get(f"/dashboard/guilds/{GUILD}/settings/namedays", headers=auth)
+	assert fetched.status_code == 200
+	assert fetched.json()["channel_id"] == "123"
+
+	marked = await api.client.post(
+		f"/internal/guilds/{GUILD}/settings/namedays/sent",
+		json={"sent_date": "2026-12-03"},
+		headers=api.internal,
+	)
+	assert marked.status_code == 204
+	after_mark = (await api.client.get(f"/dashboard/guilds/{GUILD}/settings/namedays", headers=auth)).json()
+	assert after_mark["last_sent_date"] == "2026-12-03"
+
+	dash_stats = await api.client.put(
+		f"/dashboard/guilds/{GUILD}/settings/server-stats",
+		json={"channels": [{"channel_id": "100", "metric": "members", "template": "Members: {count}"}]},
+		headers=auth,
+	)
+	assert dash_stats.status_code == 200
+	assert (await api.client.get(f"/dashboard/guilds/{GUILD}/settings/server-stats", headers=auth)).json() == {
+		"channels": [{"channel_id": "100", "metric": "members", "template": "Members: {count}"}]
+	}

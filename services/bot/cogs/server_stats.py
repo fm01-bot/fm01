@@ -184,7 +184,7 @@ class ServerStats(commands.Cog, name="ServerStats"):
 			if not is_nameday_eligible(self.client, guild):
 				continue
 			assert guild is not None
-			channel = guild.get_channel(entry.channel_id)
+			channel = guild.get_channel_or_thread(entry.channel_id)
 			if not isinstance(channel, discord.abc.Messageable):
 				continue
 			try:
@@ -222,7 +222,7 @@ class ServerStats(commands.Cog, name="ServerStats"):
 	async def _before_nameday_loop(self) -> None:
 		await self.client.wait_until_ready()
 
-	@command(user=False, l10n_key="nameday", name="nameday", aliases=["nevnap", "névnap"])
+	@command(user=False, l10n_key="nameday", name="nameday", aliases=["nevnap", "névnap", "névnapok"])
 	async def nameday(self, ctx: Context, date: str | None = None):
 		if not is_nameday_eligible(self.client, ctx.guild):
 			await ctx.send("namedays.errors.not_eligible")

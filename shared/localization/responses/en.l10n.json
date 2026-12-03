@@ -3610,6 +3610,9 @@
       }
     },
     "errors": {
+      "limit_reached": {
+        "content": "You already have the maximum number of active reminders (25). Delete one first."
+      },
       "not_found": {
         "content": "Could not find reminder **#{id}**."
       }

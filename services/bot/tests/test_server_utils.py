@@ -125,7 +125,7 @@ async def test_namedays_requires_hungarian_community_and_bot_membership():
 	assert lookup_namedays(8, 20) is not None
 	ch = MagicMock(spec=discord.TextChannel)
 	ch.send = AsyncMock()
-	guild.get_channel = MagicMock(return_value=ch)
+	guild.get_channel_or_thread = MagicMock(return_value=ch)
 	await bot.api.server_utils.set_namedays(GUILD_ID, NamedayConfig(enabled=True, channel_id=55))
 	cog = ServerStats(bot)
 

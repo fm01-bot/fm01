@@ -10,6 +10,7 @@ from args import FormatDateTime
 from core import Bot, Context, group
 from discord.ext import commands
 from helpers import seconds_to_text, text_to_seconds
+from helpers.pagination import PaginationView
 from helpers.scheduler import ExpiryScheduler
 
 from api import ReminderCreate
@@ -50,7 +51,7 @@ class ReminderScheduler(ExpiryScheduler[int]):
 					convert_embeds=True,
 					user_mention=f"<@{record.user_id}>",
 					content=record.content,
-					jump_url=record.message_url or "",
+					jump_url=record.message_url,
 				)
 				try:
 					if isinstance(payload, dict):
@@ -72,7 +73,7 @@ class ReminderScheduler(ExpiryScheduler[int]):
 				guild,
 				convert_embeds=True,
 				content=record.content,
-				jump_url=record.message_url or "",
+				jump_url=record.message_url,
 			)
 			try:
 				if isinstance(payload, dict):
@@ -111,16 +112,20 @@ class Reminders(commands.Cog, name="Reminders"):
 		guild_id = ctx.guild.id if ctx.guild else None
 		channel_id = ctx.channel.id
 		jump_url = ctx.message.jump_url if ctx.message else None
-		record = await self.client.api.server_utils.create_reminder(
-			ReminderCreate(
-				user_id=ctx.author.id,
-				guild_id=guild_id,
-				channel_id=channel_id,
-				message_url=jump_url,
-				content=message,
-				remind_at=remind_at,
+		try:
+			record = await self.client.api.server_utils.create_reminder(
+				ReminderCreate(
+					user_id=ctx.author.id,
+					guild_id=guild_id,
+					channel_id=channel_id,
+					message_url=jump_url,
+					content=message,
+					remind_at=remind_at,
+				)
 			)
-		)
+		except ValueError:
+			await ctx.send("reminders.errors.limit_reached")
+			return
 		self.scheduler.schedule_at(record.id, guild_id or 0, remind_at)
 		await ctx.send(
 			"reminders.created",
@@ -135,7 +140,11 @@ class Reminders(commands.Cog, name="Reminders"):
 		items = await self.client.api.server_utils.user_reminders(ctx.author.id)
 		rows = [{"id": r.id, "content": r.content[:120], "when": FormatDateTime(r.remind_at, "R")} for r in items]
 		pages = await self.client.custom_response.get_list("reminders.list", ctx, rows, page_size=10)
-		await ctx.send(**pages[0])
+		if len(pages) == 1:
+			await ctx.send(**pages[0])
+			return
+		view = PaginationView([page["embeds"][0] for page in pages], author_id=ctx.author.id)
+		view.message = await ctx.send(embed=pages[0]["embeds"][0], view=view)
 
 	@remind.command(l10n_key="remind_delete", full_aliases=["delreminder"])
 	async def delete(self, ctx: Context, reminder_id: int):

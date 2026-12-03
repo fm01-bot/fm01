@@ -152,7 +152,8 @@ async def set_namedays(guild_id: ManagedGuildId, body: NamedayConfig, state: Sta
 		features = set(guild.get("features") or ())
 		override = (await state.guild_settings.locale(guild_id)).locale
 		preferred = str(guild.get("preferred_locale") or "")
-		is_hu = override == "hu" or (override is None and preferred.lower() == "hu")
+		eff = (override if override is not None else preferred).lower()
+		is_hu = eff == "hu" or eff.startswith("hu-")
 		if "COMMUNITY" not in features or not is_hu:
 			raise ApiError(
 				ErrorCode.FORBIDDEN,
