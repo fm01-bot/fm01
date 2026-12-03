@@ -1363,6 +1363,55 @@
           }
         ]
       },
+      "external_emoji": {
+        "embeds": [
+          {
+            "author": {
+              "icon_url": "{emoji.url}",
+              "name": "{emoji.name}"
+            },
+            "fields": [
+              {
+                "inline": true,
+                "name": "Name",
+                "value": "{emoji.name}"
+              },
+              {
+                "inline": true,
+                "name": "ID",
+                "value": "{emoji.id}"
+              },
+              {
+                "inline": true,
+                "name": "Animated?",
+                "value": "{emoji.animated}"
+              },
+              {
+                "inline": true,
+                "name": "Created",
+                "value": "{emoji.created}"
+              }
+            ],
+            "thumbnail": {
+              "url": "{emoji.url}"
+            },
+            "title": "Emoji information"
+          }
+        ]
+      },
+      "steal": {
+        "button": "Add to server",
+        "failed": {
+          "content": "Could not add this emoji to the server. Make sure I have Manage Expressions permission and free emoji slots."
+        },
+        "no_permission": {
+          "content": "You need the Manage Expressions permission to add emojis to this server."
+        },
+        "reason": "Emoji stolen by {user.name}",
+        "success": {
+          "content": "Added {emoji} to this server!"
+        }
+      },
       "unicode_emoji": {
         "embeds": [
           {
@@ -1439,6 +1488,48 @@
           "title": "IP information"
         }
       ]
+    },
+    "minecraft": {
+      "offline": {
+        "content": "Could not reach Minecraft server `{address}` (offline or invalid address)."
+      },
+      "response": {
+        "embeds": [
+          {
+            "fields": [
+              {
+                "inline": true,
+                "name": "IP:Port",
+                "value": "`{ip}:{port}`"
+              },
+              {
+                "inline": true,
+                "name": "Players",
+                "value": "{online}/{max_players}"
+              },
+              {
+                "inline": true,
+                "name": "Version",
+                "value": "{version}"
+              },
+              {
+                "inline": true,
+                "name": "Software",
+                "value": "{software}"
+              },
+              {
+                "inline": false,
+                "name": "MOTD",
+                "value": "```\n{motd}\n```"
+              }
+            ],
+            "thumbnail": {
+              "url": "attachment://server_icon.png"
+            },
+            "title": "Minecraft Server: {address}"
+          }
+        ]
+      }
     },
     "pokemon": {
       "embeds": [
@@ -1777,6 +1868,76 @@
             ],
             "timestamp": "{now}",
             "title": "User information"
+          }
+        ]
+      }
+    },
+    "weather": {
+      "codes": {
+        "clear": "Clear sky",
+        "drizzle": "Drizzle",
+        "fog": "Fog",
+        "freezing_drizzle": "Freezing drizzle",
+        "freezing_rain": "Freezing rain",
+        "heavy_rain": "Heavy rain",
+        "heavy_snow": "Heavy snow",
+        "mainly_clear": "Mainly clear",
+        "overcast": "Overcast",
+        "partly_cloudy": "Partly cloudy",
+        "rain": "Rain",
+        "rain_showers": "Rain showers",
+        "snow": "Snow",
+        "snow_showers": "Snow showers",
+        "thunderstorm": "Thunderstorm",
+        "unknown": "Unknown"
+      },
+      "error": {
+        "content": "Could not fetch weather data right now. Please try again later."
+      },
+      "not_found": {
+        "content": "Could not find a location matching `{location}`."
+      },
+      "response": {
+        "embeds": [
+          {
+            "fields": [
+              {
+                "inline": true,
+                "name": "Temperature",
+                "value": "**{temperature}°C**"
+              },
+              {
+                "inline": true,
+                "name": "Feels Like",
+                "value": "**{feels_like}°C**"
+              },
+              {
+                "inline": true,
+                "name": "Condition",
+                "value": "{condition}"
+              },
+              {
+                "inline": true,
+                "name": "Humidity",
+                "value": "{humidity}%"
+              },
+              {
+                "inline": true,
+                "name": "Wind",
+                "value": "{wind_speed} km/h"
+              },
+              {
+                "inline": true,
+                "name": "Clouds",
+                "value": "{clouds}%"
+              },
+              {
+                "inline": true,
+                "name": "Pressure",
+                "value": "{pressure} hPa"
+              }
+            ],
+            "title": "Weather: {location}"
           }
         ]
       }
@@ -2615,7 +2776,7 @@
       "clear": {
         "embeds": [
           {
-            "description": "All {count} reactions were cleared from a [message]({message_url}).",
+            "description": "All reactions were cleared from a [message]({message_url}).",
             "title": "Reactions Cleared"
           }
         ]
@@ -2988,6 +3149,13 @@
         ]
       }
     },
+    "confirm": {
+      "cancel": "Cancel",
+      "cancelled": {
+        "content": "Action cancelled."
+      },
+      "confirm": "Confirm"
+    },
     "delete": {
       "errors": {
         "not_found": {
@@ -3139,6 +3307,17 @@
         ]
       }
     },
+    "lock": {
+      "reason": "Channel locked by {moderator.name}",
+      "response": {
+        "embeds": [
+          {
+            "description": "Locked {channel.mention} for {role.mention}.",
+            "title": "Channel Locked"
+          }
+        ]
+      }
+    },
     "mute": {
       "errors": {
         "administrator": {
@@ -3218,6 +3397,26 @@
         ]
       }
     },
+    "nick": {
+      "errors": {
+        "bot": {
+          "content": "I cannot change my own nickname with this command."
+        },
+        "bot_hierarchy": {
+          "content": "I cannot change {member.mention}'s nickname because their highest role is at or above mine."
+        },
+        "hierarchy": {
+          "content": "You cannot change {member.mention}'s nickname because their highest role is at or above yours."
+        }
+      },
+      "reason": "Nickname changed by {moderator.name}",
+      "reset": {
+        "content": "Reset {member.mention}'s nickname."
+      },
+      "response": {
+        "content": "Changed {member.mention}'s nickname to **{nickname}**."
+      }
+    },
     "purge": {
       "none": {
         "content": "No messages in {channel.mention} matched.",
@@ -3249,6 +3448,46 @@
             "title": "Case removed"
           }
         ]
+      }
+    },
+    "roleall": {
+      "confirm": {
+        "content": "Grant {role.mention} to **{count}** member(s)?"
+      },
+      "errors": {
+        "bot_hierarchy": {
+          "content": "I cannot manage {role.mention} because it is at or above my highest role."
+        },
+        "hierarchy": {
+          "content": "You cannot manage {role.mention} because it is at or above your highest role."
+        },
+        "unassignable": {
+          "content": "That role cannot be assigned."
+        }
+      },
+      "reason": "Bulk role grant by {moderator.name}",
+      "response": {
+        "content": "Granted {role.mention} to **{count}** member(s) (**{failed}** failed)."
+      }
+    },
+    "roleremovall": {
+      "confirm": {
+        "content": "Remove {role.mention} from **{count}** member(s)?"
+      },
+      "errors": {
+        "bot_hierarchy": {
+          "content": "I cannot manage {role.mention} because it is at or above my highest role."
+        },
+        "hierarchy": {
+          "content": "You cannot manage {role.mention} because it is at or above your highest role."
+        },
+        "unassignable": {
+          "content": "That role cannot be removed."
+        }
+      },
+      "reason": "Bulk role removal by {moderator.name}",
+      "response": {
+        "content": "Removed {role.mention} from **{count}** member(s) (**{failed}** failed)."
       }
     },
     "slowmode": {
@@ -3287,6 +3526,29 @@
       },
       "reason": "Soft-banned by {moderator.name}"
     },
+    "temprole": {
+      "errors": {
+        "bot_hierarchy": {
+          "content": "I cannot manage {role.mention} because it is at or above my highest role."
+        },
+        "hierarchy": {
+          "content": "You cannot manage {role.mention} because it is at or above your highest role."
+        },
+        "unassignable": {
+          "content": "That role cannot be assigned."
+        }
+      },
+      "expire_reason": "Temporary role {role.name} expired",
+      "reason": "Temporary role granted by {moderator.name}",
+      "response": {
+        "embeds": [
+          {
+            "description": "Granted {role.mention} to {member.mention} for **{duration}** (expires {expires.relative}).",
+            "title": "Temporary Role Granted"
+          }
+        ]
+      }
+    },
     "unban": {
       "case_reason": "Ban case {case.id} closed",
       "notify": {
@@ -3299,6 +3561,29 @@
             "color": 6656243,
             "description": "Unbanned {user.mention}.",
             "title": "Unban"
+          }
+        ]
+      }
+    },
+    "unbanall": {
+      "confirm": {
+        "content": "Unban all **{count}** banned user(s) from this server?"
+      },
+      "none": {
+        "content": "There are no banned users in this server."
+      },
+      "reason": "Bulk unban by {moderator.name}",
+      "response": {
+        "content": "Unbanned **{count}** user(s) (**{failed}** failed)."
+      }
+    },
+    "unlock": {
+      "reason": "Channel unlocked by {moderator.name}",
+      "response": {
+        "embeds": [
+          {
+            "description": "Unlocked {channel.mention} for {role.mention}.",
+            "title": "Channel Unlocked"
           }
         ]
       }
@@ -3636,6 +3921,10 @@
     },
     "ascii": {
       "content": "```\n{ascii}```"
+    },
+    "channel": {
+      "content": "Message sent to {channel.mention}.",
+      "ephemeral": true
     },
     "clap": {
       "content": "{message}"

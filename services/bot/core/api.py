@@ -102,6 +102,8 @@ from api import (
 	Suggestion,
 	SuggestionConfig,
 	SuggestionMessage,
+	TempRole,
+	TempRoleCreate,
 	Ticket,
 	TicketClose,
 	TicketConfig,
@@ -1288,6 +1290,22 @@ class CasesApi:
 			The cases, with their guild and expiry.
 		"""
 		return await self._client.request("GET", "/cases/pending", list[PendingCase])
+
+	async def upsert_temp_role(self, guild_id: int, grant: TempRoleCreate) -> TempRole:
+		"""Record or update a temporary role assignment."""
+		return await self._client.request("PUT", f"/guilds/{guild_id}/temp-roles", TempRole, body=grant)
+
+	async def get_temp_role(self, temp_role_id: int) -> TempRole | None:
+		"""Get a temporary role assignment by ID, or ``None``."""
+		return await _or_none(self._client.request("GET", f"/temp-roles/{temp_role_id}", TempRole))
+
+	async def pending_temp_roles(self) -> list[TempRole]:
+		"""List every active temporary role assignment."""
+		return await self._client.request("GET", "/temp-roles/pending", list[TempRole])
+
+	async def delete_temp_role(self, guild_id: int, temp_role_id: int) -> None:
+		"""Delete a temporary role assignment."""
+		await self._client.send("DELETE", f"/guilds/{guild_id}/temp-roles/{temp_role_id}")
 
 
 class TicketsApi:

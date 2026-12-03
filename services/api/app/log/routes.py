@@ -5,11 +5,12 @@ from __future__ import annotations
 from api import GuildLogConfig, LogConfig, Snowflake
 from fastapi import APIRouter, Response
 
-from app.auth import Origin, State
+from app.auth import ManagedGuildId, Origin, State
 
-__all__ = ("internal",)
+__all__ = ("dashboard", "internal")
 
 internal = APIRouter(tags=["log"])
+dashboard = APIRouter(prefix="/guilds/{guild_id}/settings/log", tags=["log"])
 
 
 @internal.get("/settings/log")
@@ -74,4 +75,23 @@ async def internal_delete_log_config(guild_id: Snowflake, state: State, origin: 
 		An empty response.
 	"""
 	await state.log.delete(guild_id, origin)
+	return Response(status_code=204)
+
+
+@dashboard.get("")
+async def log_config(guild_id: ManagedGuildId, state: State) -> LogConfig | None:
+	"""Get a guild's log configuration. `null` if logging is not configured."""
+	return await state.log.get(guild_id)
+
+
+@dashboard.put("")
+async def set_log_config(guild_id: ManagedGuildId, body: LogConfig, state: State) -> LogConfig:
+	"""Replace a guild's log configuration."""
+	return await state.log.set(guild_id, body, origin=None)
+
+
+@dashboard.delete("", status_code=204)
+async def delete_log_config(guild_id: ManagedGuildId, state: State) -> Response:
+	"""Remove a guild's log configuration."""
+	await state.log.delete(guild_id, origin=None)
 	return Response(status_code=204)

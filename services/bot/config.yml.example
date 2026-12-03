@@ -37,6 +37,9 @@ modules:
   - state_sync
   - starboard
   - reaction_roles
+  - bear_trap
+  - suggestions
+  - utility
   - defense
 
 # Emojis used in bot responses

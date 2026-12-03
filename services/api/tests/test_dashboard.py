@@ -190,3 +190,24 @@ async def test_sign_in_is_off_without_oauth_credentials(api, discord):
 
 	assert response.status_code == 404
 	assert discord.calls == []
+
+
+async def test_dashboard_log_settings_roundtrip(api, discord):
+	auth = await sign_in(api)
+	r = await api.client.put(
+		f"/dashboard/guilds/{OWNED}/settings/log",
+		headers=auth,
+		json={"channel_id": 555, "modules": ["on_message_delete"], "excluded_channels": [777]},
+	)
+	assert r.status_code == 200
+	assert r.json()["excluded_channels"] == ["777"]
+
+	r = await api.client.get(f"/dashboard/guilds/{OWNED}/settings/log", headers=auth)
+	assert r.status_code == 200
+	assert r.json()["channel_id"] == "555"
+
+	r = await api.client.delete(f"/dashboard/guilds/{OWNED}/settings/log", headers=auth)
+	assert r.status_code == 204
+	r = await api.client.get(f"/dashboard/guilds/{OWNED}/settings/log", headers=auth)
+	assert r.status_code == 200
+	assert r.json() is None
