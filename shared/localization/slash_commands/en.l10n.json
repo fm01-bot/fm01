@@ -93,6 +93,17 @@
     "name": "ban",
     "usage": "ban [user] (duration) (reason)"
   },
+  "blackjack": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager (default: 0)",
+        "name": "bet"
+      }
+    },
+    "desc": "Play Blackjack against the dealer",
+    "name": "blackjack",
+    "usage": "blackjack (bet)"
+  },
   "blacklist": {
     "desc": "List blacklisted users and servers (dev-only)",
     "fallback": "list",
@@ -293,6 +304,23 @@
     "desc": "Clear all tracks from the queue",
     "name": "clear"
   },
+  "coinflip": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager (default: 0)",
+        "name": "bet"
+      },
+      "choice": {
+        "desc": "Pick heads or tails",
+        "heads": "Heads",
+        "name": "choice",
+        "tails": "Tails"
+      }
+    },
+    "desc": "Flip a coin, optionally wagering cash",
+    "name": "coinflip",
+    "usage": "coinflip [heads|tails] (bet)"
+  },
   "config": {
     "args": {
       "flags_and_args": {
@@ -331,6 +359,11 @@
     "desc": "Daily allowance ($5000)",
     "name": "daily"
   },
+  "dailymessage": {
+    "desc": "Receive your daily localized message",
+    "name": "dailymessage",
+    "usage": "dailymessage"
+  },
   "deposit": {
     "args": {
       "amount": {
@@ -341,6 +374,17 @@
     "desc": "Deposit money into your bank account",
     "name": "deposit",
     "usage": "deposit [amount]"
+  },
+  "dice": {
+    "args": {
+      "sides": {
+        "desc": "Number of sides on the die (default: 6)",
+        "name": "sides"
+      }
+    },
+    "desc": "Roll a die",
+    "name": "dice",
+    "usage": "dice (sides)"
   },
   "download": {
     "args": {
@@ -387,6 +431,17 @@
     "desc": "Edit a message sent by the bot",
     "name": "edit",
     "usage": "say edit [message] [content: 1...2000]"
+  },
+  "eightball": {
+    "args": {
+      "question": {
+        "desc": "The yes/no question to ask the Magic 8-Ball",
+        "name": "question"
+      }
+    },
+    "desc": "Ask the Magic 8-Ball a question",
+    "name": "eightball",
+    "usage": "eightball [question]"
   },
   "emoji_say": {
     "args": {
@@ -496,6 +551,32 @@
   "global": {
     "bank": "bank",
     "cash": "cash"
+  },
+  "guessmovie": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager (default: 0)",
+        "name": "bet"
+      }
+    },
+    "desc": "Guess the movie from emoji clues",
+    "name": "guessmovie",
+    "usage": "guessmovie (bet)"
+  },
+  "hangman": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager (default: 0)",
+        "name": "bet"
+      },
+      "multiplayer": {
+        "desc": "Allow anyone in the channel to guess",
+        "name": "multiplayer"
+      }
+    },
+    "desc": "Play Hangman with localized words",
+    "name": "hangman",
+    "usage": "hangman (bet) (multiplayer)"
   },
   "info": {
     "args": {
@@ -854,6 +935,17 @@
     "name": "reverse",
     "usage": "say reverse [message: 1...2000]"
   },
+  "rob": {
+    "args": {
+      "member": {
+        "desc": "The member whose cash you want to steal",
+        "name": "member"
+      }
+    },
+    "desc": "Try to steal cash from another member",
+    "name": "rob",
+    "usage": "rob [member]"
+  },
   "roleinfo": {
     "args": {
       "role": {
@@ -864,6 +956,28 @@
     "desc": "Information about a role",
     "name": "role",
     "usage": "info role (role)"
+  },
+  "rps": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager (default: 0)",
+        "name": "bet"
+      },
+      "choice": {
+        "desc": "Your move",
+        "name": "choice",
+        "paper": "Paper",
+        "rock": "Rock",
+        "scissors": "Scissors"
+      },
+      "opponent": {
+        "desc": "Optional member to challenge",
+        "name": "opponent"
+      }
+    },
+    "desc": "Play Rock-Paper-Scissors against the bot or another member",
+    "name": "rps",
+    "usage": "rps [rock|paper|scissors] (opponent) (bet)"
   },
   "say": {
     "args": {
@@ -1038,6 +1152,21 @@
     "name": "sync",
     "usage": "sync (guilds...) (scope[~/*/^])"
   },
+  "tictactoe": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager per player (default: 0)",
+        "name": "bet"
+      },
+      "opponent": {
+        "desc": "The member you want to challenge",
+        "name": "opponent"
+      }
+    },
+    "desc": "Play Tic-Tac-Toe against another member",
+    "name": "tictactoe",
+    "usage": "tictactoe [opponent] (bet)"
+  },
   "tmplteinfo": {
     "args": {
       "template": {
@@ -1135,6 +1264,17 @@
     "desc": "Warn a member",
     "name": "warn",
     "usage": "warn [member] (duration) (reason)"
+  },
+  "whosthatpokemon": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager (default: 0)",
+        "name": "bet"
+      }
+    },
+    "desc": "Guess the Pokémon from its artwork",
+    "name": "whosthatpokemon",
+    "usage": "whosthatpokemon (bet)"
   },
   "withdraw": {
     "args": {

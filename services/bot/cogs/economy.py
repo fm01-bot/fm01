@@ -185,6 +185,47 @@ class Economy(commands.GroupCog, name="Economy", group_name="economy"):
 		await ctx.send("luck.lose", amount=amount)
 
 	@command(user=False)
+	@shared_cooldown(300)
+	async def rob(self, ctx: Context, member: discord.Member):
+		assert ctx.guild is not None
+		if member.id == ctx.author.id:
+			await ctx.send("rob.errors.self")
+			return
+		if member.bot:
+			await ctx.send("rob.errors.bot")
+			return
+
+		minimum_cash = 100
+		robber_bal = await self.ledger.balance(ctx.guild.id, ctx.author.id)
+		if robber_bal.cash < minimum_cash:
+			await ctx.send("rob.errors.robber_poor", amount=minimum_cash)
+			return
+		target_bal = await self.ledger.balance(ctx.guild.id, member.id)
+		if target_bal.cash < minimum_cash:
+			await ctx.send("rob.errors.target_poor", member=member, amount=minimum_cash)
+			return
+
+		if random_helper.randbool():
+			max_steal = max(minimum_cash, target_bal.cash // 2)
+			amount = random.randint(minimum_cash, min(target_bal.cash, max_steal))
+			try:
+				await self.ledger.transfer(ctx.guild.id, member.id, ctx.author.id, amount)
+			except InsufficientFunds:
+				await ctx.send("rob.errors.target_poor", member=member, amount=minimum_cash)
+				return
+			await ctx.send("rob.win", member=member, amount=amount)
+			return
+
+		max_fine = max(minimum_cash, robber_bal.cash // 3)
+		fine = random.randint(minimum_cash, min(robber_bal.cash, max_fine))
+		try:
+			await self.ledger.remove_money(ctx.guild.id, ctx.author.id, fine)
+		except InsufficientFunds:
+			await ctx.send("rob.errors.robber_poor", amount=minimum_cash)
+			return
+		await ctx.send("rob.lose", member=member, amount=fine)
+
+	@command(user=False)
 	async def pay(self, ctx: Context, member: discord.Member, amount: discord.app_commands.Range[int, 1]):
 		assert ctx.guild is not None
 		if member == ctx.author:

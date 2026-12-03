@@ -460,6 +460,608 @@
       ]
     }
   },
+  "games": {
+    "blackjack": {
+      "bust": {
+        "embeds": [
+          {
+            "description": "Bust! You lost **${bet}**.",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Your Hand ({player_score})",
+                "value": "{player_hand}"
+              },
+              {
+                "inline": true,
+                "name": "Dealer ({dealer_score})",
+                "value": "{dealer_hand}"
+              }
+            ],
+            "title": "Blackjack"
+          }
+        ]
+      },
+      "hit_button": "Hit",
+      "lose": {
+        "embeds": [
+          {
+            "description": "Dealer wins! You lost **${bet}**.",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Your Hand ({player_score})",
+                "value": "{player_hand}"
+              },
+              {
+                "inline": true,
+                "name": "Dealer ({dealer_score})",
+                "value": "{dealer_hand}"
+              }
+            ],
+            "title": "Blackjack"
+          }
+        ]
+      },
+      "natural": {
+        "embeds": [
+          {
+            "description": "Blackjack! You won **${payout}**!",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Your Hand ({player_score})",
+                "value": "{player_hand}"
+              },
+              {
+                "inline": true,
+                "name": "Dealer ({dealer_score})",
+                "value": "{dealer_hand}"
+              }
+            ],
+            "title": "Blackjack"
+          }
+        ]
+      },
+      "push": {
+        "embeds": [
+          {
+            "description": "Push! Your **${bet}** bet was refunded.",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Your Hand ({player_score})",
+                "value": "{player_hand}"
+              },
+              {
+                "inline": true,
+                "name": "Dealer ({dealer_score})",
+                "value": "{dealer_hand}"
+              }
+            ],
+            "title": "Blackjack"
+          }
+        ]
+      },
+      "stand_button": "Stand",
+      "turn": {
+        "embeds": [
+          {
+            "description": "Choose **Hit** to draw another card or **Stand** to hold (bet: **${bet}**).",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Your Hand ({player_score})",
+                "value": "{player_hand}"
+              },
+              {
+                "inline": true,
+                "name": "Dealer",
+                "value": "{dealer_hand}"
+              }
+            ],
+            "title": "Blackjack"
+          }
+        ]
+      },
+      "win": {
+        "embeds": [
+          {
+            "description": "You won **${payout}**!",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Your Hand ({player_score})",
+                "value": "{player_hand}"
+              },
+              {
+                "inline": true,
+                "name": "Dealer ({dealer_score})",
+                "value": "{dealer_hand}"
+              }
+            ],
+            "title": "Blackjack"
+          }
+        ]
+      }
+    },
+    "coinflip": {
+      "lose": {
+        "embeds": [
+          {
+            "description": "The coin landed on **{result}**. You lost **${bet}**.",
+            "title": "Coinflip"
+          }
+        ]
+      },
+      "sides": {
+        "heads": "Heads",
+        "tails": "Tails"
+      },
+      "win": {
+        "embeds": [
+          {
+            "description": "The coin landed on **{result}**! You won **${payout}**!",
+            "title": "Coinflip"
+          }
+        ]
+      }
+    },
+    "dailymessage": {
+      "response": {
+        "embeds": [
+          {
+            "description": "{random}",
+            "title": "Daily Message"
+          }
+        ],
+        "random": [
+          "Small steps every day add up to big results.",
+          "Drink some water and stretch your shoulders today!",
+          "You do not have to be perfect to make progress.",
+          "Today is a great day to finish one thing you have been putting off.",
+          "Kindness costs nothing and means everything.",
+          "Take a short break—your brain works better rested.",
+          "Every expert was once a beginner who kept going.",
+          "Focus on what you can control and let the rest go.",
+          "Celebrate the small wins along the way.",
+          "Curiosity turns ordinary days into adventures.",
+          "A good laugh fixes more than you think.",
+          "Be patient with yourself while you learn something new.",
+          "Good things take time—keep building.",
+          "Check in on a friend today; it might make their week.",
+          "Done is better than stuck in perfection.",
+          "Your future self will thank you for what you start today.",
+          "Stay curious, stay kind, and keep moving forward.",
+          "Even a five-minute walk can reset your whole mood.",
+          "Mistakes are proof that you are trying.",
+          "Make time for something that makes you smile today."
+        ]
+      }
+    },
+    "dice": {
+      "response": {
+        "embeds": [
+          {
+            "description": "🎲 You rolled **{result}** (d{sides}).",
+            "title": "Dice Roll"
+          }
+        ]
+      }
+    },
+    "eightball": {
+      "response": {
+        "embeds": [
+          {
+            "description": "**Question:** {question}\n**Answer:** {random}",
+            "title": "🎱 Magic 8-Ball"
+          }
+        ],
+        "random": [
+          "It is certain.",
+          "Without a doubt.",
+          "Yes, definitely.",
+          "You may rely on it.",
+          "As I see it, yes.",
+          "Most likely.",
+          "Outlook good.",
+          "Yes.",
+          "Signs point to yes.",
+          "Reply hazy, try again.",
+          "Ask again later.",
+          "Better not tell you now.",
+          "Cannot predict now.",
+          "Concentrate and ask again.",
+          "Don't count on it.",
+          "My reply is no.",
+          "My sources say no.",
+          "Outlook not so good.",
+          "Very doubtful."
+        ]
+      }
+    },
+    "errors": {
+      "guild_only_bet": {
+        "content": "Betting is only available inside a server."
+      },
+      "guild_only_pvp": {
+        "content": "Challenging another player is only available inside a server."
+      },
+      "insufficient_funds": {
+        "content": "You need at least **${amount}** in cash to place that bet."
+      },
+      "invalid_opponent": {
+        "content": "Pick another human member to challenge."
+      }
+    },
+    "guessmovie": {
+      "movies": {
+        "❄️ 👸 ⛄": "Frozen",
+        "⭐ ⚔️ 🚀": "Star Wars",
+        "🌴 📖 🐻": "The Jungle Book",
+        "🎈 🏠 👴 👦": "Up",
+        "🎸 💀 🌺": "Coco",
+        "🏎️ 💨 👨‍👩‍👧‍👦": "Fast & Furious",
+        "🏠 🎄 😱": "Home Alone",
+        "🏴‍☠️ 🧭 🚢": "Pirates of the Caribbean",
+        "🏹 🔥 🐦": "The Hunger Games",
+        "🐀 👨‍🍳 🇫🇷": "Ratatouille",
+        "🐉 🏔️ 💍": "The Hobbit",
+        "🐍 🐍 ✈️": "Snakes on a Plane",
+        "🐑 🤫 🦋": "The Silence of the Lambs",
+        "🐝 🍯 ⚖️": "Bee Movie",
+        "🐺 💰 🗽": "The Wolf of Wall Street",
+        "🐼 🥋 🍜": "Kung Fu Panda",
+        "👊 🧼 🤫": "Fight Club",
+        "👦 ⚡ 🦉 🪄": "Harry Potter",
+        "👹 💚 🐴": "Shrek",
+        "👻 👻 🔫": "Ghostbusters",
+        "👽 🚲 🌕": "E.T.",
+        "👾 🕹️ 🍬": "Wreck-It Ralph",
+        "💍 🌋 🧙‍♂️": "The Lord of the Rings",
+        "💤 🌀 🏙️": "Inception",
+        "🔍 🐠 🌊": "Finding Nemo",
+        "🔪 🚿 🏨": "Psycho",
+        "🔴 💊 🔵 🕶️": "The Matrix",
+        "🕵️‍♂️ 🔍 🎻": "Sherlock Holmes",
+        "🕷️ 🧑": "Spider-Man",
+        "🚀 🕳️ ⏳": "Interstellar",
+        "🚕 🌃 🗽": "Taxi Driver",
+        "🚗 ⚡ ⏰ 👴": "Back to the Future",
+        "🚢 🧊 🌊 💀": "Titanic",
+        "🤖 🌱 🚀": "WALL-E",
+        "🦁 👑": "The Lion King",
+        "🦇 🤡 🌃": "The Dark Knight",
+        "🦈 🏖️ 🚤": "Jaws",
+        "🦍 👑 🏙️": "King Kong",
+        "🦖 🏝️ 🚙": "Jurassic Park",
+        "🧸 🤠 🚀": "Toy Story"
+      },
+      "prompt": {
+        "embeds": [
+          {
+            "description": "Guess the movie from the emojis within 30 seconds:\n\n# {clues}",
+            "title": "Guess the Movie"
+          }
+        ]
+      },
+      "timeout": {
+        "embeds": [
+          {
+            "description": "Time's up! The movie was **{movie}**.",
+            "title": "Guess the Movie"
+          }
+        ]
+      },
+      "win": {
+        "embeds": [
+          {
+            "description": "{winner.mention} guessed it! The movie was **{movie}** (payout: **${payout}**).",
+            "title": "Guess the Movie"
+          }
+        ]
+      }
+    },
+    "hangman": {
+      "lose": {
+        "embeds": [
+          {
+            "description": "{stage}\nYou were hanged! The word was **{word}** (lost **${bet}**).",
+            "title": "Hangman"
+          }
+        ]
+      },
+      "timeout": {
+        "embeds": [
+          {
+            "description": "Time's up! The word was **{word}**.",
+            "title": "Hangman"
+          }
+        ]
+      },
+      "turn": {
+        "embeds": [
+          {
+            "description": "Type a letter or the full word in chat!\n\n{word}\n{stage}",
+            "fields": [
+              {
+                "inline": false,
+                "name": "Wrong Letters",
+                "value": "{wrong}"
+              }
+            ],
+            "title": "Hangman"
+          }
+        ]
+      },
+      "win": {
+        "embeds": [
+          {
+            "description": "{stage}\nYou guessed **{word}**! Payout: **${payout}**.",
+            "title": "Hangman"
+          }
+        ]
+      },
+      "words": [
+        "adventure",
+        "airplane",
+        "alphabet",
+        "astronaut",
+        "backpack",
+        "balloon",
+        "banana",
+        "baseball",
+        "battery",
+        "bicycle",
+        "blanket",
+        "blizzard",
+        "butterfly",
+        "calendar",
+        "campfire",
+        "canyon",
+        "captain",
+        "castle",
+        "chocolate",
+        "compass",
+        "computer",
+        "crystal",
+        "dinosaur",
+        "dolphin",
+        "dragon",
+        "eclipse",
+        "elephant",
+        "emerald",
+        "festival",
+        "fireworks",
+        "flamingo",
+        "forest",
+        "fountain",
+        "galaxy",
+        "garden",
+        "giraffe",
+        "glacier",
+        "guitar",
+        "hammock",
+        "harbor",
+        "hedgehog",
+        "horizon",
+        "hurricane",
+        "iceberg",
+        "island",
+        "jellyfish",
+        "journey",
+        "kangaroo",
+        "keyboard",
+        "kingdom",
+        "labyrinth",
+        "lantern",
+        "lavender",
+        "lemonade",
+        "library",
+        "lighthouse",
+        "lightning",
+        "magnet",
+        "marathon",
+        "meadow",
+        "meteor",
+        "microscope",
+        "midnight",
+        "monarch",
+        "mountain",
+        "mushroom",
+        "mystery",
+        "nebula",
+        "notebook",
+        "octopus",
+        "orchard",
+        "origami",
+        "owl",
+        "pancake",
+        "paradise",
+        "parrot",
+        "passport",
+        "penguin",
+        "phoenix",
+        "pineapple",
+        "pirate",
+        "planet",
+        "popcorn",
+        "portrait",
+        "puzzle",
+        "pyramid",
+        "quartz",
+        "rainbow",
+        "river",
+        "robot",
+        "rocket",
+        "safari",
+        "sandcastle",
+        "sapphire",
+        "satellite",
+        "scarecrow",
+        "scooter",
+        "seahorse",
+        "shadow",
+        "snowflake",
+        "spaceship",
+        "sparrow",
+        "spectrum",
+        "squirrel",
+        "starlight",
+        "strawberry",
+        "submarine",
+        "sunflower",
+        "sunrise",
+        "symphony",
+        "telescope",
+        "thunder",
+        "tornado",
+        "treasure",
+        "triangle",
+        "trumpet",
+        "umbrella",
+        "unicorn",
+        "universe",
+        "vacation",
+        "velvet",
+        "volcano",
+        "waterfall",
+        "whisper",
+        "wildfire",
+        "windmill",
+        "wizard",
+        "zephyr"
+      ]
+    },
+    "rps": {
+      "challenge": {
+        "embeds": [
+          {
+            "description": "{challenger.mention} challenged {opponent.mention} to Rock-Paper-Scissors (bet: **${bet}**)! Pick your move below.",
+            "title": "Rock-Paper-Scissors"
+          }
+        ]
+      },
+      "choices": {
+        "paper": "Paper",
+        "rock": "Rock",
+        "scissors": "Scissors"
+      },
+      "decline_button": "Decline",
+      "declined": {
+        "embeds": [
+          {
+            "description": "{opponent.mention} declined the challenge. Any wager was refunded.",
+            "title": "Rock-Paper-Scissors"
+          }
+        ]
+      },
+      "draw": {
+        "embeds": [
+          {
+            "description": "It's a tie! Both chose **{choice}**. Your bet was refunded.",
+            "title": "Rock-Paper-Scissors"
+          }
+        ]
+      },
+      "lose": {
+        "embeds": [
+          {
+            "description": "You chose **{choice}** and I chose **{bot_choice}**. You lost **${bet}**.",
+            "title": "Rock-Paper-Scissors"
+          }
+        ]
+      },
+      "pvp_draw": {
+        "embeds": [
+          {
+            "description": "Draw! {player1.mention} ({choice1}) vs {player2.mention} ({choice2}). Bets refunded.",
+            "title": "Rock-Paper-Scissors"
+          }
+        ]
+      },
+      "pvp_win": {
+        "embeds": [
+          {
+            "description": "{winner.mention} wins **${payout}**!\n{player1.mention}: **{choice1}** vs {player2.mention}: **{choice2}**",
+            "title": "Rock-Paper-Scissors"
+          }
+        ]
+      },
+      "win": {
+        "embeds": [
+          {
+            "description": "You chose **{choice}** and I chose **{bot_choice}**! You won **${payout}**!",
+            "title": "Rock-Paper-Scissors"
+          }
+        ]
+      }
+    },
+    "tictactoe": {
+      "draw": {
+        "embeds": [
+          {
+            "description": "It's a draw between {player_x.mention} and {player_o.mention}! Any wagers were refunded.",
+            "title": "Tic-Tac-Toe"
+          }
+        ]
+      },
+      "not_your_turn": {
+        "content": "It is not your turn."
+      },
+      "turn": {
+        "embeds": [
+          {
+            "description": "{player.mention}'s turn (**{mark}**). Bet: **${bet}**.",
+            "title": "Tic-Tac-Toe"
+          }
+        ]
+      },
+      "win": {
+        "embeds": [
+          {
+            "description": "{winner.mention} (**{mark}**) wins **${payout}**!",
+            "title": "Tic-Tac-Toe"
+          }
+        ]
+      }
+    },
+    "whosthatpokemon": {
+      "prompt": {
+        "embeds": [
+          {
+            "description": "Who's that Pokémon? Type the name within 30 seconds!\nHint: `{hint}`",
+            "image": {
+              "url": "{image_url}"
+            },
+            "title": "Who's That Pokémon?"
+          }
+        ]
+      },
+      "timeout": {
+        "embeds": [
+          {
+            "description": "Time's up! It was **{name}**.",
+            "thumbnail": {
+              "url": "{image_url}"
+            },
+            "title": "Who's That Pokémon?"
+          }
+        ]
+      },
+      "win": {
+        "embeds": [
+          {
+            "description": "{winner.mention} got it! It's **{name}**! Payout: **${payout}**.",
+            "thumbnail": {
+              "url": "{image_url}"
+            },
+            "title": "Who's That Pokémon?"
+          }
+        ]
+      }
+    }
+  },
   "giveaway": {
     "cancel": {
       "success": {
@@ -3549,6 +4151,48 @@
     },
     "success": {
       "content": "$**{amount}** has been removed from {member.mention}'s account!"
+    }
+  },
+  "rob": {
+    "errors": {
+      "bot": {
+        "content": "You cannot rob a bot!"
+      },
+      "robber_poor": {
+        "content": "You need at least **${amount}** in cash to attempt a robbery."
+      },
+      "self": {
+        "content": "You cannot rob yourself!"
+      },
+      "target_poor": {
+        "content": "{member.mention} needs at least **${amount}** in cash to be robbed."
+      }
+    },
+    "lose": {
+      "embeds": [
+        {
+          "description": "{random}",
+          "title": "Robbery Failed"
+        }
+      ],
+      "random": [
+        "You got caught trying to rob {member.mention} and paid a **${amount}** fine!",
+        "The alarm went off while robbing {member.mention}. You lost **${amount}**!",
+        "{member.mention} spotted you right away! You dropped **${amount}** while running."
+      ]
+    },
+    "win": {
+      "embeds": [
+        {
+          "description": "{random}",
+          "title": "Robbery Successful"
+        }
+      ],
+      "random": [
+        "You sneaked up on {member.mention} and stole **${amount}** in cash!",
+        "Clean getaway! You robbed **${amount}** from {member.mention}.",
+        "You picked {member.mention}'s pocket for **${amount}**!"
+      ]
     }
   },
   "say": {
