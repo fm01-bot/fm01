@@ -24,6 +24,7 @@ from api import (
 	AlertEnabled,
 	AlertMedia,
 	AutoModConfig,
+	AutoNickConfig,
 	AutoRoles,
 	Balance,
 	BearTrapChannel,
@@ -86,6 +87,7 @@ from api import (
 	RemovedAlerts,
 	RemoveMoneyRequest,
 	Retention,
+	ServerDefenseConfig,
 	ShopItem,
 	Snapshot,
 	SnapshotCreate,
@@ -107,6 +109,7 @@ from api import (
 	TicketOpen,
 	TransferRequest,
 	UserIds,
+	VerificationMessage,
 	Vote,
 	VoteResult,
 	Wallet,
@@ -124,6 +127,7 @@ __all__ = (
 	"BearTrapApi",
 	"BlacklistApi",
 	"CasesApi",
+	"DefenseApi",
 	"EconomyApi",
 	"GiveawaysApi",
 	"GreetingsApi",
@@ -209,6 +213,7 @@ class ApiClient:
 		self.greetings = GreetingsApi(self)
 		self.automod = AutoModApi(self)
 		self.autorole = AutoRoleApi(self)
+		self.defense = DefenseApi(self)
 		self.log = LogApi(self)
 		self.cases = CasesApi(self)
 		self.tickets = TicketsApi(self)
@@ -1064,6 +1069,48 @@ class AutoRoleApi:
 	async def remove(self, guild_id: int, role_id: int) -> AutoRoles:
 		"""Remove a role from a guild's autoroles. Removing one it doesn't have changes nothing."""
 		return await self._client.request("DELETE", f"/guilds/{guild_id}/settings/autorole/{role_id}", AutoRoles)
+
+	async def add_bot(self, guild_id: int, role_id: int) -> AutoRoles:
+		"""Add a role to a guild's bot autoroles."""
+		return await self._client.request("PUT", f"/guilds/{guild_id}/settings/autorole/bots/{role_id}", AutoRoles)
+
+	async def remove_bot(self, guild_id: int, role_id: int) -> AutoRoles:
+		"""Remove a role from a guild's bot autoroles."""
+		return await self._client.request("DELETE", f"/guilds/{guild_id}/settings/autorole/bots/{role_id}", AutoRoles)
+
+
+class DefenseApi:
+	"""Server defense (antialt, whitelist, verification) and role-based auto-nickname operations."""
+
+	def __init__(self, client: ApiClient) -> None:
+		self._client = client
+
+	async def get(self, guild_id: int) -> ServerDefenseConfig:
+		"""Get a guild's server defense configuration."""
+		return await self._client.request("GET", f"/guilds/{guild_id}/settings/defense", ServerDefenseConfig)
+
+	async def set(self, guild_id: int, config: ServerDefenseConfig) -> ServerDefenseConfig:
+		"""Replace a guild's server defense configuration."""
+		return await self._client.request(
+			"PUT", f"/guilds/{guild_id}/settings/defense", ServerDefenseConfig, body=config
+		)
+
+	async def set_verification_message(self, guild_id: int, message_id: int | None) -> ServerDefenseConfig:
+		"""Record the posted verification panel message ID."""
+		return await self._client.request(
+			"PUT",
+			f"/guilds/{guild_id}/settings/defense/verification-message",
+			ServerDefenseConfig,
+			body=VerificationMessage(message_id=message_id),
+		)
+
+	async def get_autonick(self, guild_id: int) -> AutoNickConfig:
+		"""Get a guild's role-based auto-nickname rules."""
+		return await self._client.request("GET", f"/guilds/{guild_id}/settings/autonick", AutoNickConfig)
+
+	async def set_autonick(self, guild_id: int, config: AutoNickConfig) -> AutoNickConfig:
+		"""Replace a guild's role-based auto-nickname rules."""
+		return await self._client.request("PUT", f"/guilds/{guild_id}/settings/autonick", AutoNickConfig, body=config)
 
 
 class LogApi:

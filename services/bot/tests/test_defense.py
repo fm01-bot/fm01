@@ -1,0 +1,203 @@
+"""Tests for PR 4: bot autorole, antialt, whitelist, verification CAPTCHA, and role-based auto-nicknames."""
+
+from __future__ import annotations
+
+import datetime
+from unittest.mock import AsyncMock, MagicMock
+
+import discord
+from cogs.defense import Defense, render_audio_captcha, render_image_captcha
+from cogs.join_leave import JoinLeave
+from core.clustering import LocalEventBus
+from core.settings import GuildSettings
+from tests.fake_api import FakeAutoRole, FakeDefense, FakeGreetings
+
+from api import AntiAltConfig, AutoNickConfig, AutoNickRule, ServerDefenseConfig, VerificationConfig, WhitelistConfig
+
+GUILD_ID = 500
+
+
+def _make_bot() -> MagicMock:
+	bot = MagicMock()
+	bot.settings = GuildSettings(LocalEventBus())
+	bot.api.defense = FakeDefense()
+	bot.api.autorole = FakeAutoRole()
+	bot.api.greetings = FakeGreetings()
+	bot.custom_response.get_message = AsyncMock(return_value={"content": "notice"})
+	return bot
+
+
+def _role(role_id: int, position: int) -> MagicMock:
+	role = MagicMock(spec=discord.Role)
+	role.id = role_id
+	role.name = f"role-{role_id}"
+	role.position = position
+	role.__ge__ = lambda self, other: self.position >= other.position
+	return role
+
+
+async def test_bot_autorole_grants_only_to_bots():
+	bot = _make_bot()
+	bot.api.autorole.roles[GUILD_ID] = [1]
+	bot.api.autorole.bot_roles[GUILD_ID] = [2]
+	human_role, bot_role = _role(1, 1), _role(2, 2)
+	guild = MagicMock(spec=discord.Guild)
+	guild.id = GUILD_ID
+	guild.get_role = MagicMock(side_effect={1: human_role, 2: bot_role}.get)
+
+	joining_bot = MagicMock(spec=discord.Member)
+	joining_bot.guild = guild
+	joining_bot.id = 99
+	joining_bot.bot = True
+	joining_bot.pending = False
+	joining_bot.add_roles = AsyncMock()
+
+	await JoinLeave(bot).on_member_join(joining_bot)
+	joining_bot.add_roles.assert_awaited_once_with(bot_role, reason=None)
+
+
+async def test_whitelist_kicks_unlisted_and_bypasses_antialt():
+	bot = _make_bot()
+	cog = Defense(bot)
+	await bot.api.defense.set(
+		GUILD_ID,
+		ServerDefenseConfig(
+			antialt=AntiAltConfig(enabled=True, min_account_age_days=30),
+			whitelist=WhitelistConfig(enabled=True, user_ids=[10]),
+		),
+	)
+
+	guild = MagicMock(spec=discord.Guild)
+	guild.id = GUILD_ID
+	guild.owner_id = 1
+	guild.me = MagicMock(spec=discord.Member, top_role=_role(99, 50))
+
+	stranger = MagicMock(spec=discord.Member)
+	stranger.id = 20
+	stranger.bot = False
+	stranger.guild = guild
+	stranger.created_at = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(days=100)
+	stranger.send = AsyncMock()
+	stranger.kick = AsyncMock()
+
+	await cog.on_member_join(stranger)
+	stranger.kick.assert_awaited_once()
+
+	listed_new_account = MagicMock(spec=discord.Member)
+	listed_new_account.id = 10
+	listed_new_account.bot = False
+	listed_new_account.guild = guild
+	listed_new_account.top_role = _role(1, 1)
+	listed_new_account.roles = []
+	listed_new_account.created_at = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(days=1)
+	listed_new_account.kick = AsyncMock()
+
+	await cog.on_member_join(listed_new_account)
+	listed_new_account.kick.assert_not_awaited()
+
+
+async def test_antialt_kicks_young_accounts():
+	bot = _make_bot()
+	cog = Defense(bot)
+	await bot.api.defense.set(
+		GUILD_ID,
+		ServerDefenseConfig(antialt=AntiAltConfig(enabled=True, min_account_age_days=14)),
+	)
+
+	guild = MagicMock(spec=discord.Guild)
+	guild.id = GUILD_ID
+	guild.owner_id = 1
+	guild.me = MagicMock(spec=discord.Member, top_role=_role(99, 50))
+
+	young = MagicMock(spec=discord.Member)
+	young.id = 30
+	young.bot = False
+	young.guild = guild
+	young.created_at = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(days=2)
+	young.send = AsyncMock()
+	young.kick = AsyncMock()
+
+	await cog.on_member_join(young)
+	young.kick.assert_awaited_once()
+
+
+async def test_autonick_picks_highest_matching_role_and_truncates():
+	bot = _make_bot()
+	cog = Defense(bot)
+	low, high = _role(10, 2), _role(20, 8)
+	await bot.api.defense.set_autonick(
+		GUILD_ID,
+		AutoNickConfig(
+			rules=[AutoNickRule(role_id=10, template="[Low] {name}"), AutoNickRule(role_id=20, template="[VIP] {name}")]
+		),
+	)
+
+	guild = MagicMock(spec=discord.Guild)
+	guild.id = GUILD_ID
+	guild.owner_id = 1
+	guild.me = MagicMock(spec=discord.Member, top_role=_role(99, 50))
+
+	before = MagicMock(spec=discord.Member)
+	before.roles = [low]
+	after = MagicMock(spec=discord.Member)
+	after.id = 7
+	after.bot = False
+	after.guild = guild
+	after.name = "A" * 40
+	after.display_name = "Alice"
+	after.global_name = "Alice"
+	after.nick = None
+	after.roles = [low, high]
+	after.top_role = high
+	after.edit = AsyncMock()
+
+	await cog.on_member_update(before, after)
+	after.edit.assert_awaited_once()
+	assert after.edit.await_args is not None
+	applied = after.edit.await_args.kwargs["nick"]
+	assert applied.startswith("[VIP] ")
+	assert len(applied) == 32
+
+
+async def test_verification_flow_and_captcha_renderers():
+	img = render_image_captcha("AB34CD")
+	assert img.getvalue()[:8] == b"\x89PNG\r\n\x1a\n"
+	# Audio renderer returns BytesIO if espeak-ng is installed, or None cleanly if not.
+	audio = render_audio_captcha("AB34CD")
+	assert audio is None or audio.getvalue()[:4] == b"RIFF"
+
+	bot = _make_bot()
+	cog = Defense(bot)
+	verified_role = _role(77, 3)
+	await bot.api.defense.set(
+		GUILD_ID,
+		ServerDefenseConfig(verification=VerificationConfig(enabled=True, role_id=77, mode="code", max_attempts=2)),
+	)
+
+	guild = MagicMock(spec=discord.Guild)
+	guild.id = GUILD_ID
+	guild.get_role = MagicMock(return_value=verified_role)
+	member = MagicMock(spec=discord.Member)
+	member.id = 88
+	member.roles = []
+	member.add_roles = AsyncMock()
+
+	interaction = MagicMock(spec=discord.Interaction)
+	interaction.guild = guild
+	interaction.user = member
+	interaction.response = MagicMock()
+	interaction.response.is_done = MagicMock(return_value=False)
+	interaction.response.send_message = AsyncMock()
+
+	await cog.start_verification(interaction)
+	expected_code = cog._challenges[(GUILD_ID, 88)][0]
+
+	# Wrong answer decrements attempts
+	await cog.handle_verification_answer(interaction, "WRONG")
+	assert cog._challenges[(GUILD_ID, 88)][1] == 1
+	member.add_roles.assert_not_awaited()
+
+	# Correct answer grants role and clears challenge
+	await cog.handle_verification_answer(interaction, expected_code.lower())
+	member.add_roles.assert_awaited_once_with(verified_role, reason="notice")
+	assert (GUILD_ID, 88) not in cog._challenges

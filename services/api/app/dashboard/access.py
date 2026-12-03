@@ -19,6 +19,7 @@ from app.errors import ApiError
 __all__ = (
 	"ADMINISTRATOR",
 	"BAN_MEMBERS",
+	"KICK_MEMBERS",
 	"MANAGE_GUILD",
 	"MANAGE_ROLES",
 	"GuildAccess",
@@ -26,6 +27,7 @@ __all__ = (
 	"is_guild_manager",
 )
 
+KICK_MEMBERS = 1 << 1
 BAN_MEMBERS = 1 << 2
 ADMINISTRATOR = 1 << 3
 MANAGE_GUILD = 1 << 5
