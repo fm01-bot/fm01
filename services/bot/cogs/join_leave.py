@@ -8,6 +8,7 @@ import discord
 from args.channel import convert_to_custom_channel
 from args.guild import Guild
 from args.member import Member
+from cogs.defense import Defense
 from discord.ext import commands
 from helpers.formatting import SafeFormatter
 
@@ -134,6 +135,9 @@ class JoinLeave(commands.Cog, name="JoinLeave"):
 	async def on_member_join(self, member: discord.Member):
 		if member.bot:
 			await self._grant_autoroles(member, is_bot=True)
+			return
+		defense = self.client.get_cog("Defense")
+		if isinstance(defense, Defense) and await defense.rejection(member):
 			return
 		if not member.pending:
 			await self._grant_autoroles(member)

@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 import time
 import wave
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import discord
 from discord.ext import commands
@@ -408,52 +408,41 @@ class Defense(commands.Cog, name="Defense"):
 		self._challenges[key] = (expected, remaining, expires_at)
 		await self._send_ephemeral(interaction, "defense.verify.wrong", attempts=remaining)
 
+	async def rejection(self, member: discord.Member) -> Literal["whitelist", "antialt"] | None:
+		"""Which rule kicks ``member`` on join, if any. Other join handlers use it to skip rejected members."""
+		if member.bot:
+			return None
+		cfg = await self.defense.get(member.guild.id)
+		if member.id in cfg.whitelist.user_ids:
+			return None
+		if cfg.whitelist.enabled:
+			return "whitelist"
+		age_days = (datetime.datetime.now(tz=datetime.UTC) - member.created_at).days
+		if cfg.antialt.enabled and age_days < cfg.antialt.min_account_age_days:
+			return "antialt"
+		return None
+
 	@commands.Cog.listener()
 	async def on_member_join(self, member: discord.Member) -> None:
-		if member.bot:
+		rule = await self.rejection(member)
+		if rule is None:
+			if not member.bot:
+				await self._apply_autonick(member)
 			return
 		guild = member.guild
-		cfg = await self.defense.get(guild.id)
-		whitelisted = member.id in cfg.whitelist.user_ids
-
-		if cfg.whitelist.enabled and not whitelisted:
-			dm = await self.client.custom_response.get_message("defense.whitelist.dm", guild, guild=guild)
-			if isinstance(dm, dict):
-				try:
-					await member.send(**dm)
-				except discord.HTTPException:
-					pass
-			reason = await self._text("defense.whitelist.reason", guild, "Not on server whitelist")
+		min_days = (await self.defense.get(guild.id)).antialt.min_account_age_days
+		dm = await self.client.custom_response.get_message(f"defense.{rule}.dm", guild, guild=guild, min_days=min_days)
+		if isinstance(dm, dict):
 			try:
-				await member.kick(reason=reason)
+				await member.send(**dm)
 			except discord.HTTPException:
-				logger.debug(f"Failed to kick non-whitelisted member {member.id} in guild {guild.id}")
-			return
-
-		if cfg.antialt.enabled and not whitelisted:
-			age_days = (datetime.datetime.now(tz=datetime.UTC) - member.created_at).days
-			if age_days < cfg.antialt.min_account_age_days:
-				dm = await self.client.custom_response.get_message(
-					"defense.antialt.dm", guild, guild=guild, min_days=cfg.antialt.min_account_age_days
-				)
-				if isinstance(dm, dict):
-					try:
-						await member.send(**dm)
-					except discord.HTTPException:
-						pass
-				reason = await self._text(
-					"defense.antialt.reason",
-					guild,
-					f"Account younger than {cfg.antialt.min_account_age_days} days",
-					min_days=cfg.antialt.min_account_age_days,
-				)
-				try:
-					await member.kick(reason=reason)
-				except discord.HTTPException:
-					logger.debug(f"Failed to kick alt member {member.id} in guild {guild.id}")
-				return
-
-		await self._apply_autonick(member)
+				pass
+		fallback = "Not on server whitelist" if rule == "whitelist" else f"Account younger than {min_days} days"
+		reason = await self._text(f"defense.{rule}.reason", guild, fallback, min_days=min_days)
+		try:
+			await member.kick(reason=reason)
+		except discord.HTTPException:
+			logger.debug(f"Failed to kick member {member.id} ({rule}) in guild {guild.id}")
 
 	@commands.Cog.listener()
 	async def on_member_update(self, before: discord.Member, after: discord.Member) -> None:
