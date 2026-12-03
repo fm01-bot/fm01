@@ -12,7 +12,15 @@ from core.clustering import LocalEventBus
 from core.settings import GuildSettings
 from tests.fake_api import FakeAutoRole, FakeDefense, FakeGreetings
 
-from api import AntiAltConfig, AutoNickConfig, AutoNickRule, ServerDefenseConfig, VerificationConfig, WhitelistConfig
+from api import (
+	AntiAltConfig,
+	AutoNickConfig,
+	AutoNickRule,
+	GreetingConfig,
+	ServerDefenseConfig,
+	VerificationConfig,
+	WhitelistConfig,
+)
 
 GUILD_ID = 500
 
@@ -201,3 +209,34 @@ async def test_verification_flow_and_captcha_renderers():
 	await cog.handle_verification_answer(interaction, expected_code.lower())
 	member.add_roles.assert_awaited_once_with(verified_role, reason="notice")
 	assert (GUILD_ID, 88) not in cog._challenges
+
+
+async def test_member_kicked_by_defense_gets_no_welcome_or_autoroles():
+	bot = _make_bot()
+	defense = Defense(bot)
+	bot.get_cog = MagicMock(side_effect={"Defense": defense}.get)
+	await bot.api.defense.set(GUILD_ID, ServerDefenseConfig(whitelist=WhitelistConfig(enabled=True, user_ids=[10])))
+	bot.api.autorole.roles[GUILD_ID] = [1]
+	bot.api.greetings.configs[("join", GUILD_ID)] = GreetingConfig(enabled=True, channel_id=7, message="Welcome!")
+
+	welcome_channel = MagicMock(spec=discord.TextChannel)
+	welcome_channel.send = AsyncMock()
+	guild = MagicMock(spec=discord.Guild)
+	guild.id = GUILD_ID
+	guild.get_role = MagicMock(return_value=_role(1, 1))
+	guild.get_channel = MagicMock(return_value=welcome_channel)
+
+	stranger = MagicMock(spec=discord.Member)
+	stranger.id = 20
+	stranger.bot = False
+	stranger.pending = False
+	stranger.guild = guild
+	stranger.created_at = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(days=100)
+	stranger.add_roles = AsyncMock()
+	stranger.send = AsyncMock()
+	stranger.kick = AsyncMock()
+
+	await JoinLeave(bot).on_member_join(stranger)
+
+	stranger.add_roles.assert_not_awaited()
+	welcome_channel.send.assert_not_awaited()
