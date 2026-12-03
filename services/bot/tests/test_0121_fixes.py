@@ -25,7 +25,7 @@ from api import AfkMember
 GUILD_ID = 1 << 22
 
 
-async def test_automod_raw_message_edit_inspects_edited_content():
+async def test_automod_raw_message_edit_inspects_payload_message_without_refetching():
 	bot = MagicMock()
 	cog = AutoMod(bot)
 	cfg = AutoModConfig(guild_id=GUILD_ID, is_on=True)
@@ -37,7 +37,7 @@ async def test_automod_raw_message_edit_inspects_edited_content():
 	guild.get_member = MagicMock(return_value=None)
 	channel = MagicMock(spec=discord.TextChannel)
 	edited_msg = MagicMock(spec=discord.Message)
-	channel.fetch_message = AsyncMock(return_value=edited_msg)
+	channel.fetch_message = AsyncMock(side_effect=AssertionError("edits must not cost a REST call"))
 	guild.get_channel_or_thread = MagicMock(return_value=channel)
 	bot.get_guild = MagicMock(return_value=guild)
 
@@ -46,12 +46,12 @@ async def test_automod_raw_message_edit_inspects_edited_content():
 		channel_id=10,
 		message_id=20,
 		cached_message=None,
+		message=edited_msg,
 		data={"content": "discord.gg/spam", "author": {"id": "55", "bot": False}},
 	)
 
 	await cog.on_raw_message_edit(cast(Any, payload))
 
-	channel.fetch_message.assert_awaited_once_with(20)
 	cog.inspect_message.assert_awaited_once_with(edited_msg, skip_spam=True)
 
 
