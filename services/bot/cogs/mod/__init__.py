@@ -191,6 +191,7 @@ class ConfirmActionView(discord.ui.View):
 		super().__init__(timeout=timeout)
 		self.author_id = author_id
 		self.confirmed: bool | None = None
+		self.message: discord.Message | None = None
 		self.confirm_button = discord.ui.Button(label=confirm_label, style=discord.ButtonStyle.danger)
 		self.cancel_button = discord.ui.Button(label=cancel_label, style=discord.ButtonStyle.secondary)
 		self.confirm_button.callback = self._confirm
@@ -217,6 +218,14 @@ class ConfirmActionView(discord.ui.View):
 		self._disable_all()
 		await interaction.response.edit_message(view=self)
 		self.stop()
+
+	async def on_timeout(self) -> None:
+		self._disable_all()
+		if self.message is not None:
+			try:
+				await self.message.edit(view=self)
+			except discord.HTTPException:
+				pass
 
 
 class TempRoleScheduler(ExpiryScheduler[int]):
@@ -596,7 +605,7 @@ class Moderation(commands.GroupCog, name="Moderation", group_name="mod"):
 			confirm_label if isinstance(confirm_label, str) else "Confirm",
 			cancel_label if isinstance(cancel_label, str) else "Cancel",
 		)
-		await ctx.send(prompt_key, view=view, **kwargs)
+		view.message = await ctx.send(prompt_key, view=view, **kwargs)
 		await view.wait()
 		if not view.confirmed:
 			await ctx.send("mod.confirm.cancelled")
@@ -610,6 +619,9 @@ class Moderation(commands.GroupCog, name="Moderation", group_name="mod"):
 		if error := _role_error(ctx, role, "roleall"):
 			await ctx.send(error, role=role)
 			return
+		await ctx.defer()
+		if not ctx.guild.chunked:
+			await ctx.guild.chunk(cache=True)
 		targets = [m for m in ctx.guild.members if not m.bot and role not in m.roles]
 		if not await self._confirm_bulk(ctx, "mod.roleall.confirm", role=role, count=len(targets)):
 			return
@@ -631,6 +643,9 @@ class Moderation(commands.GroupCog, name="Moderation", group_name="mod"):
 		if error := _role_error(ctx, role, "roleremovall"):
 			await ctx.send(error, role=role)
 			return
+		await ctx.defer()
+		if not ctx.guild.chunked:
+			await ctx.guild.chunk(cache=True)
 		targets = [m for m in ctx.guild.members if not m.bot and role in m.roles]
 		if not await self._confirm_bulk(ctx, "mod.roleremovall.confirm", role=role, count=len(targets)):
 			return
@@ -649,6 +664,7 @@ class Moderation(commands.GroupCog, name="Moderation", group_name="mod"):
 	@commands.bot_has_permissions(ban_members=True)
 	async def unbanall(self, ctx: Context):
 		assert ctx.guild is not None
+		await ctx.defer()
 		bans = [entry async for entry in ctx.guild.bans(limit=None)]
 		if not bans:
 			await ctx.send("mod.unbanall.none")

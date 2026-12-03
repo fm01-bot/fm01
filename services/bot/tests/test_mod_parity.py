@@ -52,6 +52,8 @@ def mod_env():
 	guild.default_role = _role(0, 0, default=True)
 	guild.me = _member(2, _role(200, 20), bot=True)
 	guild.unban = AsyncMock()
+	guild.chunked = False
+	guild.chunk = AsyncMock()
 
 	author = _member(1, _role(100, 10))
 	author.guild = guild
@@ -66,6 +68,7 @@ def mod_env():
 	ctx.author = author
 	ctx.me = guild.me
 	ctx.send = AsyncMock()
+	ctx.defer = AsyncMock()
 
 	scheduler = MagicMock(spec=TempRoleScheduler)
 	scheduler.schedule_at = MagicMock()
