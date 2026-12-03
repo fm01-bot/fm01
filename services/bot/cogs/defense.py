@@ -232,11 +232,22 @@ class Defense(commands.Cog, name="Defense"):
 
 	async def _send_ephemeral(self, interaction: discord.Interaction, key: str, **kwargs: Any) -> None:
 		msg = await self.client.custom_response.get_message(key, interaction, convert_embeds=True, **kwargs)
-		content = str(msg.get("content", "")) if isinstance(msg, dict) else str(msg)
-		if interaction.response.is_done():
-			await interaction.followup.send(content=content, ephemeral=True)
+		content: str | None = None
+		embeds: list[discord.Embed] = []
+		if isinstance(msg, dict):
+			raw_content = msg.get("content")
+			content = str(raw_content) if raw_content is not None else None
+			raw_embeds = msg.get("embeds")
+			if isinstance(raw_embeds, list):
+				embeds = raw_embeds
+			elif isinstance(msg.get("embed"), discord.Embed):
+				embeds = [msg["embed"]]
 		else:
-			await interaction.response.send_message(content=content, ephemeral=True)
+			content = str(msg)
+		if interaction.response.is_done():
+			await interaction.followup.send(content=content or "", embeds=embeds, ephemeral=True)
+		else:
+			await interaction.response.send_message(content=content, embeds=embeds, ephemeral=True)
 
 	async def _apply_autonick(self, member: discord.Member) -> None:
 		"""Apply the highest-position matching role auto-nickname rule to ``member``."""
@@ -276,7 +287,16 @@ class Defense(commands.Cog, name="Defense"):
 			"defense.verify.panel", guild, convert_embeds=True, guild=guild
 		)
 		if isinstance(payload, dict):
-			sent = await channel.send(**payload, view=view)
+			raw_content = payload.get("content")
+			raw_embeds = payload.get("embeds")
+			embeds: list[discord.Embed] = (
+				raw_embeds
+				if isinstance(raw_embeds, list)
+				else ([payload["embed"]] if isinstance(payload.get("embed"), discord.Embed) else [])
+			)
+			sent = await channel.send(
+				content=str(raw_content) if raw_content is not None else None, embeds=embeds, view=view
+			)
 		else:
 			sent = await channel.send(content=str(payload), view=view)
 		updated = await self.client.api.defense.set_verification_message(guild.id, sent.id)
@@ -301,11 +321,14 @@ class Defense(commands.Cog, name="Defense"):
 			await self._send_ephemeral(interaction, "defense.verify.errors.already_verified")
 			return
 
+		now = time.monotonic()
+		if len(self._challenges) >= 128:
+			self._challenges = {k: v for k, v in self._challenges.items() if v[2] >= now}
 		code = generate_code()
 		self._challenges[(guild.id, interaction.user.id)] = (
 			code,
 			vcfg.max_attempts,
-			time.monotonic() + _CHALLENGE_TTL_SECONDS,
+			now + _CHALLENGE_TTL_SECONDS,
 		)
 		submit_label = await self._text("defense.verify.submit_button", interaction, "Enter Code")
 		view = VerifySubmitView(self, submit_label)

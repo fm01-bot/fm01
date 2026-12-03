@@ -21,6 +21,7 @@ __all__ = (
 	"BAN_MEMBERS",
 	"KICK_MEMBERS",
 	"MANAGE_GUILD",
+	"MANAGE_NICKNAMES",
 	"MANAGE_ROLES",
 	"GuildAccess",
 	"has_permission",
@@ -31,6 +32,7 @@ KICK_MEMBERS = 1 << 1
 BAN_MEMBERS = 1 << 2
 ADMINISTRATOR = 1 << 3
 MANAGE_GUILD = 1 << 5
+MANAGE_NICKNAMES = 1 << 27
 MANAGE_ROLES = 1 << 28
 _REFRESH_MARGIN = timedelta(minutes=1)
 _BOT_GUILDS_KEY = "fm01:bot:guilds"

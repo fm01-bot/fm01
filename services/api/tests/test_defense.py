@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from app.dashboard.access import KICK_MEMBERS, MANAGE_GUILD, MANAGE_ROLES
+from app.dashboard.access import KICK_MEMBERS, MANAGE_GUILD, MANAGE_NICKNAMES, MANAGE_ROLES
 
 pytestmark = pytest.mark.db
 
@@ -27,7 +27,7 @@ def discord(api):
 			"name": "Managed",
 			"icon": None,
 			"owner": False,
-			"permissions": str(MANAGE_GUILD | MANAGE_ROLES | KICK_MEMBERS),
+			"permissions": str(MANAGE_GUILD | MANAGE_ROLES | KICK_MEMBERS | MANAGE_NICKNAMES),
 		}
 	]
 	fake.bot_guilds = {GUILD}
@@ -106,3 +106,17 @@ async def test_dashboard_defense_validates_role_hierarchy_and_bot_autoroles(api,
 	bot_add = await api.client.put(f"/internal/guilds/{GUILD}/settings/autorole/bots/{ROLE_OK}", headers=api.internal)
 	assert bot_add.status_code == 200
 	assert bot_add.json() == {"role_ids": [], "bot_role_ids": [str(ROLE_OK)]}
+
+	bad_nick = await api.client.put(
+		f"/dashboard/guilds/{GUILD}/settings/autonick",
+		json={"rules": [{"role_id": "99999", "template": "[Bad] {name}"}]},
+		headers=auth,
+	)
+	assert bad_nick.status_code == 422
+
+	ok_nick = await api.client.put(
+		f"/dashboard/guilds/{GUILD}/settings/autonick",
+		json={"rules": [{"role_id": str(ROLE_OK), "template": "[VIP] {name}"}]},
+		headers=auth,
+	)
+	assert ok_nick.status_code == 200
