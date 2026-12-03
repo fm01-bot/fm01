@@ -30,6 +30,7 @@ from app.leveling import routes as leveling_routes
 from app.log import routes as log_routes
 from app.moderation import routes as moderation_routes
 from app.reaction_roles import routes as reaction_role_routes
+from app.server_utils import routes as server_utils_routes
 from app.settings import routes as settings_routes
 from app.shop import routes as shop_routes
 from app.snapshots import routes as snapshot_routes
@@ -102,6 +103,7 @@ def create_app(config: Settings | None = None, state_factory: StateFactory = bui
 	internal.include_router(starboard_routes.internal)
 	internal.include_router(reaction_role_routes.internal)
 	internal.include_router(autorole_routes.internal)
+	internal.include_router(server_utils_routes.internal)
 	internal.include_router(suggestion_routes.internal)
 	for routes in (
 		greeting_routes,
@@ -126,6 +128,7 @@ def create_app(config: Settings | None = None, state_factory: StateFactory = bui
 	dashboard.include_router(starboard_routes.dashboard)
 	dashboard.include_router(reaction_role_routes.dashboard)
 	dashboard.include_router(autorole_routes.dashboard)
+	dashboard.include_router(server_utils_routes.dashboard)
 	dashboard.include_router(suggestion_routes.dashboard)
 
 	public = APIRouter(prefix="/public")

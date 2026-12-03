@@ -21,11 +21,17 @@ from api import (
 	GreetingConfig,
 	GreetingUpdate,
 	GuildLogConfig,
+	GuildNamedayConfig,
+	GuildServerStats,
 	InvalidateSetting,
 	LogConfig,
 	MediaAlert,
+	NamedayConfig,
 	PendingCase,
+	Reminder,
+	ReminderCreate,
 	Retention,
+	ServerStatsConfig,
 	Suggestion,
 	SuggestionConfig,
 	SuggestionDecision,
@@ -181,6 +187,68 @@ class FakeAutoRole:
 	async def remove(self, guild_id: int, role_id: int) -> AutoRoles:
 		self.roles[guild_id] = [r for r in self.roles.get(guild_id, []) if r != role_id]
 		return await self.get(guild_id)
+
+
+class FakeServerUtils:
+	"""In-memory stand-in for `ServerUtilsApi`."""
+
+	def __init__(self) -> None:
+		self.stats: dict[int, ServerStatsConfig] = {}
+		self.reminders: dict[int, Reminder] = {}
+		self._next_reminder_id = 1
+		self.namedays: dict[int, NamedayConfig] = {}
+
+	async def all_stats(self) -> list[GuildServerStats]:
+		return [
+			GuildServerStats(guild_id=gid, channels=cfg.channels) for gid, cfg in self.stats.items() if cfg.channels
+		]
+
+	async def get_stats(self, guild_id: int) -> ServerStatsConfig:
+		return self.stats.get(guild_id, ServerStatsConfig())
+
+	async def set_stats(self, guild_id: int, config: ServerStatsConfig) -> ServerStatsConfig:
+		self.stats[guild_id] = config
+		return config
+
+	async def pending_reminders(self) -> list[Reminder]:
+		return list(self.reminders.values())
+
+	async def get_reminder(self, reminder_id: int) -> Reminder | None:
+		return self.reminders.get(reminder_id)
+
+	async def user_reminders(self, user_id: int) -> list[Reminder]:
+		return [r for r in self.reminders.values() if r.user_id == user_id]
+
+	async def create_reminder(self, body: ReminderCreate) -> Reminder:
+		rec = Reminder(
+			id=self._next_reminder_id,
+			created_at=datetime.datetime.now(tz=datetime.UTC),
+			**body.model_dump(),
+		)
+		self._next_reminder_id += 1
+		self.reminders[rec.id] = rec
+		return rec
+
+	async def delete_reminder(self, reminder_id: int, user_id: int | None = None) -> None:
+		rec = self.reminders.get(reminder_id)
+		if rec is not None and (user_id is None or rec.user_id == user_id):
+			del self.reminders[reminder_id]
+
+	async def all_namedays(self) -> list[GuildNamedayConfig]:
+		return [
+			GuildNamedayConfig(guild_id=gid, **cfg.model_dump()) for gid, cfg in self.namedays.items() if cfg.enabled
+		]
+
+	async def get_namedays(self, guild_id: int) -> NamedayConfig:
+		return self.namedays.get(guild_id, NamedayConfig())
+
+	async def set_namedays(self, guild_id: int, config: NamedayConfig) -> NamedayConfig:
+		self.namedays[guild_id] = config
+		return config
+
+	async def mark_nameday_sent(self, guild_id: int, sent_date: datetime.date) -> None:
+		current = await self.get_namedays(guild_id)
+		self.namedays[guild_id] = current.model_copy(update={"last_sent_date": sent_date})
 
 
 class FakeTickets:

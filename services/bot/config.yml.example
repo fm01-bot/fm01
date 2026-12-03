@@ -37,6 +37,8 @@ modules:
   - state_sync
   - starboard
   - reaction_roles
+  - reminders
+  - server_stats
 
 # Emojis used in bot responses
 # https://support.discord.com/hc/en-us/community/posts/360069335891-Get-Emoji-ID

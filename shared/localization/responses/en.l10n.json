@@ -3343,6 +3343,43 @@
       }
     }
   },
+  "namedays": {
+    "daily": {
+      "embeds": [
+        {
+          "description": "Today's name days ({date}): **{names}**",
+          "fields": [
+            {
+              "inline": false,
+              "name": "Also celebrating",
+              "value": "{other}"
+            }
+          ],
+          "title": "Name Days"
+        }
+      ]
+    },
+    "errors": {
+      "not_eligible": {
+        "content": "Name days are only available on Hungarian-language Community servers where the bot is present."
+      }
+    },
+    "response": {
+      "embeds": [
+        {
+          "description": "Main name days on **{date}**: **{names}**",
+          "fields": [
+            {
+              "inline": false,
+              "name": "Other name days",
+              "value": "{other}"
+            }
+          ],
+          "title": "Hungarian Name Days"
+        }
+      ]
+    }
+  },
   "pay": {
     "errors": {
       "balance": {
@@ -3536,6 +3573,68 @@
         "content": "Your roles didn't change.",
         "ephemeral": true
       }
+    }
+  },
+  "reminders": {
+    "created": {
+      "embeds": [
+        {
+          "description": "I'll remind you in **{duration}** ({when.relative}):\n{content}",
+          "footer": {
+            "text": "Reminder #{id}"
+          },
+          "title": "Reminder Scheduled"
+        }
+      ]
+    },
+    "deleted": {
+      "content": "Deleted reminder **#{id}**."
+    },
+    "deliver": {
+      "channel": {
+        "content": "{user_mention}",
+        "embeds": [
+          {
+            "description": "{content}\n\n[Jump to original message]({jump_url})",
+            "title": "Reminder"
+          }
+        ]
+      },
+      "dm": {
+        "embeds": [
+          {
+            "description": "{content}\n\n[Jump to original message]({jump_url})",
+            "title": "Reminder"
+          }
+        ]
+      }
+    },
+    "errors": {
+      "not_found": {
+        "content": "Could not find reminder **#{id}**."
+      }
+    },
+    "list": {
+      "embeds": [
+        {
+          "fields": [
+            {
+              "inline": false,
+              "name": "#{id} — {when.relative}",
+              "value": "{content}"
+            },
+            {
+              "inline": false,
+              "name": "No reminders",
+              "value": "You have no active reminders."
+            }
+          ],
+          "footer": {
+            "text": "Page {page}/{pages}"
+          },
+          "title": "Your Reminders"
+        }
+      ]
     }
   },
   "removemoney": {

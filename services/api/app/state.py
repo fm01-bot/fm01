@@ -32,6 +32,7 @@ from app.log.store import LogStore
 from app.moderation.store import CaseStore
 from app.ratelimit import RateLimiter
 from app.reaction_roles.store import ReactionRoleStore
+from app.server_utils.store import ServerUtilsStore
 from app.settings.store import GuildSettingsStore
 from app.shop.store import ShopStore
 from app.snapshots.store import SnapshotStore
@@ -81,6 +82,7 @@ class AppState:
 	bear_traps: BearTrapStore
 	starboards: StarboardStore
 	reaction_roles: ReactionRoleStore
+	server_utils: ServerUtilsStore
 	autoroles: AutoRoleStore
 	suggestions: SuggestionStore
 	greetings: GreetingStore
@@ -153,6 +155,7 @@ def assemble(config: Settings, pool: asyncpg.Pool, redis: aioredis.Redis, http: 
 		bear_traps=BearTrapStore(pool, announcer),
 		starboards=StarboardStore(pool, announcer),
 		reaction_roles=ReactionRoleStore(pool, announcer),
+		server_utils=ServerUtilsStore(pool, announcer),
 		autoroles=AutoRoleStore(pool, announcer),
 		suggestions=SuggestionStore(pool, announcer),
 		greetings=GreetingStore(pool, announcer),
