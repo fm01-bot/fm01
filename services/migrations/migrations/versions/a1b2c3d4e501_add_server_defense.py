@@ -1,7 +1,7 @@
 """add_server_defense
 
 Revision ID: a1b2c3d4e501
-Revises: 7c3e9a1b5d20
+Revises: 9f5a2b3c4d50
 Create Date: 2026-12-03 06:45:00.000000
 
 """
@@ -14,7 +14,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "a1b2c3d4e501"
-down_revision: str | Sequence[str] | None = "7c3e9a1b5d20"
+down_revision: str | Sequence[str] | None = "9f5a2b3c4d50"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
