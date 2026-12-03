@@ -4,6 +4,7 @@ from core import Bot, Context, command
 from discord import app_commands
 from discord.ext import commands
 from helpers import regex
+from helpers.scheduler import is_guild_on_shard
 
 
 @app_commands.guild_only()
@@ -16,10 +17,18 @@ class AFK(commands.Cog):
 
 	async def cog_load(self):
 		for member in await self.client.api.afk.away():
+			if not is_guild_on_shard(self.client, member.guild_id):
+				continue
 			self.afk_cache[(member.guild_id, member.user_id)] = {
 				"message": member.message,
 				"previous_nick": member.previous_nick,
 			}
+
+	@commands.Cog.listener()
+	async def on_guild_remove(self, guild: discord.Guild) -> None:
+		"""Drop cached AFK entries when the bot leaves a guild."""
+		for key in [k for k in self.afk_cache if k[0] == guild.id]:
+			self.afk_cache.pop(key, None)
 
 	@commands.Cog.listener("on_message")
 	async def check_afk(self, message: discord.Message) -> None:
@@ -74,7 +83,7 @@ class AFK(commands.Cog):
 			await ctx.reply("\n".join(afk_lines))
 
 	@command(user=False)
-	async def afk(self, ctx: Context, reason: str | None = None):
+	async def afk(self, ctx: Context, *, reason: str | None = None):
 		assert ctx.guild is not None
 		reason_text = reason
 		if not reason:

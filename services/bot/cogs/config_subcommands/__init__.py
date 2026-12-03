@@ -6,6 +6,7 @@ from .alert import setup_alert_subcommands
 from .automod import setup_automod_subcommands
 from .autorole import setup_autorole_subcommands
 from .bear_trap import setup_bear_trap_subcommands
+from .defense import setup_defense_subcommands
 from .join import setup_join_subcommands
 from .leave import setup_leave_subcommands
 from .level import setup_level_subcommands
@@ -33,6 +34,7 @@ def register_all_subcommands(root_node: CLINode) -> None:
 	setup_ticket_subcommands(root_node)
 	setup_alert_subcommands(root_node)
 	setup_bear_trap_subcommands(root_node)
+	setup_defense_subcommands(root_node)
 	setup_starboard_subcommands(root_node)
 	setup_reaction_roles_subcommands(root_node)
 	setup_server_utils_subcommands(root_node)

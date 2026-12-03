@@ -95,6 +95,7 @@ class LogConfig:
 	channels: Mapping[str, int] = field(default_factory=dict)
 	modules: frozenset[str] = frozenset({ALL_MODULES})
 	webhook_url: str | None = None
+	excluded_channels: frozenset[int] = frozenset()
 
 	@property
 	def enabled_modules(self) -> frozenset[str]:
@@ -111,6 +112,7 @@ class LogConfig:
 			channels=dict(stored.channels),
 			modules=frozenset(stored.modules),
 			webhook_url=stored.webhook_url,
+			excluded_channels=frozenset(stored.excluded_channels),
 		)
 
 	def to_stored(self) -> StoredLogConfig:
@@ -121,6 +123,15 @@ class LogConfig:
 			channels=dict(self.channels),
 			modules=sorted(self.modules),
 			webhook_url=self.webhook_url,
+			excluded_channels=sorted(self.excluded_channels),
+		)
+
+	def is_channel_excluded(self, channel_id: int | None, parent_id: int | None = None) -> bool:
+		"""Check whether events from ``channel_id`` (or its parent category/channel) are excluded."""
+		if not self.excluded_channels:
+			return False
+		return (channel_id is not None and channel_id in self.excluded_channels) or (
+			parent_id is not None and parent_id in self.excluded_channels
 		)
 
 	def is_enabled(self, event: str) -> bool:
@@ -234,6 +245,18 @@ class LogSettings:
 		"""Set or clear the webhook the logs are sent through."""
 		return await self._update(guild_id, lambda cfg: replace(cfg, webhook_url=webhook_url))
 
+	async def exclude_channels(self, guild_id: int, channel_ids: Iterable[int]) -> LogConfig:
+		"""Exclude one or more channels from logging."""
+		return await self._update(
+			guild_id, lambda cfg: replace(cfg, excluded_channels=cfg.excluded_channels | frozenset(channel_ids))
+		)
+
+	async def include_channels(self, guild_id: int, channel_ids: Iterable[int]) -> LogConfig:
+		"""Stop excluding one or more channels from logging."""
+		return await self._update(
+			guild_id, lambda cfg: replace(cfg, excluded_channels=cfg.excluded_channels - frozenset(channel_ids))
+		)
+
 
 class _UnknownActor:
 	"""Fallback actor for when an audit log entry does not resolve to a user."""
@@ -317,6 +340,29 @@ class Logging(commands.Cog, name="Logging"):
 		self.custom_response = custom_response.CustomResponse(client, "log")
 		self.config = LogSettings(client)
 
+	@staticmethod
+	def _event_channel_ids(guild: discord.Guild, kwargs: Mapping[str, Any]) -> tuple[int | None, int | None]:
+		"""Extract the source channel ID (and thread parent ID, if any) from event kwargs."""
+		source_id = kwargs.get("source_channel_id")
+		if isinstance(source_id, int):
+			ch = guild.get_channel_or_thread(source_id)
+			parent = getattr(ch, "parent_id", None) if ch is not None else None
+			return source_id, parent if isinstance(parent, int) else None
+		for candidate_key in ("channel", "thread", "after", "before", "message"):
+			obj = kwargs.get(candidate_key)
+			if obj is None:
+				continue
+			if candidate_key == "message" or hasattr(obj, "channel"):
+				ch_obj = getattr(obj, "channel", None)
+				if ch_obj is not None and isinstance(getattr(ch_obj, "id", None), int):
+					parent = getattr(ch_obj, "parent_id", None)
+					return ch_obj.id, parent if isinstance(parent, int) else None
+			ch_id = getattr(obj, "id", None)
+			if candidate_key in ("channel", "thread") and isinstance(ch_id, int):
+				parent = getattr(obj, "parent_id", None)
+				return ch_id, parent if isinstance(parent, int) else None
+		return None, None
+
 	async def _send(self, guild: discord.Guild, event_name: str, key: str, /, **kwargs: Any):
 		"""Resolve the localized payload and send it to the configured log channel.
 
@@ -327,8 +373,13 @@ class Logging(commands.Cog, name="Logging"):
 			**kwargs: Formatting variables, converted to custom args where applicable.
 
 		"""
+		source_channel_id = kwargs.pop("source_channel_id", None)
 		cfg = await self.config.get(guild.id)
 		if not cfg or not cfg.is_enabled(event_name):
+			return
+
+		ev_channel_id, ev_parent_id = self._event_channel_ids(guild, {**kwargs, "source_channel_id": source_channel_id})
+		if cfg.is_channel_excluded(ev_channel_id, ev_parent_id):
 			return
 
 		channel_id = cfg.channel_for(event_name)
@@ -361,7 +412,6 @@ class Logging(commands.Cog, name="Logging"):
 		except discord.HTTPException:
 			logger.debug(f"Failed to send log in {channel_id} for guild {guild.id}")
 
-	@commands.Cog.listener()
 	async def on_message_delete(self, message: discord.Message):
 		if not message.guild or message.author.bot:
 			return
@@ -380,45 +430,24 @@ class Logging(commands.Cog, name="Logging"):
 		)
 
 	@commands.Cog.listener()
-	async def on_bulk_message_delete(self, messages: list[discord.Message]):
-		if not messages or not messages[0].guild:
+	async def on_raw_bulk_message_delete(self, payload: discord.RawBulkMessageDeleteEvent):
+		if not payload.guild_id or not payload.message_ids:
 			return
 
-		guild = messages[0].guild
-		channel = messages[0].channel
+		guild = self.client.get_guild(payload.guild_id)
+		if not guild:
+			return
+		channel = guild.get_channel_or_thread(payload.channel_id)
+		if not channel:
+			return
 
 		await self._send(
 			guild,
 			"on_bulk_message_delete",
 			"log.on_bulk_message_delete.delete",
 			channel=convert_to_custom_channel(channel),
-			count=len(messages),
+			count=len(payload.message_ids),
 		)
-
-	@commands.Cog.listener()
-	async def on_message_edit(self, before: discord.Message, after: discord.Message):
-		if not after.guild or after.author.bot:
-			return
-
-		before_msg = Message.from_message(before)
-		after_msg = Message.from_message(after)
-
-		if before.content != after.content:
-			await self._send(
-				after.guild, "on_message_edit", "log.on_message_edit.content", before=before_msg, after=after_msg
-			)
-		if before.embeds != after.embeds:
-			await self._send(
-				after.guild, "on_message_edit", "log.on_message_edit.embeds", before=before_msg, after=after_msg
-			)
-		if before.attachments != after.attachments:
-			await self._send(
-				after.guild, "on_message_edit", "log.on_message_edit.attachments", before=before_msg, after=after_msg
-			)
-		if before.pinned != after.pinned:
-			await self._send(
-				after.guild, "on_message_edit", "log.on_message_edit.pinned", before=before_msg, after=after_msg
-			)
 
 	@commands.Cog.listener()
 	async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent):
@@ -455,6 +484,7 @@ class Logging(commands.Cog, name="Logging"):
 			guild,
 			"on_message_delete",
 			"log.on_message_delete.delete",
+			source_channel_id=payload.channel_id,
 			message=msg_arg,
 			deleted_by=deleted_by,
 		)
@@ -468,31 +498,42 @@ class Logging(commands.Cog, name="Logging"):
 		if not guild:
 			return
 
-		if payload.cached_message:
-			return
-
 		new_content = payload.data.get("content")
 		if new_content is None:
 			return
 
-		snapshot = await self.client.message_buffer.get_message(payload.channel_id, payload.message_id)
-		if not snapshot:
-			return
-
-		old_content = snapshot.get("content", "")
-		if old_content == new_content:
-			return
-
 		channel = guild.get_channel_or_thread(payload.channel_id)
-		before_msg = Message.from_snapshot(snapshot, guild=guild, channel=channel)
-		after_snapshot = dict(snapshot)
-		after_snapshot["content"] = new_content
-		after_msg = Message.from_snapshot(after_snapshot, guild=guild, channel=channel)
+		snapshot = await self.client.message_buffer.get_message(payload.channel_id, payload.message_id)
+		if snapshot:
+			old_content = snapshot.get("content", "")
+			if old_content == new_content:
+				return
+			before_msg = Message.from_snapshot(snapshot, guild=guild, channel=channel)
+			after_snapshot = dict(snapshot)
+			after_snapshot["content"] = new_content
+			after_msg = Message.from_snapshot(after_snapshot, guild=guild, channel=channel)
+		elif payload.cached_message and not payload.cached_message.author.bot:
+			if payload.cached_message.content == new_content:
+				return
+			before_msg = Message.from_message(payload.cached_message)
+			after_msg = Message.from_snapshot(
+				{
+					"id": payload.message_id,
+					"content": new_content,
+					"author_id": payload.cached_message.author.id,
+					"author_name": str(payload.cached_message.author),
+				},
+				guild=guild,
+				channel=channel,
+			)
+		else:
+			return
 
 		await self._send(
 			guild,
 			"on_message_edit",
 			"log.on_message_edit.content",
+			source_channel_id=payload.channel_id,
 			before=before_msg,
 			after=after_msg,
 		)
@@ -1024,57 +1065,86 @@ class Logging(commands.Cog, name="Logging"):
 		)
 
 	@commands.Cog.listener()
-	async def on_reaction_add(self, reaction: discord.Reaction, user: discord.Member | discord.User):
-		if not reaction.message.guild or user.bot:
+	async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent):
+		if not payload.guild_id:
 			return
+		guild = self.client.get_guild(payload.guild_id)
+		if not guild:
+			return
+		user: discord.Member | discord.User | None = (
+			payload.member or guild.get_member(payload.user_id) or self.client.get_user(payload.user_id)
+		)
+		if user and user.bot:
+			return
+		message_url = f"https://discord.com/channels/{payload.guild_id}/{payload.channel_id}/{payload.message_id}"
 		await self._send(
-			reaction.message.guild,
+			guild,
 			"on_reaction_add",
 			"log.on_reaction_add.add",
-			user=user,
-			emoji=str(reaction.emoji),
-			message_url=reaction.message.jump_url,
+			source_channel_id=payload.channel_id,
+			user=_user_arg(user) if user else _UnknownActor(f"<@{payload.user_id}>"),
+			emoji=str(payload.emoji),
+			message_url=message_url,
 		)
 
 	@commands.Cog.listener()
-	async def on_reaction_remove(self, reaction: discord.Reaction, user: discord.Member | discord.User):
-		if not reaction.message.guild or user.bot:
+	async def on_raw_reaction_remove(self, payload: discord.RawReactionActionEvent):
+		if not payload.guild_id:
 			return
+		guild = self.client.get_guild(payload.guild_id)
+		if not guild:
+			return
+		user: discord.Member | discord.User | None = guild.get_member(payload.user_id) or self.client.get_user(
+			payload.user_id
+		)
+		if user and user.bot:
+			return
+		message_url = f"https://discord.com/channels/{payload.guild_id}/{payload.channel_id}/{payload.message_id}"
 		await self._send(
-			reaction.message.guild,
+			guild,
 			"on_reaction_remove",
 			"log.on_reaction_remove.remove",
-			user=user,
-			emoji=str(reaction.emoji),
-			message_url=reaction.message.jump_url,
+			source_channel_id=payload.channel_id,
+			user=_user_arg(user) if user else _UnknownActor(f"<@{payload.user_id}>"),
+			emoji=str(payload.emoji),
+			message_url=message_url,
 		)
 
 	@commands.Cog.listener()
-	async def on_reaction_clear(self, message: discord.Message, reactions: list[discord.Reaction]):
-		if not message.guild:
+	async def on_raw_reaction_clear(self, payload: discord.RawReactionClearEvent):
+		if not payload.guild_id:
 			return
+		guild = self.client.get_guild(payload.guild_id)
+		if not guild:
+			return
+		message_url = f"https://discord.com/channels/{payload.guild_id}/{payload.channel_id}/{payload.message_id}"
 		await self._send(
-			message.guild,
+			guild,
 			"on_reaction_clear",
 			"log.on_reaction_clear.clear",
-			message_url=message.jump_url,
-			count=len(reactions),
+			source_channel_id=payload.channel_id,
+			message_url=message_url,
 		)
 
 	@commands.Cog.listener()
-	async def on_reaction_clear_emoji(self, reaction: discord.Reaction):
-		if not reaction.message.guild:
+	async def on_raw_reaction_clear_emoji(self, payload: discord.RawReactionClearEmojiEvent):
+		if not payload.guild_id:
 			return
+		guild = self.client.get_guild(payload.guild_id)
+		if not guild:
+			return
+		message_url = f"https://discord.com/channels/{payload.guild_id}/{payload.channel_id}/{payload.message_id}"
 		await self._send(
-			reaction.message.guild,
+			guild,
 			"on_reaction_clear_emoji",
 			"log.on_reaction_clear_emoji.clear",
-			emoji=str(reaction.emoji),
-			message_url=reaction.message.jump_url,
+			source_channel_id=payload.channel_id,
+			emoji=str(payload.emoji),
+			message_url=message_url,
 		)
 
 	@commands.Cog.listener()
-	async def on_poll_vote_add(self, payload: discord.RawPollVoteActionEvent):
+	async def on_raw_poll_vote_add(self, payload: discord.RawPollVoteActionEvent):
 		guild = self.client.get_guild(payload.guild_id) if payload.guild_id else None
 		if not guild:
 			return
@@ -1082,13 +1152,14 @@ class Logging(commands.Cog, name="Logging"):
 			guild,
 			"on_poll_vote_add",
 			"log.on_poll_vote_add.add",
+			source_channel_id=payload.channel_id,
 			user_id=payload.user_id,
 			message_id=payload.message_id,
 			answer_id=payload.answer_id,
 		)
 
 	@commands.Cog.listener()
-	async def on_poll_vote_remove(self, payload: discord.RawPollVoteActionEvent):
+	async def on_raw_poll_vote_remove(self, payload: discord.RawPollVoteActionEvent):
 		guild = self.client.get_guild(payload.guild_id) if payload.guild_id else None
 		if not guild:
 			return
@@ -1096,6 +1167,7 @@ class Logging(commands.Cog, name="Logging"):
 			guild,
 			"on_poll_vote_remove",
 			"log.on_poll_vote_remove.remove",
+			source_channel_id=payload.channel_id,
 			user_id=payload.user_id,
 			message_id=payload.message_id,
 			answer_id=payload.answer_id,

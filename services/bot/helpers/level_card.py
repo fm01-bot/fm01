@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import pathlib
 from typing import Literal
@@ -80,37 +81,26 @@ def _truncate_text(
 	return text[:1] + ellipsis
 
 
-async def create_level_card(
-	user: discord.User | discord.Member,
+def _render_level_card(
+	display_name_raw: str,
+	username_raw: str,
+	avatar_bytes: bytes | None,
 	rank: int | None,
 	level: int,
 	current_xp: int,
 	needed_xp: int,
-	level_label: str = "lvl",
+	level_label: str,
 ) -> io.BytesIO:
-	"""Generate a stylized rank/level card for a user.
-
-	Args:
-		user: The discord User or Member to generate the card for.
-		rank: The member's leaderboard position, or None if unranked.
-		level: The current level of the member.
-		current_xp: XP progress towards the next level.
-		needed_xp: XP required to reach the next level.
-		level_label: Label text displayed next to level number (e.g. 'lvl' or 'szint').
-
-	Returns:
-		io.BytesIO: PNG image buffer containing the generated card.
-	"""
 	width, height = 1024, 266
 	card = Image.new("RGBA", (width, height), COLOR_BG)
 	draw = ImageDraw.Draw(card)
 
 	avatar_image: Image.Image | None = None
-	try:
-		avatar_bytes = await user.display_avatar.with_format("png").with_size(256).read()
-		avatar_image = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
-	except (discord.DiscordException, OSError, ValueError, TypeError, RuntimeError):
-		pass
+	if avatar_bytes:
+		try:
+			avatar_image = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
+		except (OSError, ValueError, TypeError):
+			avatar_image = None
 
 	av_size = 160
 	av_x, av_y = 35, 30
@@ -120,7 +110,7 @@ async def create_level_card(
 	else:
 		avatar_image = Image.new("RGBA", (av_size, av_size), COLOR_AVATAR_BG)
 		av_draw = ImageDraw.Draw(avatar_image)
-		initials = (user.display_name[:2] or "??").upper()
+		initials = (display_name_raw[:2] or "??").upper()
 		av_draw.text(
 			(av_size // 2, av_size // 2),
 			initials,
@@ -160,8 +150,8 @@ async def create_level_card(
 	tag_font = _get_font(24, weight="regular")
 
 	max_name_width = int(lvl_x - content_x - 20)
-	display_name = _truncate_text(user.display_name, name_font, max_name_width, draw)
-	username = f"@{user.name}"
+	display_name = _truncate_text(display_name_raw, name_font, max_name_width, draw)
+	username = f"@{username_raw}"
 	username_text = _truncate_text(username, tag_font, max_name_width, draw)
 
 	draw.text((content_x, 75), display_name, font=name_font, fill=COLOR_TEXT_WHITE, anchor="ls")
@@ -192,3 +182,43 @@ async def create_level_card(
 	card.save(buffer, format="PNG")
 	buffer.seek(0)
 	return buffer
+
+
+async def create_level_card(
+	user: discord.User | discord.Member,
+	rank: int | None,
+	level: int,
+	current_xp: int,
+	needed_xp: int,
+	level_label: str = "lvl",
+) -> io.BytesIO:
+	"""Generate a stylized rank/level card for a user.
+
+	Args:
+		user: The discord User or Member to generate the card for.
+		rank: The member's leaderboard position, or None if unranked.
+		level: The current level of the member.
+		current_xp: XP progress towards the next level.
+		needed_xp: XP required to reach the next level.
+		level_label: Label text displayed next to level number (e.g. 'lvl' or 'szint').
+
+	Returns:
+		io.BytesIO: PNG image buffer containing the generated card.
+	"""
+	avatar_bytes: bytes | None = None
+	try:
+		avatar_bytes = await user.display_avatar.with_format("png").with_size(256).read()
+	except (discord.DiscordException, OSError, ValueError, TypeError, RuntimeError):
+		pass
+
+	return await asyncio.to_thread(
+		_render_level_card,
+		user.display_name,
+		user.name,
+		avatar_bytes,
+		rank,
+		level,
+		current_xp,
+		needed_xp,
+		level_label,
+	)

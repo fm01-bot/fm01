@@ -25,6 +25,7 @@ from api import (
 	AlertEnabled,
 	AlertMedia,
 	AutoModConfig,
+	AutoNickConfig,
 	AutoRoles,
 	Balance,
 	BearTrapChannel,
@@ -93,6 +94,7 @@ from api import (
 	RemovedAlerts,
 	RemoveMoneyRequest,
 	Retention,
+	ServerDefenseConfig,
 	ServerStatsConfig,
 	ShopItem,
 	Snapshot,
@@ -108,6 +110,8 @@ from api import (
 	Suggestion,
 	SuggestionConfig,
 	SuggestionMessage,
+	TempRole,
+	TempRoleCreate,
 	Ticket,
 	TicketClose,
 	TicketConfig,
@@ -115,6 +119,7 @@ from api import (
 	TicketOpen,
 	TransferRequest,
 	UserIds,
+	VerificationMessage,
 	Vote,
 	VoteResult,
 	Wallet,
@@ -132,6 +137,7 @@ __all__ = (
 	"BearTrapApi",
 	"BlacklistApi",
 	"CasesApi",
+	"DefenseApi",
 	"EconomyApi",
 	"GiveawaysApi",
 	"GreetingsApi",
@@ -218,6 +224,7 @@ class ApiClient:
 		self.greetings = GreetingsApi(self)
 		self.automod = AutoModApi(self)
 		self.autorole = AutoRoleApi(self)
+		self.defense = DefenseApi(self)
 		self.server_utils = ServerUtilsApi(self)
 		self.log = LogApi(self)
 		self.cases = CasesApi(self)
@@ -1075,6 +1082,48 @@ class AutoRoleApi:
 		"""Remove a role from a guild's autoroles. Removing one it doesn't have changes nothing."""
 		return await self._client.request("DELETE", f"/guilds/{guild_id}/settings/autorole/{role_id}", AutoRoles)
 
+	async def add_bot(self, guild_id: int, role_id: int) -> AutoRoles:
+		"""Add a role to a guild's bot autoroles."""
+		return await self._client.request("PUT", f"/guilds/{guild_id}/settings/autorole/bots/{role_id}", AutoRoles)
+
+	async def remove_bot(self, guild_id: int, role_id: int) -> AutoRoles:
+		"""Remove a role from a guild's bot autoroles."""
+		return await self._client.request("DELETE", f"/guilds/{guild_id}/settings/autorole/bots/{role_id}", AutoRoles)
+
+
+class DefenseApi:
+	"""Server defense (antialt, whitelist, verification) and role-based auto-nickname operations."""
+
+	def __init__(self, client: ApiClient) -> None:
+		self._client = client
+
+	async def get(self, guild_id: int) -> ServerDefenseConfig:
+		"""Get a guild's server defense configuration."""
+		return await self._client.request("GET", f"/guilds/{guild_id}/settings/defense", ServerDefenseConfig)
+
+	async def set(self, guild_id: int, config: ServerDefenseConfig) -> ServerDefenseConfig:
+		"""Replace a guild's server defense configuration."""
+		return await self._client.request(
+			"PUT", f"/guilds/{guild_id}/settings/defense", ServerDefenseConfig, body=config
+		)
+
+	async def set_verification_message(self, guild_id: int, message_id: int | None) -> ServerDefenseConfig:
+		"""Record the posted verification panel message ID."""
+		return await self._client.request(
+			"PUT",
+			f"/guilds/{guild_id}/settings/defense/verification-message",
+			ServerDefenseConfig,
+			body=VerificationMessage(message_id=message_id),
+		)
+
+	async def get_autonick(self, guild_id: int) -> AutoNickConfig:
+		"""Get a guild's role-based auto-nickname rules."""
+		return await self._client.request("GET", f"/guilds/{guild_id}/settings/autonick", AutoNickConfig)
+
+	async def set_autonick(self, guild_id: int, config: AutoNickConfig) -> AutoNickConfig:
+		"""Replace a guild's role-based auto-nickname rules."""
+		return await self._client.request("PUT", f"/guilds/{guild_id}/settings/autonick", AutoNickConfig, body=config)
+
 
 class ServerUtilsApi:
 	"""Server stats channels, personal reminders, and Hungarian Community name-day operations."""
@@ -1301,6 +1350,22 @@ class CasesApi:
 			The cases, with their guild and expiry.
 		"""
 		return await self._client.request("GET", "/cases/pending", list[PendingCase])
+
+	async def upsert_temp_role(self, guild_id: int, grant: TempRoleCreate) -> TempRole:
+		"""Record or update a temporary role assignment."""
+		return await self._client.request("PUT", f"/guilds/{guild_id}/temp-roles", TempRole, body=grant)
+
+	async def get_temp_role(self, temp_role_id: int) -> TempRole | None:
+		"""Get a temporary role assignment by ID, or ``None``."""
+		return await _or_none(self._client.request("GET", f"/temp-roles/{temp_role_id}", TempRole))
+
+	async def pending_temp_roles(self) -> list[TempRole]:
+		"""List every active temporary role assignment."""
+		return await self._client.request("GET", "/temp-roles/pending", list[TempRole])
+
+	async def delete_temp_role(self, guild_id: int, temp_role_id: int) -> None:
+		"""Delete a temporary role assignment."""
+		await self._client.send("DELETE", f"/guilds/{guild_id}/temp-roles/{temp_role_id}")
 
 
 class TicketsApi:

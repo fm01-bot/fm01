@@ -586,6 +586,21 @@
     "name": "load",
     "usage": "load [cog]"
   },
+  "lock": {
+    "args": {
+      "channel": {
+        "desc": "The channel to lock (default: current channel)",
+        "name": "channel"
+      },
+      "role": {
+        "desc": "The role to deny sending messages (default: @everyone)",
+        "name": "role"
+      }
+    },
+    "desc": "Prevent a role from sending messages in a channel",
+    "name": "lock",
+    "usage": "lock (channel) (role)"
+  },
   "log": {
     "args": {
       "channel": {
@@ -653,6 +668,23 @@
     "name": "achievement",
     "usage": "say achievement [message: 1...50]"
   },
+  "mcstats": {
+    "args": {
+      "address": {
+        "desc": "The Minecraft server address (host or host:port)",
+        "name": "address"
+      },
+      "edition": {
+        "bedrock": "Bedrock",
+        "desc": "Server edition (Java or Bedrock)",
+        "java": "Java",
+        "name": "edition"
+      }
+    },
+    "desc": "Check the status of a Minecraft server",
+    "name": "minecraft",
+    "usage": "info minecraft [address] (edition)"
+  },
   "mod": "mod",
   "mute": {
     "args": {
@@ -683,6 +715,21 @@
     "desc": "Show Hungarian name days (Hungarian Community servers only)",
     "name": "nameday",
     "usage": "nameday (MM-DD)"
+  },
+  "nick": {
+    "args": {
+      "member": {
+        "desc": "The member whose nickname to change",
+        "name": "member"
+      },
+      "nickname": {
+        "desc": "The new nickname (leave empty to reset)",
+        "name": "nickname"
+      }
+    },
+    "desc": "Change or reset a member's nickname",
+    "name": "nick",
+    "usage": "nick [member] (nickname)"
   },
   "np": {
     "desc": "View the currently playing track and progress",
@@ -897,6 +944,17 @@
     "name": "reverse",
     "usage": "say reverse [message: 1...2000]"
   },
+  "roleall": {
+    "args": {
+      "role": {
+        "desc": "The role to grant to all human members",
+        "name": "role"
+      }
+    },
+    "desc": "Grant a role to every human member in the server",
+    "name": "roleall",
+    "usage": "roleall [role]"
+  },
   "roleinfo": {
     "args": {
       "role": {
@@ -907,6 +965,17 @@
     "desc": "Information about a role",
     "name": "role",
     "usage": "info role (role)"
+  },
+  "roleremovall": {
+    "args": {
+      "role": {
+        "desc": "The role to remove from all human members",
+        "name": "role"
+      }
+    },
+    "desc": "Remove a role from every human member in the server",
+    "name": "roleremovall",
+    "usage": "roleremovall [role]"
   },
   "say": {
     "args": {
@@ -1081,6 +1150,25 @@
     "name": "sync",
     "usage": "sync (guilds...) (scope[~/*/^])"
   },
+  "temprole": {
+    "args": {
+      "duration": {
+        "desc": "How long the member keeps the role (e.g. 1h, 7d)",
+        "name": "duration"
+      },
+      "member": {
+        "desc": "The member to grant the role to",
+        "name": "member"
+      },
+      "role": {
+        "desc": "The role to grant temporarily",
+        "name": "role"
+      }
+    },
+    "desc": "Grant a role to a member temporarily",
+    "name": "temprole",
+    "usage": "temprole [member] [role] [duration]"
+  },
   "tmplteinfo": {
     "args": {
       "template": {
@@ -1103,6 +1191,11 @@
     "name": "unban",
     "usage": "unban [user]"
   },
+  "unbanall": {
+    "desc": "Unban every banned user in the server",
+    "name": "unbanall",
+    "usage": "unbanall"
+  },
   "unload": {
     "args": {
       "cog": {
@@ -1113,6 +1206,21 @@
     "desc": "Unloads a cog (dev-only)",
     "name": "unload",
     "usage": "unload [cog]"
+  },
+  "unlock": {
+    "args": {
+      "channel": {
+        "desc": "The channel to unlock (default: current channel)",
+        "name": "channel"
+      },
+      "role": {
+        "desc": "The role to unlock (default: @everyone)",
+        "name": "role"
+      }
+    },
+    "desc": "Restore sending messages for a role in a channel",
+    "name": "unlock",
+    "usage": "unlock (channel) (role)"
   },
   "unmute": {
     "args": {
@@ -1178,6 +1286,17 @@
     "desc": "Warn a member",
     "name": "warn",
     "usage": "warn [member] (duration) (reason)"
+  },
+  "weather": {
+    "args": {
+      "location": {
+        "desc": "The city or place name to look up",
+        "name": "location"
+      }
+    },
+    "desc": "Show the current weather for a location",
+    "name": "weather",
+    "usage": "info weather [location]"
   },
   "withdraw": {
     "args": {

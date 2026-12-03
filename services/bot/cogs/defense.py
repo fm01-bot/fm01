@@ -1,0 +1,455 @@
+"""Server defense: antialt, whitelist, CAPTCHA verification (code/image/audio), and role-based auto-nicknames."""
+
+from __future__ import annotations
+
+import asyncio
+import datetime
+import io
+import logging
+import pathlib
+import random
+import re
+import secrets
+import shutil
+import subprocess
+import tempfile
+import time
+import wave
+from typing import TYPE_CHECKING, Any, Literal
+
+import discord
+from discord.ext import commands
+from helpers.formatting import SafeFormatter
+from PIL import Image, ImageDraw, ImageFont
+
+from api import AUTONICK_SETTING, DEFENSE_SETTING, AutoNickConfig, ServerDefenseConfig
+
+if TYPE_CHECKING:
+	from core import Bot
+	from core.api import ApiClient
+	from core.settings import GuildSetting, GuildSettings
+
+__all__ = (
+	"Defense",
+	"VerifyPanelButton",
+	"autonick_setting",
+	"defense_setting",
+	"generate_code",
+	"render_audio_captcha",
+	"render_image_captcha",
+)
+
+logger = logging.getLogger(__name__)
+
+_CAPTCHA_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+_CHALLENGE_TTL_SECONDS = 300.0
+_LINUX_FONT = pathlib.Path("/usr/share/fonts/truetype/open-sans/OpenSans-VariableFont_wdth,wght.ttf")
+_LOCAL_FONT = pathlib.Path("assets/fonts/OpenSans-VariableFont_wdth,wght.ttf")
+
+
+def defense_setting(settings: GuildSettings, api: ApiClient) -> GuildSetting[ServerDefenseConfig]:
+	"""Register a guild's server defense setting behind the API."""
+
+	async def save(guild_id: int, value: ServerDefenseConfig) -> None:
+		await api.defense.set(guild_id, value)
+
+	return settings.add_remote(DEFENSE_SETTING, api.defense.get, save)
+
+
+def autonick_setting(settings: GuildSettings, api: ApiClient) -> GuildSetting[AutoNickConfig]:
+	"""Register a guild's role-based auto-nickname setting behind the API."""
+
+	async def save(guild_id: int, value: AutoNickConfig) -> None:
+		await api.defense.set_autonick(guild_id, value)
+
+	return settings.add_remote(AUTONICK_SETTING, api.defense.get_autonick, save)
+
+
+def generate_code(length: int = 6) -> str:
+	"""Generate an unambiguous alphanumeric CAPTCHA code."""
+	return "".join(secrets.choice(_CAPTCHA_ALPHABET) for _ in range(length))
+
+
+def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+	path = _LINUX_FONT if _LINUX_FONT.exists() else _LOCAL_FONT
+	if path.exists():
+		try:
+			return ImageFont.truetype(str(path), size)
+		except OSError:
+			pass
+	return ImageFont.load_default()
+
+
+def render_image_captcha(code: str) -> io.BytesIO:
+	"""Render a distorted Pillow PNG image CAPTCHA."""
+	width, height = 320, 110
+	rng = random.Random(secrets.randbits(64))
+	bg = (rng.randint(230, 248), rng.randint(230, 248), rng.randint(235, 250))
+	image = Image.new("RGB", (width, height), bg)
+	draw = ImageDraw.Draw(image)
+
+	for _ in range(8):
+		color = (rng.randint(120, 190), rng.randint(120, 190), rng.randint(120, 190))
+		draw.line(
+			(rng.randint(0, width), rng.randint(0, height), rng.randint(0, width), rng.randint(0, height)),
+			fill=color,
+			width=rng.randint(1, 3),
+		)
+
+	font = _load_font(44)
+	step = (width - 40) // max(len(code), 1)
+	for idx, ch in enumerate(code):
+		char_img = Image.new("RGBA", (60, 70), (0, 0, 0, 0))
+		char_draw = ImageDraw.Draw(char_img)
+		fg = (rng.randint(20, 95), rng.randint(20, 95), rng.randint(20, 95), 255)
+		char_draw.text((30, 35), ch, font=font, fill=fg, anchor="mm")
+		rotated = char_img.rotate(rng.randint(-22, 22), expand=True, resample=Image.Resampling.BICUBIC)
+		x = 18 + idx * step + rng.randint(-4, 4)
+		y = 18 + rng.randint(-8, 12)
+		image.paste(rotated, (x, y), rotated)
+
+	for _ in range(180):
+		draw.point(
+			(rng.randint(0, width - 1), rng.randint(0, height - 1)),
+			fill=(rng.randint(80, 180), rng.randint(80, 180), rng.randint(80, 180)),
+		)
+
+	buf = io.BytesIO()
+	image.save(buf, format="PNG")
+	buf.seek(0)
+	return buf
+
+
+def render_audio_captcha(code: str) -> io.BytesIO | None:
+	"""Synthesize an offline WAV audio CAPTCHA with ``espeak-ng`` and light background noise.
+
+	Returns ``None`` if ``espeak-ng`` is not installed in the current environment.
+	"""
+	binary = shutil.which("espeak-ng")
+	if not binary:
+		return None
+	spoken = " . ".join(code)
+	with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp:
+		try:
+			subprocess.run(
+				[binary, "-s", "115", "-w", tmp.name, spoken],
+				check=True,
+				stdout=subprocess.DEVNULL,
+				stderr=subprocess.DEVNULL,
+				timeout=10,
+			)
+			with wave.open(tmp.name, "rb") as reader:
+				params = reader.getparams()
+				raw = bytearray(reader.readframes(reader.getnframes()))
+		except (OSError, subprocess.SubprocessError, wave.Error):
+			return None
+
+	if params.sampwidth == 2:
+		rng = random.Random(secrets.randbits(64))
+		for i in range(0, len(raw) - 1, 2):
+			sample = int.from_bytes(raw[i : i + 2], "little", signed=True)
+			noisy = max(-32768, min(32767, sample + rng.randint(-260, 260)))
+			raw[i : i + 2] = noisy.to_bytes(2, "little", signed=True)
+
+	out = io.BytesIO()
+	with wave.open(out, "wb") as writer:
+		writer.setparams(params)
+		writer.writeframes(bytes(raw))
+	out.seek(0)
+	return out
+
+
+class VerifyCodeModal(discord.ui.Modal):
+	"""Modal accepting the member's CAPTCHA answer."""
+
+	def __init__(self, cog: Defense, title: str, input_label: str, placeholder: str) -> None:
+		super().__init__(title=title)
+		self.cog = cog
+		self.answer = discord.ui.TextInput(label=input_label, placeholder=placeholder, min_length=1, max_length=16)
+		self.add_item(self.answer)
+
+	async def on_submit(self, interaction: discord.Interaction) -> None:
+		await self.cog.handle_verification_answer(interaction, str(self.answer.value))
+
+
+class VerifySubmitView(discord.ui.View):
+	"""Ephemeral view attached to a CAPTCHA challenge to open the answer modal."""
+
+	def __init__(self, cog: Defense, button_label: str) -> None:
+		super().__init__(timeout=_CHALLENGE_TTL_SECONDS)
+		self.cog = cog
+		btn = discord.ui.Button(label=button_label, style=discord.ButtonStyle.success)
+		btn.callback = self._open_modal
+		self.add_item(btn)
+
+	async def _open_modal(self, interaction: discord.Interaction) -> None:
+		title = await self.cog._text("defense.verify.modal.title", interaction, "Verification")
+		label = await self.cog._text("defense.verify.modal.label", interaction, "CAPTCHA code")
+		placeholder = await self.cog._text("defense.verify.modal.placeholder", interaction, "Enter the code")
+		await interaction.response.send_modal(VerifyCodeModal(self.cog, title, label, placeholder))
+
+
+class VerifyPanelButton(
+	discord.ui.DynamicItem[discord.ui.Button],
+	template=r"verify:start",
+):
+	"""Persistent verification panel button surviving bot restarts."""
+
+	def __init__(self, label: str = "Verify") -> None:
+		super().__init__(discord.ui.Button(label=label, style=discord.ButtonStyle.success, custom_id="verify:start"))
+
+	@classmethod
+	async def from_custom_id(
+		cls, interaction: discord.Interaction, item: discord.ui.Item[Any], match: re.Match[str]
+	) -> VerifyPanelButton:
+		label = item.label if isinstance(item, discord.ui.Button) and item.label else "Verify"
+		return cls(label=label)
+
+	async def callback(self, interaction: discord.Interaction) -> None:
+		if isinstance(interaction.client, commands.Bot):
+			cog = interaction.client.get_cog("Defense")
+			if isinstance(cog, Defense):
+				await cog.start_verification(interaction)
+
+
+class Defense(commands.Cog, name="Defense"):
+	"""Server defense (antialt, whitelist, verification) and role-based auto-nicknames."""
+
+	def __init__(self, client: Bot) -> None:
+		self.client = client
+		self.defense: GuildSetting[ServerDefenseConfig] = defense_setting(client.settings, client.api)
+		self.autonick: GuildSetting[AutoNickConfig] = autonick_setting(client.settings, client.api)
+		self._challenges: dict[tuple[int, int], tuple[str, int, float]] = {}
+
+	async def cog_load(self) -> None:
+		self.client.add_dynamic_items(VerifyPanelButton)
+
+	async def _text(self, key: str, target: Any, fallback: str, **kwargs: Any) -> str:
+		raw = await self.client.custom_response.get_message(key, target, **kwargs)
+		if isinstance(raw, dict):
+			return str(raw.get("content") or fallback)
+		return raw if isinstance(raw, str) else fallback
+
+	async def _send_ephemeral(self, interaction: discord.Interaction, key: str, **kwargs: Any) -> None:
+		msg = await self.client.custom_response.get_message(key, interaction, convert_embeds=True, **kwargs)
+		content: str | None = None
+		embeds: list[discord.Embed] = []
+		if isinstance(msg, dict):
+			raw_content = msg.get("content")
+			content = str(raw_content) if raw_content is not None else None
+			raw_embeds = msg.get("embeds")
+			if isinstance(raw_embeds, list):
+				embeds = raw_embeds
+			elif isinstance(msg.get("embed"), discord.Embed):
+				embeds = [msg["embed"]]
+		else:
+			content = str(msg)
+		if interaction.response.is_done():
+			await interaction.followup.send(content=content or "", embeds=embeds, ephemeral=True)
+		else:
+			await interaction.response.send_message(content=content, embeds=embeds, ephemeral=True)
+
+	async def _apply_autonick(self, member: discord.Member) -> None:
+		"""Apply the highest-position matching role auto-nickname rule to ``member``."""
+		guild = member.guild
+		if member.id == guild.owner_id or member.top_role >= guild.me.top_role:
+			return
+		cfg = await self.autonick.get(guild.id)
+		if not cfg.rules:
+			return
+		rule_by_role = {rule.role_id: rule.template for rule in cfg.rules}
+		matching_roles = [r for r in member.roles if r.id in rule_by_role]
+		if not matching_roles:
+			return
+		highest = max(matching_roles, key=lambda r: r.position)
+		template = rule_by_role[highest.id]
+		formatted = SafeFormatter().format(
+			template,
+			name=member.name,
+			display_name=member.display_name,
+			global_name=member.global_name or member.name,
+			role=highest.name,
+		)[:32]
+		if not formatted or formatted == member.nick:
+			return
+		reason = await self._text("defense.autonick.reason", guild, "Auto-nickname rule")
+		try:
+			await member.edit(nick=formatted, reason=reason)
+		except discord.HTTPException:
+			logger.debug(f"Failed to update auto-nickname for {member.id} in guild {guild.id}")
+
+	async def post_verification_panel(self, guild: discord.Guild, channel: discord.TextChannel) -> discord.Message:
+		"""Post a localized verification panel with a persistent Verify button and save its message ID."""
+		button_label = await self._text("defense.verify.button", guild, "Verify")
+		view = discord.ui.View(timeout=None)
+		view.add_item(VerifyPanelButton(label=button_label))
+		payload = await self.client.custom_response.get_message(
+			"defense.verify.panel", guild, convert_embeds=True, guild=guild
+		)
+		if isinstance(payload, dict):
+			raw_content = payload.get("content")
+			raw_embeds = payload.get("embeds")
+			embeds: list[discord.Embed] = (
+				raw_embeds
+				if isinstance(raw_embeds, list)
+				else ([payload["embed"]] if isinstance(payload.get("embed"), discord.Embed) else [])
+			)
+			sent = await channel.send(
+				content=str(raw_content) if raw_content is not None else None, embeds=embeds, view=view
+			)
+		else:
+			sent = await channel.send(content=str(payload), view=view)
+		updated = await self.client.api.defense.set_verification_message(guild.id, sent.id)
+		self.defense.remember(guild.id, updated)
+		return sent
+
+	async def start_verification(self, interaction: discord.Interaction) -> None:
+		"""Start a CAPTCHA verification challenge for the member who clicked Verify."""
+		guild = interaction.guild
+		if guild is None or not isinstance(interaction.user, discord.Member):
+			return
+		cfg = await self.defense.get(guild.id)
+		vcfg = cfg.verification
+		if not vcfg.enabled or vcfg.role_id is None:
+			await self._send_ephemeral(interaction, "defense.verify.errors.disabled")
+			return
+		role = guild.get_role(vcfg.role_id)
+		if role is None:
+			await self._send_ephemeral(interaction, "defense.verify.errors.role_missing")
+			return
+		if role in interaction.user.roles:
+			await self._send_ephemeral(interaction, "defense.verify.errors.already_verified")
+			return
+
+		now = time.monotonic()
+		if len(self._challenges) >= 128:
+			self._challenges = {k: v for k, v in self._challenges.items() if v[2] >= now}
+		code = generate_code()
+		self._challenges[(guild.id, interaction.user.id)] = (
+			code,
+			vcfg.max_attempts,
+			now + _CHALLENGE_TTL_SECONDS,
+		)
+		submit_label = await self._text("defense.verify.submit_button", interaction, "Enter Code")
+		view = VerifySubmitView(self, submit_label)
+
+		if vcfg.mode == "image":
+			buf = await asyncio.to_thread(render_image_captcha, code)
+			prompt = await self._text(
+				"defense.verify.prompt.image",
+				interaction,
+				"Enter the code shown in the image.",
+				attempts=vcfg.max_attempts,
+			)
+			await interaction.response.send_message(
+				content=prompt, file=discord.File(buf, filename="captcha.png"), view=view, ephemeral=True
+			)
+		elif vcfg.mode == "audio":
+			buf = await asyncio.to_thread(render_audio_captcha, code)
+			if buf is None:
+				self._challenges.pop((guild.id, interaction.user.id), None)
+				await self._send_ephemeral(interaction, "defense.verify.errors.audio_unavailable")
+				return
+			prompt = await self._text(
+				"defense.verify.prompt.audio",
+				interaction,
+				"Listen to the audio and enter the code.",
+				attempts=vcfg.max_attempts,
+			)
+			await interaction.response.send_message(
+				content=prompt, file=discord.File(buf, filename="captcha.wav"), view=view, ephemeral=True
+			)
+		else:
+			prompt = await self._text(
+				"defense.verify.prompt.code",
+				interaction,
+				f"Enter the code `{code}` to verify.",
+				code=code,
+				attempts=vcfg.max_attempts,
+			)
+			await interaction.response.send_message(content=prompt, view=view, ephemeral=True)
+
+	async def handle_verification_answer(self, interaction: discord.Interaction, submitted: str) -> None:
+		"""Validate a member's submitted CAPTCHA code and grant the verified role on success."""
+		guild = interaction.guild
+		if guild is None or not isinstance(interaction.user, discord.Member):
+			return
+		key = (guild.id, interaction.user.id)
+		challenge = self._challenges.get(key)
+		if challenge is None or challenge[2] < time.monotonic():
+			self._challenges.pop(key, None)
+			await self._send_ephemeral(interaction, "defense.verify.errors.expired")
+			return
+
+		expected, remaining, expires_at = challenge
+		normalized = re.sub(r"\s+", "", submitted).upper()
+		if normalized == expected:
+			self._challenges.pop(key, None)
+			cfg = await self.defense.get(guild.id)
+			role = guild.get_role(cfg.verification.role_id) if cfg.verification.role_id else None
+			if role is None:
+				await self._send_ephemeral(interaction, "defense.verify.errors.role_missing")
+				return
+			reason = await self._text("defense.verify.reason", guild, "Completed verification")
+			try:
+				await interaction.user.add_roles(role, reason=reason)
+			except discord.HTTPException:
+				await self._send_ephemeral(interaction, "defense.verify.errors.role_failed")
+				return
+			await self._send_ephemeral(interaction, "defense.verify.success", role=role)
+			return
+
+		remaining -= 1
+		if remaining <= 0:
+			self._challenges.pop(key, None)
+			await self._send_ephemeral(interaction, "defense.verify.failed")
+			return
+
+		self._challenges[key] = (expected, remaining, expires_at)
+		await self._send_ephemeral(interaction, "defense.verify.wrong", attempts=remaining)
+
+	async def rejection(self, member: discord.Member) -> Literal["whitelist", "antialt"] | None:
+		"""Which rule kicks ``member`` on join, if any. Other join handlers use it to skip rejected members."""
+		if member.bot:
+			return None
+		cfg = await self.defense.get(member.guild.id)
+		if member.id in cfg.whitelist.user_ids:
+			return None
+		if cfg.whitelist.enabled:
+			return "whitelist"
+		age_days = (datetime.datetime.now(tz=datetime.UTC) - member.created_at).days
+		if cfg.antialt.enabled and age_days < cfg.antialt.min_account_age_days:
+			return "antialt"
+		return None
+
+	@commands.Cog.listener()
+	async def on_member_join(self, member: discord.Member) -> None:
+		rule = await self.rejection(member)
+		if rule is None:
+			if not member.bot:
+				await self._apply_autonick(member)
+			return
+		guild = member.guild
+		min_days = (await self.defense.get(guild.id)).antialt.min_account_age_days
+		dm = await self.client.custom_response.get_message(f"defense.{rule}.dm", guild, guild=guild, min_days=min_days)
+		if isinstance(dm, dict):
+			try:
+				await member.send(**dm)
+			except discord.HTTPException:
+				pass
+		fallback = "Not on server whitelist" if rule == "whitelist" else f"Account younger than {min_days} days"
+		reason = await self._text(f"defense.{rule}.reason", guild, fallback, min_days=min_days)
+		try:
+			await member.kick(reason=reason)
+		except discord.HTTPException:
+			logger.debug(f"Failed to kick member {member.id} ({rule}) in guild {guild.id}")
+
+	@commands.Cog.listener()
+	async def on_member_update(self, before: discord.Member, after: discord.Member) -> None:
+		if after.bot or before.roles == after.roles:
+			return
+		await self._apply_autonick(after)
+
+
+async def setup(client: Bot) -> None:
+	await client.add_cog(Defense(client))

@@ -37,6 +37,10 @@ modules:
   - state_sync
   - starboard
   - reaction_roles
+  - bear_trap
+  - suggestions
+  - utility
+  - defense
   - reminders
   - server_stats
 

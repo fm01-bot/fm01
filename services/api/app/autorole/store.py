@@ -17,8 +17,10 @@ async def _lock(conn: asyncpg.Connection, guild_id: int) -> None:
 
 
 async def _roles(db: asyncpg.Pool | asyncpg.Connection, guild_id: int) -> AutoRoles:
-	rows = await db.fetch("SELECT role_id FROM autoroles WHERE guild_id = $1 ORDER BY id", guild_id)
-	return AutoRoles(role_ids=[int(row["role_id"]) for row in rows])
+	rows = await db.fetch("SELECT kind, role_id FROM autoroles WHERE guild_id = $1 ORDER BY id", guild_id)
+	role_ids = [int(row["role_id"]) for row in rows if row["kind"] == "member"]
+	bot_role_ids = [int(row["role_id"]) for row in rows if row["kind"] == "bot"]
+	return AutoRoles(role_ids=role_ids, bot_role_ids=bot_role_ids)
 
 
 class AutoRoleStore:
@@ -37,48 +39,55 @@ class AutoRoleStore:
 		"""Get a guild's autoroles, in the order they were added. Empty if it has none."""
 		return await _roles(self._db, guild_id)
 
-	async def add(self, guild_id: int, role_id: int, origin: str | None) -> AutoRoles:
+	async def add(self, guild_id: int, role_id: int, origin: str | None, *, kind: str = "member") -> AutoRoles:
 		"""Add a role to a guild's autoroles. Adding one it already has changes nothing.
 
 		Args:
 			guild_id: The guild.
 			role_id: The role.
 			origin: The calling bot instance.
+			kind: ``"member"`` for human joiners or ``"bot"`` for bot joiners.
 
 		Returns:
 			The stored autoroles.
 
 		Raises:
-			ApiError: ``autorole_limit`` if the guild already has `MAX_AUTOROLES` other roles.
+			ApiError: ``autorole_limit`` if the guild already has `MAX_AUTOROLES` other roles of that kind.
 		"""
 		async with self._db.acquire() as conn, conn.transaction():
 			await _lock(conn, guild_id)
 			current = await _roles(conn, guild_id)
-			if role_id not in current.role_ids:
-				if len(current.role_ids) >= MAX_AUTOROLES:
+			target_list = current.bot_role_ids if kind == "bot" else current.role_ids
+			if role_id not in target_list:
+				if len(target_list) >= MAX_AUTOROLES:
 					raise ApiError(ErrorCode.AUTOROLE_LIMIT, f"a guild can have at most {MAX_AUTOROLES} autoroles")
-				await conn.execute("INSERT INTO autoroles (guild_id, role_id) VALUES ($1, $2)", guild_id, role_id)
-				current.role_ids.append(role_id)
+				await conn.execute(
+					"INSERT INTO autoroles (guild_id, kind, role_id) VALUES ($1, $2, $3)", guild_id, kind, role_id
+				)
+				target_list.append(role_id)
 		await self._announcer.setting_changed(AUTOROLE_SETTING, guild_id, origin)
 		return current
 
-	async def remove(self, guild_id: int, role_id: int, origin: str | None) -> AutoRoles:
+	async def remove(self, guild_id: int, role_id: int, origin: str | None, *, kind: str = "member") -> AutoRoles:
 		"""Remove a role from a guild's autoroles. Removing one it doesn't have changes nothing.
 
 		Args:
 			guild_id: The guild.
 			role_id: The role.
 			origin: The calling bot instance.
+			kind: ``"member"`` or ``"bot"``.
 
 		Returns:
 			The stored autoroles.
 		"""
-		await self._db.execute("DELETE FROM autoroles WHERE guild_id = $1 AND role_id = $2", guild_id, role_id)
+		await self._db.execute(
+			"DELETE FROM autoroles WHERE guild_id = $1 AND kind = $2 AND role_id = $3", guild_id, kind, role_id
+		)
 		await self._announcer.setting_changed(AUTOROLE_SETTING, guild_id, origin)
 		return await self.get(guild_id)
 
 	async def set(self, guild_id: int, value: AutoRoles, origin: str | None) -> AutoRoles:
-		"""Replace a guild's autoroles. An empty list removes them.
+		"""Replace a guild's autoroles. Empty lists remove them.
 
 		Args:
 			guild_id: The guild.
@@ -91,9 +100,10 @@ class AutoRoleStore:
 		async with self._db.acquire() as conn, conn.transaction():
 			await _lock(conn, guild_id)
 			await conn.execute("DELETE FROM autoroles WHERE guild_id = $1", guild_id)
-			# One statement per role, so the rising IDs keep the list's order.
-			await conn.executemany(
-				"INSERT INTO autoroles (guild_id, role_id) VALUES ($1, $2)", [(guild_id, r) for r in value.role_ids]
-			)
+			rows = [(guild_id, "member", r) for r in value.role_ids] + [
+				(guild_id, "bot", r) for r in value.bot_role_ids
+			]
+			if rows:
+				await conn.executemany("INSERT INTO autoroles (guild_id, kind, role_id) VALUES ($1, $2, $3)", rows)
 		await self._announcer.setting_changed(AUTOROLE_SETTING, guild_id, origin)
 		return value

@@ -8,6 +8,7 @@ import discord
 from args.channel import convert_to_custom_channel
 from args.guild import Guild
 from args.member import Member
+from cogs.defense import Defense
 from discord.ext import commands
 from helpers.formatting import SafeFormatter
 
@@ -117,10 +118,11 @@ class JoinLeave(commands.Cog, name="JoinLeave"):
 		except discord.HTTPException:
 			logger.debug(f"Failed to send {kind} message in {cfg.channel_id} for guild {member.guild.id}")
 
-	async def _grant_autoroles(self, member: discord.Member) -> None:
-		"""Gives ``member`` the guild's autoroles that still exist."""
+	async def _grant_autoroles(self, member: discord.Member, *, is_bot: bool = False) -> None:
+		"""Gives ``member`` the guild's human or bot autoroles that still exist."""
 		config = await self.autorole.get(member.guild.id)
-		roles = [role for role in map(member.guild.get_role, config.role_ids) if role is not None]
+		role_ids = config.bot_role_ids if is_bot else config.role_ids
+		roles = [role for role in map(member.guild.get_role, role_ids) if role is not None]
 		if not roles:
 			return
 		reason = await self.client.custom_response.get_message("autorole.reason", member.guild)
@@ -131,10 +133,15 @@ class JoinLeave(commands.Cog, name="JoinLeave"):
 
 	@commands.Cog.listener()
 	async def on_member_join(self, member: discord.Member):
-		if not member.bot:
-			if not member.pending:
-				await self._grant_autoroles(member)
-			await self._greet("join", await self.join.get(member.guild.id), member)
+		if member.bot:
+			await self._grant_autoroles(member, is_bot=True)
+			return
+		defense = self.client.get_cog("Defense")
+		if isinstance(defense, Defense) and await defense.rejection(member):
+			return
+		if not member.pending:
+			await self._grant_autoroles(member)
+		await self._greet("join", await self.join.get(member.guild.id), member)
 
 	@commands.Cog.listener()
 	async def on_member_update(self, before: discord.Member, after: discord.Member):

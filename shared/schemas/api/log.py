@@ -24,6 +24,8 @@ class LogConfig(BaseModel):
 	modules: list[str] = [ALL_LOG_MODULES]
 	"""The events that are logged."""
 	webhook_url: str | None = None
+	excluded_channels: list[Snowflake] = []
+	"""Channel IDs whose events are skipped by logging."""
 
 
 class GuildLogConfig(LogConfig):
