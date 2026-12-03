@@ -470,26 +470,36 @@ class Logging(commands.Cog, name="Logging"):
 		if not guild:
 			return
 
-		if payload.cached_message:
-			return
-
 		new_content = payload.data.get("content")
 		if new_content is None:
 			return
 
-		snapshot = await self.client.message_buffer.get_message(payload.channel_id, payload.message_id)
-		if not snapshot:
-			return
-
-		old_content = snapshot.get("content", "")
-		if old_content == new_content:
-			return
-
 		channel = guild.get_channel_or_thread(payload.channel_id)
-		before_msg = Message.from_snapshot(snapshot, guild=guild, channel=channel)
-		after_snapshot = dict(snapshot)
-		after_snapshot["content"] = new_content
-		after_msg = Message.from_snapshot(after_snapshot, guild=guild, channel=channel)
+		snapshot = await self.client.message_buffer.get_message(payload.channel_id, payload.message_id)
+		if snapshot:
+			old_content = snapshot.get("content", "")
+			if old_content == new_content:
+				return
+			before_msg = Message.from_snapshot(snapshot, guild=guild, channel=channel)
+			after_snapshot = dict(snapshot)
+			after_snapshot["content"] = new_content
+			after_msg = Message.from_snapshot(after_snapshot, guild=guild, channel=channel)
+		elif payload.cached_message and not payload.cached_message.author.bot:
+			if payload.cached_message.content == new_content:
+				return
+			before_msg = Message.from_message(payload.cached_message)
+			after_msg = Message.from_snapshot(
+				{
+					"id": payload.message_id,
+					"content": new_content,
+					"author_id": payload.cached_message.author.id,
+					"author_name": str(payload.cached_message.author),
+				},
+				guild=guild,
+				channel=channel,
+			)
+		else:
+			return
 
 		await self._send(
 			guild,
