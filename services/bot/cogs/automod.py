@@ -432,29 +432,7 @@ class AutoMod(commands.Cog, name="AutoMod"):
 		"""Process edited messages through auto-moderation (raw event, since max_messages=None)."""
 		if not payload.guild_id or payload.data.get("content") is None:
 			return
-		author_data = payload.data.get("author")
-		if isinstance(author_data, dict) and author_data.get("bot"):
-			return
-		guild = self.client.get_guild(payload.guild_id)
-		if not guild:
-			return
-		config = await self.get_config(guild.id)
-		if not config or not config.is_on:
-			return
-		if payload.cached_message is not None and payload.cached_message.content == payload.data.get("content"):
-			return
-		channel = guild.get_channel_or_thread(payload.channel_id)
-		if not isinstance(channel, discord.abc.Messageable):
-			return
-		if isinstance(author_data, dict) and (raw_author_id := author_data.get("id")):
-			member = guild.get_member(int(raw_author_id))
-			if member and self.is_bypassed(member, channel, None, config):
-				return
-		try:
-			message = await channel.fetch_message(payload.message_id)
-		except discord.HTTPException:
-			return
-		await self.inspect_message(message, skip_spam=True)
+		await self.inspect_message(payload.message, skip_spam=True)
 
 
 async def setup(client: Bot) -> None:

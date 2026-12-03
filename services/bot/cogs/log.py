@@ -398,30 +398,6 @@ class Logging(commands.Cog, name="Logging"):
 			count=len(payload.message_ids),
 		)
 
-	async def on_message_edit(self, before: discord.Message, after: discord.Message):
-		if not after.guild or after.author.bot:
-			return
-
-		before_msg = Message.from_message(before)
-		after_msg = Message.from_message(after)
-
-		if before.content != after.content:
-			await self._send(
-				after.guild, "on_message_edit", "log.on_message_edit.content", before=before_msg, after=after_msg
-			)
-		if before.embeds != after.embeds:
-			await self._send(
-				after.guild, "on_message_edit", "log.on_message_edit.embeds", before=before_msg, after=after_msg
-			)
-		if before.attachments != after.attachments:
-			await self._send(
-				after.guild, "on_message_edit", "log.on_message_edit.attachments", before=before_msg, after=after_msg
-			)
-		if before.pinned != after.pinned:
-			await self._send(
-				after.guild, "on_message_edit", "log.on_message_edit.pinned", before=before_msg, after=after_msg
-			)
-
 	@commands.Cog.listener()
 	async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent):
 		if not payload.guild_id:
