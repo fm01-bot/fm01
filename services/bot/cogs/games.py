@@ -127,6 +127,24 @@ async def _render_embed_payload(bot: Bot, key: str, target: Any, **kwargs: Any) 
 	return msg if isinstance(msg, dict) else {"content": str(msg)}
 
 
+def _extract_edit_parts(payload: dict[str, Any]) -> tuple[str | None, list[discord.Embed]]:
+	raw_content = payload.get("content")
+	content = str(raw_content) if raw_content is not None else None
+	raw_embeds = payload.get("embeds")
+	if isinstance(raw_embeds, list):
+		embeds = [e for e in raw_embeds if isinstance(e, discord.Embed)]
+	elif isinstance(payload.get("embed"), discord.Embed):
+		embeds = [payload["embed"]]
+	else:
+		embeds = []
+	return content, embeds
+
+
+async def _send_ephemeral_payload(interaction: discord.Interaction, payload: dict[str, Any]) -> None:
+	content, embeds = _extract_edit_parts(payload)
+	await interaction.response.send_message(content=content, embeds=embeds, ephemeral=True)
+
+
 class BlackjackView(discord.ui.View):
 	"""Interactive Hit/Stand view for Blackjack."""
 
@@ -149,6 +167,7 @@ class BlackjackView(discord.ui.View):
 		self.dealer_hand = dealer_hand
 		self.bet = bet
 		self.finished = False
+		self._lock = asyncio.Lock()
 
 		hit_btn = discord.ui.Button(label=hit_label, style=discord.ButtonStyle.primary)
 		stand_btn = discord.ui.Button(label=stand_label, style=discord.ButtonStyle.secondary)
@@ -181,30 +200,11 @@ class BlackjackView(discord.ui.View):
 			bet=self.bet,
 			payout=payout,
 		)
-		await interaction.response.edit_message(**payload, view=self)
+		content, embeds = _extract_edit_parts(payload)
+		await interaction.response.edit_message(content=content, embeds=embeds, view=self)
 		self.stop()
 
-	async def _hit(self, interaction: discord.Interaction) -> None:
-		self.player_hand.append(self.deck.pop())
-		score = blackjack_score(self.player_hand)
-		if score > 21:
-			await self._finish(interaction, "games.blackjack.bust", 0)
-			return
-		if score == 21:
-			await self._stand(interaction)
-			return
-		payload = await _render_embed_payload(
-			self.bot,
-			"games.blackjack.turn",
-			interaction,
-			player_hand=_format_hand(self.player_hand),
-			player_score=score,
-			dealer_hand=_format_hand(self.dealer_hand, hide_second=True),
-			bet=self.bet,
-		)
-		await interaction.response.edit_message(**payload, view=self)
-
-	async def _stand(self, interaction: discord.Interaction) -> None:
+	async def _resolve_stand(self, interaction: discord.Interaction) -> None:
 		while blackjack_score(self.dealer_hand) < 17:
 			self.dealer_hand.append(self.deck.pop())
 		p_score = blackjack_score(self.player_hand)
@@ -216,10 +216,52 @@ class BlackjackView(discord.ui.View):
 		else:
 			await self._finish(interaction, "games.blackjack.lose", 0)
 
+	async def _hit(self, interaction: discord.Interaction) -> None:
+		async with self._lock:
+			if self.finished:
+				return
+			self.player_hand.append(self.deck.pop())
+			score = blackjack_score(self.player_hand)
+			if score > 21:
+				await self._finish(interaction, "games.blackjack.bust", 0)
+				return
+			if score == 21:
+				await self._resolve_stand(interaction)
+				return
+			payload = await _render_embed_payload(
+				self.bot,
+				"games.blackjack.turn",
+				interaction,
+				player_hand=_format_hand(self.player_hand),
+				player_score=score,
+				dealer_hand=_format_hand(self.dealer_hand, hide_second=True),
+				bet=self.bet,
+			)
+			content, embeds = _extract_edit_parts(payload)
+			await interaction.response.edit_message(content=content, embeds=embeds, view=self)
+
+	async def _stand(self, interaction: discord.Interaction) -> None:
+		async with self._lock:
+			if self.finished:
+				return
+			await self._resolve_stand(interaction)
+
 	async def on_timeout(self) -> None:
-		if not self.finished and self.bet > 0 and self.ctx.guild is not None:
+		async with self._lock:
+			if self.finished:
+				return
 			self.finished = True
-			await self.bot.api.economy.add_money(self.ctx.guild.id, self.ctx.author.id, self.bet)
+			self._disable_all()
+			if self.bet > 0 and self.ctx.guild is not None:
+				# Auto-stand on timeout so a losing hand cannot stall for a free refund.
+				while blackjack_score(self.dealer_hand) < 17:
+					self.dealer_hand.append(self.deck.pop())
+				p_score = blackjack_score(self.player_hand)
+				d_score = blackjack_score(self.dealer_hand)
+				if d_score > 21 or p_score > d_score:
+					await self.bot.api.economy.add_money(self.ctx.guild.id, self.ctx.author.id, self.bet * 2)
+				elif p_score == d_score:
+					await self.bot.api.economy.add_money(self.ctx.guild.id, self.ctx.author.id, self.bet)
 
 
 class RpsChallengeView(discord.ui.View):
@@ -242,7 +284,9 @@ class RpsChallengeView(discord.ui.View):
 		self.opponent = opponent
 		self.challenger_choice = challenger_choice
 		self.bet = bet
+		self.labels = labels
 		self.resolved = False
+		self._lock = asyncio.Lock()
 
 		for choice in ("rock", "paper", "scissors"):
 			btn = discord.ui.Button(label=labels[choice], style=discord.ButtonStyle.primary)
@@ -262,69 +306,76 @@ class RpsChallengeView(discord.ui.View):
 
 	def _make_cb(self, opp_choice: str):
 		async def _cb(interaction: discord.Interaction) -> None:
-			if self.resolved:
-				return
-			if self.bet > 0:
-				try:
-					await self.bot.api.economy.remove_money(self.guild_id, self.opponent.id, self.bet)
-				except InsufficientFunds:
-					payload = await _render_embed_payload(
-						self.bot, "games.errors.insufficient_funds", interaction, amount=self.bet
-					)
-					await interaction.response.send_message(content=str(payload.get("content", "")), ephemeral=True)
+			async with self._lock:
+				if self.resolved:
 					return
+				if self.bet > 0:
+					try:
+						await self.bot.api.economy.remove_money(self.guild_id, self.opponent.id, self.bet)
+					except InsufficientFunds:
+						payload = await _render_embed_payload(
+							self.bot, "games.errors.insufficient_funds", interaction, amount=self.bet
+						)
+						await _send_ephemeral_payload(interaction, payload)
+						return
 
-			self.resolved = True
-			self._disable_all()
-			outcome = rps_outcome(self.challenger_choice, opp_choice)
-			if outcome == "draw":
-				if self.bet > 0:
-					await self.bot.api.economy.add_money(self.guild_id, self.challenger.id, self.bet)
-					await self.bot.api.economy.add_money(self.guild_id, self.opponent.id, self.bet)
-				payload = await _render_embed_payload(
-					self.bot,
-					"games.rps.pvp_draw",
-					interaction,
-					player1=self.challenger,
-					player2=self.opponent,
-					choice1=self.challenger_choice,
-					choice2=opp_choice,
-				)
-			else:
-				winner = self.challenger if outcome == "win" else self.opponent
-				if self.bet > 0:
-					await self.bot.api.economy.add_money(self.guild_id, winner.id, self.bet * 2)
-				payload = await _render_embed_payload(
-					self.bot,
-					"games.rps.pvp_win",
-					interaction,
-					winner=winner,
-					player1=self.challenger,
-					player2=self.opponent,
-					choice1=self.challenger_choice,
-					choice2=opp_choice,
-					payout=self.bet * 2,
-				)
-			await interaction.response.edit_message(**payload, view=self)
-			self.stop()
+				self.resolved = True
+				self._disable_all()
+				outcome = rps_outcome(self.challenger_choice, opp_choice)
+				c1_label = self.labels.get(self.challenger_choice, self.challenger_choice)
+				c2_label = self.labels.get(opp_choice, opp_choice)
+				if outcome == "draw":
+					if self.bet > 0:
+						await self.bot.api.economy.add_money(self.guild_id, self.challenger.id, self.bet)
+						await self.bot.api.economy.add_money(self.guild_id, self.opponent.id, self.bet)
+					payload = await _render_embed_payload(
+						self.bot,
+						"games.rps.pvp_draw",
+						interaction,
+						player1=self.challenger,
+						player2=self.opponent,
+						choice1=c1_label,
+						choice2=c2_label,
+					)
+				else:
+					winner = self.challenger if outcome == "win" else self.opponent
+					if self.bet > 0:
+						await self.bot.api.economy.add_money(self.guild_id, winner.id, self.bet * 2)
+					payload = await _render_embed_payload(
+						self.bot,
+						"games.rps.pvp_win",
+						interaction,
+						winner=winner,
+						player1=self.challenger,
+						player2=self.opponent,
+						choice1=c1_label,
+						choice2=c2_label,
+						payout=self.bet * 2,
+					)
+				content, embeds = _extract_edit_parts(payload)
+				await interaction.response.edit_message(content=content, embeds=embeds, view=self)
+				self.stop()
 
 		return _cb
 
 	async def _decline(self, interaction: discord.Interaction) -> None:
-		if self.resolved:
-			return
-		self.resolved = True
-		self._disable_all()
-		if self.bet > 0:
-			await self.bot.api.economy.add_money(self.guild_id, self.challenger.id, self.bet)
-		payload = await _render_embed_payload(self.bot, "games.rps.declined", interaction, opponent=self.opponent)
-		await interaction.response.edit_message(**payload, view=self)
-		self.stop()
+		async with self._lock:
+			if self.resolved:
+				return
+			self.resolved = True
+			self._disable_all()
+			if self.bet > 0:
+				await self.bot.api.economy.add_money(self.guild_id, self.challenger.id, self.bet)
+			payload = await _render_embed_payload(self.bot, "games.rps.declined", interaction, opponent=self.opponent)
+			content, embeds = _extract_edit_parts(payload)
+			await interaction.response.edit_message(content=content, embeds=embeds, view=self)
+			self.stop()
 
 	async def on_timeout(self) -> None:
-		if not self.resolved and self.bet > 0:
-			self.resolved = True
-			await self.bot.api.economy.add_money(self.guild_id, self.challenger.id, self.bet)
+		async with self._lock:
+			if not self.resolved and self.bet > 0:
+				self.resolved = True
+				await self.bot.api.economy.add_money(self.guild_id, self.challenger.id, self.bet)
 
 
 class TicTacToeView(discord.ui.View):
@@ -348,6 +399,7 @@ class TicTacToeView(discord.ui.View):
 		self.board: list[str | None] = [None] * 9
 		self.turn: Literal["X", "O"] = "X"
 		self.finished = False
+		self._lock = asyncio.Lock()
 
 		for idx in range(9):
 			btn = discord.ui.Button(label="\u200b", style=discord.ButtonStyle.secondary, row=idx // 3)
@@ -364,78 +416,92 @@ class TicTacToeView(discord.ui.View):
 
 	def _make_move_cb(self, idx: int, btn: discord.ui.Button):
 		async def _cb(interaction: discord.Interaction) -> None:
-			if self.finished or self.board[idx] is not None:
-				return
-			if interaction.user.id != self._current_player().id:
-				payload = await _render_embed_payload(self.bot, "games.tictactoe.not_your_turn", interaction)
-				await interaction.response.send_message(content=str(payload.get("content", "")), ephemeral=True)
-				return
-
-			if self.turn == "O" and self.bet > 0 and not self.o_staked:
-				try:
-					await self.bot.api.economy.remove_money(self.guild_id, self.player_o.id, self.bet)
-				except InsufficientFunds:
-					payload = await _render_embed_payload(
-						self.bot, "games.errors.insufficient_funds", interaction, amount=self.bet
-					)
-					await interaction.response.send_message(content=str(payload.get("content", "")), ephemeral=True)
+			async with self._lock:
+				if self.finished or self.board[idx] is not None:
 					return
-				self.o_staked = True
+				if interaction.user.id != self._current_player().id:
+					payload = await _render_embed_payload(self.bot, "games.tictactoe.not_your_turn", interaction)
+					await _send_ephemeral_payload(interaction, payload)
+					return
 
-			mark = self.turn
-			self.board[idx] = mark
-			btn.label = mark
-			btn.style = discord.ButtonStyle.danger if mark == "X" else discord.ButtonStyle.primary
-			btn.disabled = True
+				if self.turn == "O" and self.bet > 0 and not self.o_staked:
+					try:
+						await self.bot.api.economy.remove_money(self.guild_id, self.player_o.id, self.bet)
+					except InsufficientFunds:
+						payload = await _render_embed_payload(
+							self.bot, "games.errors.insufficient_funds", interaction, amount=self.bet
+						)
+						await _send_ephemeral_payload(interaction, payload)
+						return
+					self.o_staked = True
 
-			winner_mark = check_ttt_winner(self.board)
-			if winner_mark is not None:
-				self.finished = True
-				self._disable_all()
-				if winner_mark == "draw":
-					if self.bet > 0:
-						await self.bot.api.economy.add_money(self.guild_id, self.player_x.id, self.bet)
-						if self.o_staked:
-							await self.bot.api.economy.add_money(self.guild_id, self.player_o.id, self.bet)
-					payload = await _render_embed_payload(
-						self.bot, "games.tictactoe.draw", interaction, player_x=self.player_x, player_o=self.player_o
-					)
-				else:
-					winner = self.player_x if winner_mark == "X" else self.player_o
-					pot = self.bet * (2 if self.o_staked else 1)
-					if pot > 0:
-						await self.bot.api.economy.add_money(self.guild_id, winner.id, pot)
-					payload = await _render_embed_payload(
-						self.bot,
-						"games.tictactoe.win",
-						interaction,
-						winner=winner,
-						mark=winner_mark,
-						payout=pot,
-					)
-				await interaction.response.edit_message(**payload, view=self)
-				self.stop()
-				return
+				mark = self.turn
+				self.board[idx] = mark
+				btn.label = mark
+				btn.style = discord.ButtonStyle.danger if mark == "X" else discord.ButtonStyle.primary
+				btn.disabled = True
 
-			self.turn = "O" if self.turn == "X" else "X"
-			payload = await _render_embed_payload(
-				self.bot,
-				"games.tictactoe.turn",
-				interaction,
-				player=self._current_player(),
-				mark=self.turn,
-				bet=self.bet,
-			)
-			await interaction.response.edit_message(**payload, view=self)
+				winner_mark = check_ttt_winner(self.board)
+				if winner_mark is not None:
+					self.finished = True
+					self._disable_all()
+					if winner_mark == "draw":
+						if self.bet > 0:
+							await self.bot.api.economy.add_money(self.guild_id, self.player_x.id, self.bet)
+							if self.o_staked:
+								await self.bot.api.economy.add_money(self.guild_id, self.player_o.id, self.bet)
+						payload = await _render_embed_payload(
+							self.bot,
+							"games.tictactoe.draw",
+							interaction,
+							player_x=self.player_x,
+							player_o=self.player_o,
+						)
+					else:
+						winner = self.player_x if winner_mark == "X" else self.player_o
+						pot = self.bet * (2 if self.o_staked else 1)
+						if pot > 0:
+							await self.bot.api.economy.add_money(self.guild_id, winner.id, pot)
+						payload = await _render_embed_payload(
+							self.bot,
+							"games.tictactoe.win",
+							interaction,
+							winner=winner,
+							mark=winner_mark,
+							payout=pot,
+						)
+					content, embeds = _extract_edit_parts(payload)
+					await interaction.response.edit_message(content=content, embeds=embeds, view=self)
+					self.stop()
+					return
+
+				self.turn = "O" if self.turn == "X" else "X"
+				payload = await _render_embed_payload(
+					self.bot,
+					"games.tictactoe.turn",
+					interaction,
+					player=self._current_player(),
+					mark=self.turn,
+					bet=self.bet,
+				)
+				content, embeds = _extract_edit_parts(payload)
+				await interaction.response.edit_message(content=content, embeds=embeds, view=self)
 
 		return _cb
 
 	async def on_timeout(self) -> None:
-		if not self.finished and self.bet > 0:
+		async with self._lock:
+			if self.finished:
+				return
 			self.finished = True
-			await self.bot.api.economy.add_money(self.guild_id, self.player_x.id, self.bet)
-			if self.o_staked:
-				await self.bot.api.economy.add_money(self.guild_id, self.player_o.id, self.bet)
+			self._disable_all()
+			if self.bet > 0:
+				if self.o_staked:
+					# Stalling on your turn forfeits the pot to the opponent.
+					winner = self.player_o if self.turn == "X" else self.player_x
+					await self.bot.api.economy.add_money(self.guild_id, winner.id, self.bet * 2)
+				else:
+					await self.bot.api.economy.add_money(self.guild_id, self.player_x.id, self.bet)
 
 
 class Games(commands.Cog, name="Games"):
@@ -609,7 +675,7 @@ class Games(commands.Cog, name="Games"):
 			if not multiplayer and msg.author.id != ctx.author.id:
 				return False
 			text = msg.content.strip()
-			return bool(text) and (len(text) == 1 and text.isalpha() or normalize_guess(text) == normalize_guess(word))
+			return bool(text) and (text.isalpha() or normalize_guess(text) == normalize_guess(word))
 
 		while len(wrong) < max_wrong and any(ch.isalpha() and ch not in guessed for ch in word):
 			try:
@@ -619,17 +685,20 @@ class Games(commands.Cog, name="Games"):
 				return
 
 			text = guess_msg.content.strip().lower()
-			if len(text) > 1 and normalize_guess(text) == normalize_guess(word):
-				guessed.update(ch for ch in word if ch.isalpha())
-				break
-
-			letter = text
-			if letter in guessed or letter in wrong:
-				continue
-			if letter in word:
-				guessed.add(letter)
+			if len(text) > 1:
+				if normalize_guess(text) == normalize_guess(word):
+					guessed.update(ch for ch in word if ch.isalpha())
+					break
+				if text not in wrong:
+					wrong.append(text)
 			else:
-				wrong.append(letter)
+				letter = text
+				if letter in guessed or letter in wrong:
+					continue
+				if letter in word:
+					guessed.add(letter)
+				else:
+					wrong.append(letter)
 
 			if (
 				board_msg is not None
@@ -644,8 +713,9 @@ class Games(commands.Cog, name="Games"):
 					stage=_HANGMAN_STAGES[len(wrong)],
 					wrong=", ".join(wrong) or "—",
 				)
+				content, embeds = _extract_edit_parts(payload)
 				try:
-					await board_msg.edit(**payload)
+					await board_msg.edit(content=content, embeds=embeds)
 				except discord.HTTPException:
 					pass
 

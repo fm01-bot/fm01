@@ -131,3 +131,27 @@ async def test_standalone_dice_eightball_and_dailymessage():
 
 	await cog.dailymessage.callback(cog, ctx)
 	assert ctx.send.await_args.args[0] == "games.dailymessage.response"
+
+
+async def test_blackjack_and_tictactoe_timeout_prevent_free_refund_exploit():
+	from cogs.games import BlackjackView, TicTacToeView
+
+	bot = MagicMock()
+	bot.api.economy.add_money = AsyncMock()
+	ctx = MagicMock()
+	ctx.guild = MagicMock(spec=discord.Guild, id=GUILD_ID)
+	ctx.author = MagicMock(spec=discord.Member, id=1)
+
+	# Player has 12, dealer already has 20 -> timeout auto-stands and loses (no free refund)
+	bj = BlackjackView(bot, ctx, [], [("7", "♠"), ("5", "♥")], [("K", "♦"), ("Q", "♣")], 100, "Hit", "Stand")
+	await bj.on_timeout()
+	bot.api.economy.add_money.assert_not_awaited()
+
+	# TicTacToe: O already staked, X stalls on X's turn -> O wins the 2x pot
+	px = MagicMock(spec=discord.Member, id=1)
+	po = MagicMock(spec=discord.Member, id=2)
+	ttt = TicTacToeView(bot, GUILD_ID, px, po, 50)
+	ttt.o_staked = True
+	ttt.turn = "X"
+	await ttt.on_timeout()
+	bot.api.economy.add_money.assert_awaited_once_with(GUILD_ID, 2, 100)
