@@ -120,3 +120,18 @@ async def test_dashboard_defense_validates_role_hierarchy_and_bot_autoroles(api,
 		headers=auth,
 	)
 	assert ok_nick.status_code == 200
+
+
+async def test_dashboard_verification_edit_needs_no_kick_members_while_antialt_stays_on(api, discord):
+	discord.guilds["access"][0]["permissions"] = str(MANAGE_GUILD | MANAGE_ROLES)
+	antialt = {"enabled": True, "min_account_age_days": 5}
+	await api.client.put(f"/internal/guilds/{GUILD}/settings/defense", json={"antialt": antialt}, headers=api.internal)
+	auth = await _sign_in(api)
+
+	resp = await api.client.put(
+		f"/dashboard/guilds/{GUILD}/settings/defense",
+		json={"antialt": antialt, "verification": {"enabled": True, "role_id": str(ROLE_OK)}},
+		headers=auth,
+	)
+
+	assert resp.status_code == 200
