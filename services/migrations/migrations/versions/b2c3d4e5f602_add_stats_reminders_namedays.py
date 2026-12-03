@@ -1,7 +1,7 @@
 """add_stats_reminders_namedays
 
 Revision ID: b2c3d4e5f602
-Revises: 7c3e9a1b5d20
+Revises: a1b2c3d4e501
 Create Date: 2026-12-03 06:55:00.000000
 
 """
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b2c3d4e5f602"
-down_revision: str | Sequence[str] | None = "7c3e9a1b5d20"
+down_revision: str | Sequence[str] | None = "a1b2c3d4e501"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
