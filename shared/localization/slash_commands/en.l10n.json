@@ -977,7 +977,7 @@
     },
     "desc": "Play Rock-Paper-Scissors against the bot or another member",
     "name": "rps",
-    "usage": "rps [rock|paper|scissors] (opponent) (bet)"
+    "usage": "rps (rock|paper|scissors) (opponent) (bet)"
   },
   "say": {
     "args": {
@@ -1264,17 +1264,6 @@
     "desc": "Warn a member",
     "name": "warn",
     "usage": "warn [member] (duration) (reason)"
-  },
-  "whosthatpokemon": {
-    "args": {
-      "bet": {
-        "desc": "Optional cash wager (default: 0)",
-        "name": "bet"
-      }
-    },
-    "desc": "Guess the Pokémon from its artwork",
-    "name": "whosthatpokemon",
-    "usage": "whosthatpokemon (bet)"
   },
   "withdraw": {
     "args": {

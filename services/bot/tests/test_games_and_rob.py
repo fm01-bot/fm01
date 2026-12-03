@@ -210,6 +210,7 @@ async def test_rps_pvp_both_players_pick_with_buttons_so_no_choice_is_public():
 
 	# No move in the command: anything typed there is visible to the opponent.
 	await cog.rps.callback(cog, ctx, opponent=opponent, bet=10)
+	assert ctx.send.await_args is not None
 	view = ctx.send.await_args.kwargs["view"]
 
 	first = await _click(view, challenger, "Paper")

@@ -10,7 +10,6 @@ from collections.abc import Sequence
 from typing import Any, Literal
 
 import discord
-import pypokedex
 from core import Bot, Context, command
 from core.api import InsufficientFunds
 from core.cooldowns import shared_cooldown
@@ -39,20 +38,6 @@ _HANGMAN_STAGES = (
 	"```\n  +---+\n  |   |\n  O   |\n /|\\  |\n / \\  |\n      |\n=========\n```",
 )
 _RPS_BEATS = {"rock": "scissors", "paper": "rock", "scissors": "paper"}
-_FALLBACK_POKEMON: tuple[tuple[int, str], ...] = (
-	(1, "Bulbasaur"),
-	(4, "Charmander"),
-	(7, "Squirtle"),
-	(25, "Pikachu"),
-	(39, "Jigglypuff"),
-	(52, "Meowth"),
-	(94, "Gengar"),
-	(131, "Lapras"),
-	(133, "Eevee"),
-	(143, "Snorlax"),
-	(150, "Mewtwo"),
-	(151, "Mew"),
-)
 _ALNUM_RE = re.compile(r"[^\w]", re.UNICODE)
 
 
@@ -110,16 +95,6 @@ def check_ttt_winner(board: Sequence[str | None]) -> str | None:
 	if all(cell is not None for cell in board):
 		return "draw"
 	return None
-
-
-def _fetch_pokemon_sync(dex_id: int) -> tuple[int, str]:
-	try:
-		p = pypokedex.get(dex=dex_id)
-		if p and p.name:
-			return dex_id, p.name.replace("-", " ").title()
-	except Exception:
-		log.debug("pypokedex lookup failed for dex_id=%s, falling back to local list", dex_id, exc_info=True)
-	return random.choice(_FALLBACK_POKEMON)
 
 
 async def _render_embed_payload(bot: Bot, key: str, target: Any, **kwargs: Any) -> dict[str, Any]:
@@ -265,7 +240,7 @@ class BlackjackView(discord.ui.View):
 
 
 class RpsChallengeView(discord.ui.View):
-	"""Button view for PvP Rock-Paper-Scissors."""
+	"""Button view for PvP Rock-Paper-Scissors. Both players pick here, so neither move is public."""
 
 	def __init__(
 		self,
@@ -273,7 +248,6 @@ class RpsChallengeView(discord.ui.View):
 		guild_id: int,
 		challenger: discord.Member,
 		opponent: discord.Member,
-		challenger_choice: str,
 		bet: int,
 		labels: dict[str, str],
 	) -> None:
@@ -282,9 +256,9 @@ class RpsChallengeView(discord.ui.View):
 		self.guild_id = guild_id
 		self.challenger = challenger
 		self.opponent = opponent
-		self.challenger_choice = challenger_choice
 		self.bet = bet
 		self.labels = labels
+		self.picks: dict[int, str] = {}
 		self.resolved = False
 		self._lock = asyncio.Lock()
 
@@ -297,45 +271,58 @@ class RpsChallengeView(discord.ui.View):
 		self.add_item(decline_btn)
 
 	async def interaction_check(self, interaction: discord.Interaction) -> bool:
-		return interaction.user.id == self.opponent.id
+		return interaction.user.id in (self.challenger.id, self.opponent.id)
 
 	def _disable_all(self) -> None:
 		for item in self.children:
 			if isinstance(item, discord.ui.Button):
 				item.disabled = True
 
-	def _make_cb(self, opp_choice: str):
+	async def _refund(self) -> None:
+		"""Return every stake taken so far: the challenger's at the command, the opponent's at their pick."""
+		if self.bet <= 0:
+			return
+		await self.bot.api.economy.add_money(self.guild_id, self.challenger.id, self.bet)
+		if self.opponent.id in self.picks:
+			await self.bot.api.economy.add_money(self.guild_id, self.opponent.id, self.bet)
+
+	def _make_cb(self, choice: str):
 		async def _cb(interaction: discord.Interaction) -> None:
 			async with self._lock:
 				if self.resolved:
 					return
-				if self.bet > 0:
+				user_id = interaction.user.id
+				if user_id == self.opponent.id and self.bet > 0 and user_id not in self.picks:
 					try:
-						await self.bot.api.economy.remove_money(self.guild_id, self.opponent.id, self.bet)
+						await self.bot.api.economy.remove_money(self.guild_id, user_id, self.bet)
 					except InsufficientFunds:
 						payload = await _render_embed_payload(
 							self.bot, "games.errors.insufficient_funds", interaction, amount=self.bet
 						)
 						await _send_ephemeral_payload(interaction, payload)
 						return
+				self.picks[user_id] = choice
+				if len(self.picks) < 2:
+					payload = await _render_embed_payload(
+						self.bot, "games.rps.picked", interaction, choice=self.labels[choice]
+					)
+					await _send_ephemeral_payload(interaction, payload)
+					return
 
 				self.resolved = True
 				self._disable_all()
-				outcome = rps_outcome(self.challenger_choice, opp_choice)
-				c1_label = self.labels.get(self.challenger_choice, self.challenger_choice)
-				c2_label = self.labels.get(opp_choice, opp_choice)
+				c1, c2 = self.picks[self.challenger.id], self.picks[self.opponent.id]
+				outcome = rps_outcome(c1, c2)
+				labels = {"choice1": self.labels[c1], "choice2": self.labels[c2]}
 				if outcome == "draw":
-					if self.bet > 0:
-						await self.bot.api.economy.add_money(self.guild_id, self.challenger.id, self.bet)
-						await self.bot.api.economy.add_money(self.guild_id, self.opponent.id, self.bet)
+					await self._refund()
 					payload = await _render_embed_payload(
 						self.bot,
 						"games.rps.pvp_draw",
 						interaction,
 						player1=self.challenger,
 						player2=self.opponent,
-						choice1=c1_label,
-						choice2=c2_label,
+						**labels,
 					)
 				else:
 					winner = self.challenger if outcome == "win" else self.opponent
@@ -348,9 +335,8 @@ class RpsChallengeView(discord.ui.View):
 						winner=winner,
 						player1=self.challenger,
 						player2=self.opponent,
-						choice1=c1_label,
-						choice2=c2_label,
 						payout=self.bet * 2,
+						**labels,
 					)
 				content, embeds = _extract_edit_parts(payload)
 				await interaction.response.edit_message(content=content, embeds=embeds, view=self)
@@ -364,8 +350,7 @@ class RpsChallengeView(discord.ui.View):
 				return
 			self.resolved = True
 			self._disable_all()
-			if self.bet > 0:
-				await self.bot.api.economy.add_money(self.guild_id, self.challenger.id, self.bet)
+			await self._refund()
 			payload = await _render_embed_payload(self.bot, "games.rps.declined", interaction, opponent=self.opponent)
 			content, embeds = _extract_edit_parts(payload)
 			await interaction.response.edit_message(content=content, embeds=embeds, view=self)
@@ -373,9 +358,9 @@ class RpsChallengeView(discord.ui.View):
 
 	async def on_timeout(self) -> None:
 		async with self._lock:
-			if not self.resolved and self.bet > 0:
+			if not self.resolved:
 				self.resolved = True
-				await self.bot.api.economy.add_money(self.guild_id, self.challenger.id, self.bet)
+				await self._refund()
 
 
 class TicTacToeView(discord.ui.View):
@@ -561,7 +546,7 @@ class Games(commands.Cog, name="Games"):
 	async def rps(
 		self,
 		ctx: Context,
-		choice: Literal["rock", "paper", "scissors"],
+		choice: Literal["rock", "paper", "scissors"] | None = None,
 		opponent: discord.Member | None = None,
 		bet: commands.Range[int, 0] = 0,
 	):
@@ -580,10 +565,13 @@ class Games(commands.Cog, name="Games"):
 				"scissors": await self._label("games.rps.choices.scissors", ctx, "Scissors"),
 				"decline": await self._label("games.rps.decline_button", ctx, "Decline"),
 			}
-			view = RpsChallengeView(self.client, ctx.guild.id, ctx.author, opponent, choice, bet, labels)
+			# A move typed in the command would be public, so PvP ignores it and both players pick on the buttons.
+			view = RpsChallengeView(self.client, ctx.guild.id, ctx.author, opponent, bet, labels)
 			await ctx.send("games.rps.challenge", challenger=ctx.author, opponent=opponent, bet=bet, view=view)
 			return
 
+		if choice is None:
+			raise commands.BadArgument("choice")
 		if not await self._stake(ctx, bet):
 			return
 		bot_choice = random.choice(("rock", "paper", "scissors"))
@@ -736,41 +724,6 @@ class Games(commands.Cog, name="Games"):
 				bet=bet,
 			)
 
-	@command(l10n_key="whosthatpokemon", aliases=["wtp"])
-	@shared_cooldown(15)
-	async def whosthatpokemon(self, ctx: Context, bet: commands.Range[int, 0] = 0):
-		if not await self._stake(ctx, bet):
-			return
-		await ctx.defer()
-		dex_id, name = await asyncio.to_thread(_fetch_pokemon_sync, random.randint(1, 151))
-		img_url = f"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/{dex_id}.png"
-		masked = "".join("*" if ch.isalnum() else ch for ch in name)
-		await ctx.send("games.whosthatpokemon.prompt", hint=masked, image_url=img_url)
-
-		target_norm = normalize_guess(name)
-
-		def check(msg: discord.Message) -> bool:
-			return (
-				not msg.author.bot and msg.channel.id == ctx.channel.id and normalize_guess(msg.content) == target_norm
-			)
-
-		try:
-			winner_msg = await self.client.wait_for("message", timeout=30.0, check=check)
-		except TimeoutError:
-			await ctx.send("games.whosthatpokemon.timeout", name=name, image_url=img_url)
-			return
-
-		payout = bet * 2
-		if payout > 0 and ctx.guild is not None:
-			await self.client.api.economy.add_money(ctx.guild.id, winner_msg.author.id, payout)
-		await ctx.send(
-			"games.whosthatpokemon.win",
-			winner=winner_msg.author,
-			name=name,
-			image_url=img_url,
-			payout=payout,
-		)
-
 	@command(l10n_key="guessmovie", aliases=["movie"])
 	@shared_cooldown(15)
 	async def guessmovie(self, ctx: Context, bet: commands.Range[int, 0] = 0):
@@ -796,9 +749,9 @@ class Games(commands.Cog, name="Games"):
 			await ctx.send("games.guessmovie.timeout", movie=str(title))
 			return
 
-		payout = bet * 2
-		if payout > 0 and ctx.guild is not None:
-			await self.client.api.economy.add_money(ctx.guild.id, winner_msg.author.id, payout)
+		# Only the bettor can win the bet back: paying whoever answers would let an alt mint money.
+		payout = bet * 2 if winner_msg.author.id == ctx.author.id else 0
+		await self._payout(ctx, payout)
 		await ctx.send("games.guessmovie.win", winner=winner_msg.author, movie=str(title), payout=payout)
 
 	@command(l10n_key="dice", aliases=["roll", "dobokocka"])

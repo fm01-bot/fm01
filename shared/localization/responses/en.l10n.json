@@ -937,7 +937,7 @@
       "challenge": {
         "embeds": [
           {
-            "description": "{challenger.mention} challenged {opponent.mention} to Rock-Paper-Scissors (bet: **${bet}**)! Pick your move below.",
+            "description": "{challenger.mention} challenged {opponent.mention} to Rock-Paper-Scissors (bet: **${bet}**)! Both players pick a move below.",
             "title": "Rock-Paper-Scissors"
           }
         ]
@@ -971,6 +971,10 @@
             "title": "Rock-Paper-Scissors"
           }
         ]
+      },
+      "picked": {
+        "content": "You picked **{choice}**. Waiting for the other player.",
+        "ephemeral": true
       },
       "pvp_draw": {
         "embeds": [
@@ -1022,41 +1026,6 @@
           {
             "description": "{winner.mention} (**{mark}**) wins **${payout}**!",
             "title": "Tic-Tac-Toe"
-          }
-        ]
-      }
-    },
-    "whosthatpokemon": {
-      "prompt": {
-        "embeds": [
-          {
-            "description": "Who's that Pokémon? Type the name within 30 seconds!\nHint: `{hint}`",
-            "image": {
-              "url": "{image_url}"
-            },
-            "title": "Who's That Pokémon?"
-          }
-        ]
-      },
-      "timeout": {
-        "embeds": [
-          {
-            "description": "Time's up! It was **{name}**.",
-            "thumbnail": {
-              "url": "{image_url}"
-            },
-            "title": "Who's That Pokémon?"
-          }
-        ]
-      },
-      "win": {
-        "embeds": [
-          {
-            "description": "{winner.mention} got it! It's **{name}**! Payout: **${payout}**.",
-            "thumbnail": {
-              "url": "{image_url}"
-            },
-            "title": "Who's That Pokémon?"
           }
         ]
       }
