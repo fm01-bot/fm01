@@ -1,7 +1,7 @@
 """add_temp_roles
 
 Revision ID: 8e4f1a2b3c40
-Revises: 7c3e9a1b5d20
+Revises: 446701d252b7
 Create Date: 2026-12-03 06:30:00.000000
 
 """
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "8e4f1a2b3c40"
-down_revision: str | Sequence[str] | None = "7c3e9a1b5d20"
+down_revision: str | Sequence[str] | None = "446701d252b7"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
