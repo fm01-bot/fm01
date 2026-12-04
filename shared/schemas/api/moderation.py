@@ -17,6 +17,8 @@ __all__ = (
 	"CaseUpdate",
 	"PendingCase",
 	"Retention",
+	"TempRole",
+	"TempRoleCreate",
 )
 
 RETENTION_SETTING = "mod.retention"
@@ -81,3 +83,18 @@ class PendingCase(BaseModel):
 	case_id: Snowflake
 	guild_id: Snowflake
 	expires: datetime.datetime
+
+
+class TempRoleCreate(BaseModel):
+	"""A temporary role assignment to record or refresh."""
+
+	user_id: Snowflake
+	role_id: Snowflake
+	expires: datetime.datetime
+
+
+class TempRole(TempRoleCreate):
+	"""A stored temporary role assignment."""
+
+	id: int
+	guild_id: Snowflake

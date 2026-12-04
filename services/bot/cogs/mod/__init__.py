@@ -4,10 +4,10 @@ import datetime
 import logging
 from collections.abc import Callable
 from copy import deepcopy
-from typing import Literal
+from typing import Any, Literal
 
 import discord
-from args import TextChannel
+from args import FormatDateTime, TextChannel
 from cogs.mod.cases import (
 	Ban,
 	Case,
@@ -30,6 +30,9 @@ from helpers import custom_response, seconds_to_text, text_to_seconds
 from helpers.pagination import PaginationView
 from helpers.permissions import require_channel_permissions
 from helpers.regex import URL_REGEX
+from helpers.scheduler import ExpiryScheduler
+
+from api import TempRoleCreate
 
 __all__ = (
 	"Ban",
@@ -167,6 +170,109 @@ def _parse_case_id(case_id: str) -> int:
 		raise commands.BadArgument("case_id")
 
 
+def _role_management_error(ctx: Context, role: discord.Role, action: str) -> str | None:
+	"""Check whether both the author and the bot may assign or remove ``role``.
+
+	Args:
+		ctx: The command's context.
+		role: The role to assign or remove.
+		action: The command's localization key under ``mod`` (for example, ``"temprole"`` or ``"roleall"``).
+
+	Returns:
+		The localization key of the error, or ``None`` if both may manage ``role``.
+	"""
+	guild = ctx.guild
+	assert guild is not None
+	if role.is_default() or role.managed:
+		return f"mod.{action}.errors.unassignable"
+	author = ctx.author
+	if author.id != guild.owner_id and isinstance(author, discord.Member) and role >= author.top_role:
+		return f"mod.{action}.errors.hierarchy"
+	if role >= guild.me.top_role:
+		return f"mod.{action}.errors.bot_hierarchy"
+	return None
+
+
+class ConfirmActionView(discord.ui.LayoutView):
+	"""Two-button Components V2 confirmation prompt restricted to the command author."""
+
+	def __init__(
+		self,
+		author_id: int,
+		prompt: str,
+		confirm_label: str,
+		cancel_label: str,
+		*,
+		timeout: float = 30.0,
+	) -> None:
+		super().__init__(timeout=timeout)
+		self.author_id = author_id
+		self.confirmed: bool | None = None
+		self.message: discord.Message | None = None
+		self.confirm_button = discord.ui.Button(label=confirm_label, style=discord.ButtonStyle.danger)
+		self.cancel_button = discord.ui.Button(label=cancel_label, style=discord.ButtonStyle.secondary)
+		self.confirm_button.callback = self._confirm
+		self.cancel_button.callback = self._cancel
+		self.add_item(
+			discord.ui.Container(
+				discord.ui.TextDisplay(prompt),
+				discord.ui.ActionRow(self.confirm_button, self.cancel_button),
+			)
+		)
+
+	async def interaction_check(self, interaction: discord.Interaction) -> bool:
+		return interaction.user.id == self.author_id
+
+	def _disable_all(self) -> None:
+		self.confirm_button.disabled = True
+		self.cancel_button.disabled = True
+
+	async def _confirm(self, interaction: discord.Interaction) -> None:
+		self.confirmed = True
+		self._disable_all()
+		await interaction.response.edit_message(view=self)
+		self.stop()
+
+	async def _cancel(self, interaction: discord.Interaction) -> None:
+		self.confirmed = False
+		self._disable_all()
+		await interaction.response.edit_message(view=self)
+		self.stop()
+
+	async def on_timeout(self) -> None:
+		self._disable_all()
+		if self.message is not None:
+			try:
+				await self.message.edit(view=self)
+			except discord.HTTPException:
+				pass
+
+
+class TempRoleScheduler(ExpiryScheduler[int]):
+	"""Removes temporary roles when their expiry arrives."""
+
+	async def fetch_pending(self) -> list[tuple[int, int, datetime.datetime]]:
+		return [(tr.id, tr.guild_id, tr.expires) for tr in await self.bot.api.cases.pending_temp_roles()]
+
+	async def process_expired(self, key: int, guild_id: int) -> None:
+		record = await self.bot.api.cases.get_temp_role(key)
+		if record is None:
+			return
+		guild = self.bot.get_guild(record.guild_id)
+		if guild is not None:
+			role = guild.get_role(record.role_id)
+			member = await _guild_member(guild, record.user_id)
+			if member is not None and role is not None and role in member.roles:
+				reason = await custom_response.CustomResponse(self.bot, "mod").get_message(
+					"mod.temprole.expire_reason", guild, role=role
+				)
+				try:
+					await member.remove_roles(role, reason=reason if isinstance(reason, str) else None)
+				except discord.HTTPException:
+					logger.debug(f"Failed to remove expired temp role {role.id} from {member.id} in {guild.id}")
+		await self.bot.api.cases.delete_temp_role(record.guild_id, record.id)
+
+
 @commands.guild_only()
 @app_commands.guild_only()
 class Moderation(commands.GroupCog, name="Moderation", group_name="mod"):
@@ -174,12 +280,15 @@ class Moderation(commands.GroupCog, name="Moderation", group_name="mod"):
 		self.client = client
 		self.custom_response = custom_response.CustomResponse(client, "mod")
 		self.cases = cases
+		self.temp_roles = TempRoleScheduler(client)
 
 	async def cog_load(self):
 		self.cases.start()
+		self.temp_roles.start()
 
 	async def cog_unload(self):
 		self.cases.stop()
+		self.temp_roles.stop()
 
 	@command(user=False, permissions=["moderate_members"])
 	async def warn(
@@ -418,6 +527,172 @@ class Moderation(commands.GroupCog, name="Moderation", group_name="mod"):
 			await ctx.send("mod.purge.none", channel=channel)
 			return
 		await ctx.send("mod.purge.response", channel=channel, count=len(deleted))
+
+	@command(user=False, permissions=["manage_roles"])
+	@commands.bot_has_permissions(manage_roles=True)
+	async def temprole(self, ctx: Context, member: discord.Member, role: discord.Role, duration: str):
+		assert ctx.guild is not None
+		try:
+			seconds = text_to_seconds(duration)
+		except (ValueError, TypeError):
+			raise commands.BadArgument("duration")
+		if seconds <= 0:
+			raise commands.BadArgument("duration")
+		if error := _role_management_error(ctx, role, "temprole"):
+			await ctx.send(error, role=role)
+			return
+		expires = datetime.datetime.now(tz=datetime.UTC) + datetime.timedelta(seconds=seconds)
+		reason = await self.custom_response("mod.temprole.reason", ctx, moderator=ctx.author, role=role)
+		await member.add_roles(role, reason=reason if isinstance(reason, str) else None)
+		record = await self.client.api.cases.upsert_temp_role(
+			ctx.guild.id, TempRoleCreate(user_id=member.id, role_id=role.id, expires=expires)
+		)
+		self.temp_roles.schedule_at(record.id, ctx.guild.id, expires)
+		await ctx.send(
+			"mod.temprole.response",
+			member=member,
+			role=role,
+			expires=FormatDateTime(expires, "R"),
+			duration=seconds_to_text(seconds),
+		)
+
+	@command(user=False, permissions=["manage_channels"])
+	@commands.bot_has_permissions(manage_roles=True)
+	async def lock(self, ctx: Context, channel: discord.TextChannel | None = None, role: discord.Role | None = None):
+		assert ctx.guild is not None
+		target_channel = channel or (ctx.channel if isinstance(ctx.channel, discord.TextChannel) else None)
+		if not target_channel:
+			raise commands.BadArgument("Channel is not a text channel")
+		require_channel_permissions(ctx.author, target_channel, "manage_channels")
+		target_role = role or ctx.guild.default_role
+		overwrite = target_channel.overwrites_for(target_role)
+		overwrite.update(send_messages=False)
+		reason = await self.custom_response("mod.lock.reason", ctx, moderator=ctx.author)
+		await target_channel.set_permissions(
+			target_role, overwrite=overwrite, reason=reason if isinstance(reason, str) else None
+		)
+		await ctx.send("mod.lock.response", channel=target_channel, role=target_role)
+
+	@command(user=False, permissions=["manage_channels"])
+	@commands.bot_has_permissions(manage_roles=True)
+	async def unlock(self, ctx: Context, channel: discord.TextChannel | None = None, role: discord.Role | None = None):
+		assert ctx.guild is not None
+		target_channel = channel or (ctx.channel if isinstance(ctx.channel, discord.TextChannel) else None)
+		if not target_channel:
+			raise commands.BadArgument("Channel is not a text channel")
+		require_channel_permissions(ctx.author, target_channel, "manage_channels")
+		target_role = role or ctx.guild.default_role
+		overwrite = target_channel.overwrites_for(target_role)
+		overwrite.update(send_messages=None)
+		reason = await self.custom_response("mod.unlock.reason", ctx, moderator=ctx.author)
+		await target_channel.set_permissions(
+			target_role,
+			overwrite=None if overwrite.is_empty() else overwrite,
+			reason=reason if isinstance(reason, str) else None,
+		)
+		await ctx.send("mod.unlock.response", channel=target_channel, role=target_role)
+
+	@command(user=False, permissions=["manage_nicknames"])
+	@commands.bot_has_permissions(manage_nicknames=True)
+	async def nick(self, ctx: Context, member: discord.Member, *, nickname: commands.Range[str, 1, 32] | None = None):
+		assert ctx.guild is not None
+		if error := _target_error(ctx, member, "nick"):
+			await ctx.send(error, member=member)
+			return
+		reason = await self.custom_response("mod.nick.reason", ctx, moderator=ctx.author)
+		await member.edit(nick=nickname, reason=reason if isinstance(reason, str) else None)
+		if nickname is None:
+			await ctx.send("mod.nick.reset", member=member)
+		else:
+			await ctx.send("mod.nick.response", member=member, nickname=nickname)
+
+	async def _confirm_bulk(self, ctx: Context, prompt_key: str, **kwargs: Any) -> bool:
+		prompt = await self.custom_response(prompt_key, ctx, **kwargs)
+		prompt_text = prompt["content"] if isinstance(prompt, dict) and "content" in prompt else str(prompt)
+		confirm_label = await self.custom_response("mod.confirm.confirm", ctx)
+		cancel_label = await self.custom_response("mod.confirm.cancel", ctx)
+		view = ConfirmActionView(
+			ctx.author.id,
+			prompt_text,
+			confirm_label if isinstance(confirm_label, str) else "Confirm",
+			cancel_label if isinstance(cancel_label, str) else "Cancel",
+		)
+		view.message = await ctx.send(view=view)
+		await view.wait()
+		if not view.confirmed:
+			await ctx.send("mod.confirm.cancelled")
+			return False
+		return True
+
+	@command(user=False, permissions=["administrator"])
+	@commands.bot_has_permissions(manage_roles=True)
+	async def roleall(self, ctx: Context, role: discord.Role):
+		assert ctx.guild is not None
+		if error := _role_management_error(ctx, role, "roleall"):
+			await ctx.send(error, role=role)
+			return
+		await ctx.defer()
+		if not ctx.guild.chunked:
+			await ctx.guild.chunk(cache=True)
+		targets = [m for m in ctx.guild.members if not m.bot and role not in m.roles]
+		if not await self._confirm_bulk(ctx, "mod.roleall.confirm", role=role, count=len(targets)):
+			return
+		reason = await self.custom_response("mod.roleall.reason", ctx, moderator=ctx.author, role=role)
+		updated = 0
+		failed = 0
+		for member in targets:
+			try:
+				await member.add_roles(role, reason=reason if isinstance(reason, str) else None)
+				updated += 1
+			except discord.HTTPException:
+				failed += 1
+		await ctx.send("mod.roleall.response", role=role, count=updated, failed=failed)
+
+	@command(user=False, permissions=["administrator"])
+	@commands.bot_has_permissions(manage_roles=True)
+	async def roleremovall(self, ctx: Context, role: discord.Role):
+		assert ctx.guild is not None
+		if error := _role_management_error(ctx, role, "roleremovall"):
+			await ctx.send(error, role=role)
+			return
+		await ctx.defer()
+		if not ctx.guild.chunked:
+			await ctx.guild.chunk(cache=True)
+		targets = [m for m in ctx.guild.members if not m.bot and role in m.roles]
+		if not await self._confirm_bulk(ctx, "mod.roleremovall.confirm", role=role, count=len(targets)):
+			return
+		reason = await self.custom_response("mod.roleremovall.reason", ctx, moderator=ctx.author, role=role)
+		updated = 0
+		failed = 0
+		for member in targets:
+			try:
+				await member.remove_roles(role, reason=reason if isinstance(reason, str) else None)
+				updated += 1
+			except discord.HTTPException:
+				failed += 1
+		await ctx.send("mod.roleremovall.response", role=role, count=updated, failed=failed)
+
+	@command(user=False, permissions=["ban_members"])
+	@commands.bot_has_permissions(ban_members=True)
+	async def unbanall(self, ctx: Context):
+		assert ctx.guild is not None
+		await ctx.defer()
+		bans = [entry async for entry in ctx.guild.bans(limit=None)]
+		if not bans:
+			await ctx.send("mod.unbanall.none")
+			return
+		if not await self._confirm_bulk(ctx, "mod.unbanall.confirm", count=len(bans)):
+			return
+		reason = await self.custom_response("mod.unbanall.reason", ctx, moderator=ctx.author)
+		unbanned = 0
+		failed = 0
+		for entry in bans:
+			try:
+				await ctx.guild.unban(entry.user, reason=reason if isinstance(reason, str) else None)
+				unbanned += 1
+			except discord.HTTPException:
+				failed += 1
+		await ctx.send("mod.unbanall.response", count=unbanned, failed=failed)
 
 
 class Cases(commands.Cog, name="Cases"):
