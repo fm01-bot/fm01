@@ -887,11 +887,11 @@
   "roleall": {
     "args": {
       "role": {
-        "desc": "The role to grant to all human members",
+        "desc": "The role to grant to all members",
         "name": "role"
       }
     },
-    "desc": "Grant a role to every human member in the server",
+    "desc": "Grant a role to every member in the server",
     "name": "roleall",
     "usage": "roleall [role]"
   },
@@ -909,11 +909,11 @@
   "roleremovall": {
     "args": {
       "role": {
-        "desc": "The role to remove from all human members",
+        "desc": "The role to remove from all members",
         "name": "role"
       }
     },
-    "desc": "Remove a role from every human member in the server",
+    "desc": "Remove a role from every member in the server",
     "name": "roleremovall",
     "usage": "roleremovall [role]"
   },

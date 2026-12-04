@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
-from cogs.mod import Moderation, TempRoleScheduler
+from cogs.mod import ConfirmActionView, Moderation, TempRoleScheduler
 from tests.fake_api import FakeCases
 
 from api import TempRoleCreate
@@ -72,7 +72,8 @@ def mod_env():
 
 	scheduler = MagicMock(spec=TempRoleScheduler)
 	scheduler.schedule_at = MagicMock()
-	cog = Moderation(bot, MagicMock(), scheduler)
+	cog = Moderation(bot, MagicMock())
+	cog.temp_roles = scheduler
 	cog.custom_response = AsyncMock(return_value="reason")
 	return {"bot": bot, "guild": guild, "author": author, "target": target, "ctx": ctx, "cog": cog, "sched": scheduler}
 
@@ -185,3 +186,20 @@ async def test_unbanall_unbans_after_confirmation(mod_env):
 	assert guild.unban.await_count == 2
 	assert ctx.send.await_args.args[0] == "mod.unbanall.response"
 	assert ctx.send.await_args.kwargs["count"] == 2
+
+
+async def test_confirm_action_view_uses_components_v2_and_disables_on_click():
+	view = ConfirmActionView(author_id=1, prompt="Continue?", confirm_label="Confirm", cancel_label="Cancel")
+	assert view.has_components_v2()
+
+	interaction = MagicMock(spec=discord.Interaction)
+	interaction.user = MagicMock(id=1)
+	interaction.response = MagicMock()
+	interaction.response.edit_message = AsyncMock()
+
+	await view._confirm(interaction)
+
+	assert view.confirmed is True
+	assert view.confirm_button.disabled is True
+	assert view.cancel_button.disabled is True
+	interaction.response.edit_message.assert_awaited_once_with(view=view)
