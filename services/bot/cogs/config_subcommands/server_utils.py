@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import discord
-from cogs.server_stats import ServerStats, is_nameday_eligible, nameday_setting, stats_setting
+from cogs.namedays import is_nameday_eligible, nameday_setting
+from cogs.server_stats import ServerStats, stats_setting
 from helpers.cli_parser import CLINode, CLIParseError
 
 from api import MAX_STATS_CHANNELS, StatsChannel, StatsMetric
@@ -19,7 +20,6 @@ _METRICS = ("members", "humans", "bots", "online", "roles", "channels", "boosts"
 
 
 def setup_server_utils_subcommands(parent_node: CLINode) -> None:
-	# --- Server stats channels ---
 	stats_node = parent_node.create_subcommand("stats", description="Configure server statistics voice channels.")
 
 	add_node = stats_node.create_subcommand("add", description="Add a server stats counter channel.")
@@ -101,7 +101,6 @@ def setup_server_utils_subcommands(parent_node: CLINode) -> None:
 
 	list_node.callback = stats_list
 
-	# --- Namedays (Hungarian Community-only) ---
 	nd_node = parent_node.create_subcommand(
 		"namedays", description="Configure daily Hungarian name-day posts (Hungarian Community servers only)."
 	)
@@ -114,7 +113,7 @@ def setup_server_utils_subcommands(parent_node: CLINode) -> None:
 		assert ctx.guild is not None
 		if not is_nameday_eligible(ctx.bot, ctx.guild):
 			raise CLIParseError(
-				"Name days are only available on Hungarian-language Community servers where the bot is present.",
+				"Name days are only available on Hungarian-language Community servers.",
 				nd_enable,
 			)
 		target = resolve_channel(ctx.guild, channel)

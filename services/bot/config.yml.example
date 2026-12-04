@@ -41,7 +41,7 @@ modules:
   - suggestions
   - utility
   - defense
-  - reminders
+  - namedays
   - server_stats
   - games
 

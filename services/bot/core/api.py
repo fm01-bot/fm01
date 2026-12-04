@@ -1148,17 +1148,11 @@ class ServerUtilsApi:
 	async def get_reminder(self, reminder_id: int) -> Reminder | None:
 		return await _or_none(self._client.request("GET", f"/reminders/{reminder_id}", Reminder))
 
-	async def user_reminders(self, user_id: int) -> list[Reminder]:
-		return await self._client.request("GET", f"/users/{user_id}/reminders", list[Reminder])
-
 	async def create_reminder(self, body: ReminderCreate) -> Reminder:
 		return await self._client.request("POST", "/reminders", Reminder, body=body)
 
-	async def delete_reminder(self, reminder_id: int, user_id: int | None = None) -> None:
-		if user_id is not None:
-			await self._client.send("DELETE", f"/reminders/{reminder_id}", user_id=user_id)
-		else:
-			await self._client.send("DELETE", f"/reminders/{reminder_id}")
+	async def delete_reminder(self, reminder_id: int) -> None:
+		await self._client.send("DELETE", f"/reminders/{reminder_id}")
 
 	async def all_namedays(self) -> list[GuildNamedayConfig]:
 		return await self._client.request("GET", "/settings/namedays", list[GuildNamedayConfig])

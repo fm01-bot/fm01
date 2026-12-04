@@ -4295,7 +4295,7 @@
     },
     "errors": {
       "not_eligible": {
-        "content": "Name days are only available on Hungarian-language Community servers where the bot is present."
+        "content": "Name days are only available on Hungarian-language Community servers."
       }
     },
     "response": {
@@ -4521,19 +4521,7 @@
         }
       ]
     },
-    "deleted": {
-      "content": "Deleted reminder **#{id}**."
-    },
     "deliver": {
-      "channel": {
-        "content": "{user_mention}",
-        "embeds": [
-          {
-            "description": "{content}\n\n[Jump to original message]({jump_url})",
-            "title": "Reminder"
-          }
-        ]
-      },
       "dm": {
         "embeds": [
           {
@@ -4545,33 +4533,8 @@
     },
     "errors": {
       "limit_reached": {
-        "content": "You already have the maximum number of active reminders (25). Delete one first."
-      },
-      "not_found": {
-        "content": "Could not find reminder **#{id}**."
+        "content": "You already have the maximum number of active reminders (25)."
       }
-    },
-    "list": {
-      "embeds": [
-        {
-          "fields": [
-            {
-              "inline": false,
-              "name": "#{id} — {when.relative}",
-              "value": "{content}"
-            },
-            {
-              "inline": false,
-              "name": "No reminders",
-              "value": "You have no active reminders."
-            }
-          ],
-          "footer": {
-            "text": "Page {page}/{pages}"
-          },
-          "title": "Your Reminders"
-        }
-      ]
     }
   },
   "removemoney": {

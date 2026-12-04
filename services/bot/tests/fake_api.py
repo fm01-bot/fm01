@@ -289,9 +289,6 @@ class FakeServerUtils:
 	async def get_reminder(self, reminder_id: int) -> Reminder | None:
 		return self.reminders.get(reminder_id)
 
-	async def user_reminders(self, user_id: int) -> list[Reminder]:
-		return [r for r in self.reminders.values() if r.user_id == user_id]
-
 	async def create_reminder(self, body: ReminderCreate) -> Reminder:
 		rec = Reminder(
 			id=self._next_reminder_id,
@@ -302,10 +299,8 @@ class FakeServerUtils:
 		self.reminders[rec.id] = rec
 		return rec
 
-	async def delete_reminder(self, reminder_id: int, user_id: int | None = None) -> None:
-		rec = self.reminders.get(reminder_id)
-		if rec is not None and (user_id is None or rec.user_id == user_id):
-			del self.reminders[reminder_id]
+	async def delete_reminder(self, reminder_id: int) -> None:
+		self.reminders.pop(reminder_id, None)
 
 	async def all_namedays(self) -> list[GuildNamedayConfig]:
 		return [
