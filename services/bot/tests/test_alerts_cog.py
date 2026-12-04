@@ -31,6 +31,9 @@ def mock_bot():
 			],
 		}
 	)
+	bot.shard_count = 1
+	bot.shard_ids = [0]
+	bot.shards = {0: MagicMock()}
 	return bot
 
 
@@ -128,6 +131,7 @@ async def test_check_account_records_offline_baseline_for_live_only(alerts_cog, 
 	provider = MagicMock(live_only=True)
 	provider.fetch_latest = AsyncMock(return_value=None)
 	monkeypatch.setattr("cogs.alerts.get_provider", lambda _platform: provider)
+	mock_bot.api.alerts.subscribers = AsyncMock(return_value=[alert(id=1, guild_id=123)])
 	mock_bot.api.alerts.set_baseline = AsyncMock()
 
 	await alerts_cog.check_account(MagicMock(), "twitch", "streamer", "123")
@@ -140,11 +144,29 @@ async def test_check_account_skips_baseline_when_upload_feed_is_empty(alerts_cog
 	provider = MagicMock(live_only=False)
 	provider.fetch_latest = AsyncMock(return_value=None)
 	monkeypatch.setattr("cogs.alerts.get_provider", lambda _platform: provider)
+	mock_bot.api.alerts.subscribers = AsyncMock(return_value=[alert(id=1, guild_id=123)])
 	mock_bot.api.alerts.set_baseline = AsyncMock()
 
 	await alerts_cog.check_account(MagicMock(), "youtube", "@creator", "UC1")
 
 	mock_bot.api.alerts.set_baseline.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_check_account_skips_guilds_on_other_shards(alerts_cog, mock_bot, monkeypatch):
+	mock_bot.shard_count = 4
+	mock_bot.shard_ids = [0]
+	other_shard_guild = 1 << 22  # shard 1
+	provider = MagicMock(live_only=True)
+	provider.fetch_latest = AsyncMock()
+	monkeypatch.setattr("cogs.alerts.get_provider", lambda _platform: provider)
+	mock_bot.api.alerts.subscribers = AsyncMock(return_value=[alert(id=1, guild_id=other_shard_guild)])
+	mock_bot.api.alerts.set_baseline = AsyncMock()
+
+	await alerts_cog.check_account(MagicMock(), "twitch", "streamer", "123")
+
+	provider.fetch_latest.assert_not_awaited()
+	mock_bot.api.alerts.set_baseline.assert_not_awaited()
 
 
 @pytest.mark.asyncio

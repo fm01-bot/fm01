@@ -188,17 +188,6 @@ class Moderation(commands.GroupCog, name="Moderation", group_name="mod"):
 		assert ctx.guild is not None
 		assert isinstance(ctx.author, discord.Member)
 		try:
-			member = await commands.MemberConverter().convert(
-				ctx, str(member.name) if isinstance(member, discord.Member) else member
-			)
-		except commands.MemberNotFound:
-			if not ctx.message.reference:
-				reason = " ".join(
-					[str(member), expires or "", reason or ""] if reason else [str(member), expires or ""]
-				)
-			else:
-				raise commands.MemberNotFound(str(member))
-		try:
 			expiry_date = (
 				datetime.datetime.now(tz=datetime.UTC) + datetime.timedelta(seconds=text_to_seconds(expires))
 				if expires
@@ -541,7 +530,7 @@ class Cases(commands.Cog, name="Cases"):
 	async def list(
 		self,
 		ctx: Context,
-		user: discord.Member | None = None,
+		user: discord.User | None = None,
 		filter: Literal["active", "expired", "all"] | None = None,
 	):
 		assert ctx.guild is not None
