@@ -170,8 +170,17 @@ def _parse_case_id(case_id: str) -> int:
 		raise commands.BadArgument("case_id")
 
 
-def _role_error(ctx: Context, role: discord.Role, action: str) -> str | None:
-	"""Check whether both the author and the bot may assign or remove ``role``."""
+def _role_management_error(ctx: Context, role: discord.Role, action: str) -> str | None:
+	"""Check whether both the author and the bot may assign or remove ``role``.
+
+	Args:
+		ctx: The command's context.
+		role: The role to assign or remove.
+		action: The command's localization key under ``mod`` (for example, ``"temprole"`` or ``"roleall"``).
+
+	Returns:
+		The localization key of the error, or ``None`` if both may manage ``role``.
+	"""
 	guild = ctx.guild
 	assert guild is not None
 	if role.is_default() or role.managed:
@@ -184,10 +193,18 @@ def _role_error(ctx: Context, role: discord.Role, action: str) -> str | None:
 	return None
 
 
-class ConfirmActionView(discord.ui.View):
-	"""Two-button confirmation prompt restricted to the command author."""
+class ConfirmActionView(discord.ui.LayoutView):
+	"""Two-button Components V2 confirmation prompt restricted to the command author."""
 
-	def __init__(self, author_id: int, confirm_label: str, cancel_label: str, *, timeout: float = 30.0) -> None:
+	def __init__(
+		self,
+		author_id: int,
+		prompt: str,
+		confirm_label: str,
+		cancel_label: str,
+		*,
+		timeout: float = 30.0,
+	) -> None:
 		super().__init__(timeout=timeout)
 		self.author_id = author_id
 		self.confirmed: bool | None = None
@@ -196,16 +213,19 @@ class ConfirmActionView(discord.ui.View):
 		self.cancel_button = discord.ui.Button(label=cancel_label, style=discord.ButtonStyle.secondary)
 		self.confirm_button.callback = self._confirm
 		self.cancel_button.callback = self._cancel
-		self.add_item(self.confirm_button)
-		self.add_item(self.cancel_button)
+		self.add_item(
+			discord.ui.Container(
+				discord.ui.TextDisplay(prompt),
+				discord.ui.ActionRow(self.confirm_button, self.cancel_button),
+			)
+		)
 
 	async def interaction_check(self, interaction: discord.Interaction) -> bool:
 		return interaction.user.id == self.author_id
 
 	def _disable_all(self) -> None:
-		for child in self.children:
-			if isinstance(child, discord.ui.Button):
-				child.disabled = True
+		self.confirm_button.disabled = True
+		self.cancel_button.disabled = True
 
 	async def _confirm(self, interaction: discord.Interaction) -> None:
 		self.confirmed = True
@@ -256,11 +276,11 @@ class TempRoleScheduler(ExpiryScheduler[int]):
 @commands.guild_only()
 @app_commands.guild_only()
 class Moderation(commands.GroupCog, name="Moderation", group_name="mod"):
-	def __init__(self, client: Bot, cases: CaseStore, temp_roles: TempRoleScheduler | None = None):
+	def __init__(self, client: Bot, cases: CaseStore):
 		self.client = client
 		self.custom_response = custom_response.CustomResponse(client, "mod")
 		self.cases = cases
-		self.temp_roles = temp_roles or TempRoleScheduler(client)
+		self.temp_roles = TempRoleScheduler(client)
 
 	async def cog_load(self):
 		self.cases.start()
@@ -518,7 +538,7 @@ class Moderation(commands.GroupCog, name="Moderation", group_name="mod"):
 			raise commands.BadArgument("duration")
 		if seconds <= 0:
 			raise commands.BadArgument("duration")
-		if error := _role_error(ctx, role, "temprole"):
+		if error := _role_management_error(ctx, role, "temprole"):
 			await ctx.send(error, role=role)
 			return
 		expires = datetime.datetime.now(tz=datetime.UTC) + datetime.timedelta(seconds=seconds)
@@ -587,25 +607,28 @@ class Moderation(commands.GroupCog, name="Moderation", group_name="mod"):
 			await ctx.send("mod.nick.response", member=member, nickname=nickname)
 
 	async def _confirm_bulk(self, ctx: Context, prompt_key: str, **kwargs: Any) -> bool:
+		prompt = await self.custom_response(prompt_key, ctx, **kwargs)
+		prompt_text = prompt["content"] if isinstance(prompt, dict) and "content" in prompt else str(prompt)
 		confirm_label = await self.custom_response("mod.confirm.confirm", ctx)
 		cancel_label = await self.custom_response("mod.confirm.cancel", ctx)
 		view = ConfirmActionView(
 			ctx.author.id,
+			prompt_text,
 			confirm_label if isinstance(confirm_label, str) else "Confirm",
 			cancel_label if isinstance(cancel_label, str) else "Cancel",
 		)
-		view.message = await ctx.send(prompt_key, view=view, **kwargs)
+		view.message = await ctx.send(view=view)
 		await view.wait()
 		if not view.confirmed:
 			await ctx.send("mod.confirm.cancelled")
 			return False
 		return True
 
-	@command(user=False, permissions=["manage_roles"])
+	@command(user=False, permissions=["administrator"])
 	@commands.bot_has_permissions(manage_roles=True)
 	async def roleall(self, ctx: Context, role: discord.Role):
 		assert ctx.guild is not None
-		if error := _role_error(ctx, role, "roleall"):
+		if error := _role_management_error(ctx, role, "roleall"):
 			await ctx.send(error, role=role)
 			return
 		await ctx.defer()
@@ -625,11 +648,11 @@ class Moderation(commands.GroupCog, name="Moderation", group_name="mod"):
 				failed += 1
 		await ctx.send("mod.roleall.response", role=role, count=updated, failed=failed)
 
-	@command(user=False, permissions=["manage_roles"])
+	@command(user=False, permissions=["administrator"])
 	@commands.bot_has_permissions(manage_roles=True)
 	async def roleremovall(self, ctx: Context, role: discord.Role):
 		assert ctx.guild is not None
-		if error := _role_error(ctx, role, "roleremovall"):
+		if error := _role_management_error(ctx, role, "roleremovall"):
 			await ctx.send(error, role=role)
 			return
 		await ctx.defer()
