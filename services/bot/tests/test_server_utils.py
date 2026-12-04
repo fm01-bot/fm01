@@ -20,7 +20,8 @@ GUILD_ID = 700
 
 def _make_bot() -> MagicMock:
 	bot = MagicMock()
-	bot.user = MagicMock(display_name="fm01")
+	bot.user = MagicMock()
+	bot.user.name = "fm01"
 	bot.settings = GuildSettings(LocalEventBus())
 	bot.api.server_utils = FakeServerUtils()
 	bot.locale_cache = {}
@@ -120,7 +121,7 @@ async def test_namedays_requires_hungarian_community_and_sends_via_webhook():
 	# Calendar lookup & daily dispatch via webhook
 	assert lookup_namedays(8, 20) is not None
 	webhook = MagicMock(spec=discord.Webhook)
-	webhook.name = "fm01 Name Days"
+	webhook.name = "fm01 - Névnapok"
 	webhook.send = AsyncMock()
 	ch = MagicMock(spec=discord.TextChannel)
 	ch.id = 55
@@ -132,7 +133,7 @@ async def test_namedays_requires_hungarian_community_and_sends_via_webhook():
 
 	sent = await cog.dispatch_namedays(datetime.date(2026, 8, 20))
 	assert sent == 1
-	ch.create_webhook.assert_awaited_once_with(name="fm01 Name Days", avatar=None)
+	ch.create_webhook.assert_awaited_once_with(name="fm01 - Névnapok", avatar=None)
 	webhook.send.assert_awaited_once()
 	# Same day does not double-post
 	assert await cog.dispatch_namedays(datetime.date(2026, 8, 20)) == 0
