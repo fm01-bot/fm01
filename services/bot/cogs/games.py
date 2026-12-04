@@ -38,12 +38,12 @@ _HANGMAN_STAGES = (
 	"```\n  +---+\n  |   |\n  O   |\n /|\\  |\n / \\  |\n      |\n=========\n```",
 )
 _RPS_BEATS = {"rock": "scissors", "paper": "rock", "scissors": "paper"}
-_ALNUM_RE = re.compile(r"[^\w]", re.UNICODE)
+_NON_WORD_RE = re.compile(r"[^\w]", re.UNICODE)
 
 
 def normalize_guess(text: str) -> str:
 	"""Normalize a player guess for accent/case/punctuation-tolerant comparison."""
-	return _ALNUM_RE.sub("", text).casefold()
+	return _NON_WORD_RE.sub("", text).casefold()
 
 
 def rps_outcome(first: str, second: str) -> Literal["win", "lose", "draw"]:
@@ -120,8 +120,24 @@ async def _send_ephemeral_payload(interaction: discord.Interaction, payload: dic
 	await interaction.response.send_message(content=content, embeds=embeds, ephemeral=True)
 
 
-class BlackjackView(discord.ui.View):
-	"""Interactive Hit/Stand view for Blackjack."""
+def _apply_layout(view: discord.ui.LayoutView, payload: dict[str, Any], *action_rows: discord.ui.ActionRow) -> None:
+	"""Populate ``view`` with localized Components V2 content followed by ``action_rows``."""
+	view.clear_items()
+	if isinstance(rendered := payload.get("view"), discord.ui.LayoutView):
+		container = next((c for c in rendered.children if isinstance(c, discord.ui.Container)), None)
+		target = container if container is not None else rendered
+		for row in action_rows:
+			target.add_item(row)
+		for child in list(rendered.children):
+			view.add_item(child)
+		rendered.stop()
+	else:
+		text = payload["content"] if "content" in payload else str(payload)
+		view.add_item(discord.ui.Container(discord.ui.TextDisplay(str(text)), *action_rows))
+
+
+class BlackjackView(discord.ui.LayoutView):
+	"""Interactive Components V2 Hit/Stand view for Blackjack."""
 
 	def __init__(
 		self,
@@ -144,20 +160,22 @@ class BlackjackView(discord.ui.View):
 		self.finished = False
 		self._lock = asyncio.Lock()
 
-		hit_btn = discord.ui.Button(label=hit_label, style=discord.ButtonStyle.primary)
-		stand_btn = discord.ui.Button(label=stand_label, style=discord.ButtonStyle.secondary)
-		hit_btn.callback = self._hit
-		stand_btn.callback = self._stand
-		self.add_item(hit_btn)
-		self.add_item(stand_btn)
+		self.hit_btn = discord.ui.Button(label=hit_label, style=discord.ButtonStyle.primary)
+		self.stand_btn = discord.ui.Button(label=stand_label, style=discord.ButtonStyle.secondary)
+		self.hit_btn.callback = self._hit
+		self.stand_btn.callback = self._stand
+		self._action_row = discord.ui.ActionRow(self.hit_btn, self.stand_btn)
+		self.add_item(self._action_row)
+
+	def render(self, payload: dict[str, Any]) -> None:
+		_apply_layout(self, payload, self._action_row)
 
 	async def interaction_check(self, interaction: discord.Interaction) -> bool:
 		return interaction.user.id == self.ctx.author.id
 
 	def _disable_all(self) -> None:
-		for item in self.children:
-			if isinstance(item, discord.ui.Button):
-				item.disabled = True
+		self.hit_btn.disabled = True
+		self.stand_btn.disabled = True
 
 	async def _finish(self, interaction: discord.Interaction, result_key: str, payout: int) -> None:
 		self.finished = True
@@ -175,8 +193,8 @@ class BlackjackView(discord.ui.View):
 			bet=self.bet,
 			payout=payout,
 		)
-		content, embeds = _extract_edit_parts(payload)
-		await interaction.response.edit_message(content=content, embeds=embeds, view=self)
+		self.render(payload)
+		await interaction.response.edit_message(view=self)
 		self.stop()
 
 	async def _resolve_stand(self, interaction: discord.Interaction) -> None:
@@ -212,8 +230,8 @@ class BlackjackView(discord.ui.View):
 				dealer_hand=_format_hand(self.dealer_hand, hide_second=True),
 				bet=self.bet,
 			)
-			content, embeds = _extract_edit_parts(payload)
-			await interaction.response.edit_message(content=content, embeds=embeds, view=self)
+			self.render(payload)
+			await interaction.response.edit_message(view=self)
 
 	async def _stand(self, interaction: discord.Interaction) -> None:
 		async with self._lock:
@@ -239,8 +257,8 @@ class BlackjackView(discord.ui.View):
 					await self.bot.api.economy.add_money(self.ctx.guild.id, self.ctx.author.id, self.bet)
 
 
-class RpsChallengeView(discord.ui.View):
-	"""Button view for PvP Rock-Paper-Scissors. Both players pick here, so neither move is public."""
+class RpsChallengeView(discord.ui.LayoutView):
+	"""Components V2 button view for PvP Rock-Paper-Scissors. Both players pick here, so neither move is public."""
 
 	def __init__(
 		self,
@@ -262,21 +280,26 @@ class RpsChallengeView(discord.ui.View):
 		self.resolved = False
 		self._lock = asyncio.Lock()
 
+		self._buttons: list[discord.ui.Button[Any]] = []
 		for choice in ("rock", "paper", "scissors"):
 			btn = discord.ui.Button(label=labels[choice], style=discord.ButtonStyle.primary)
 			btn.callback = self._make_cb(choice)
-			self.add_item(btn)
+			self._buttons.append(btn)
 		decline_btn = discord.ui.Button(label=labels["decline"], style=discord.ButtonStyle.danger)
 		decline_btn.callback = self._decline
-		self.add_item(decline_btn)
+		self._buttons.append(decline_btn)
+		self._action_row = discord.ui.ActionRow(*self._buttons)
+		self.add_item(self._action_row)
+
+	def render(self, payload: dict[str, Any]) -> None:
+		_apply_layout(self, payload, self._action_row)
 
 	async def interaction_check(self, interaction: discord.Interaction) -> bool:
 		return interaction.user.id in (self.challenger.id, self.opponent.id)
 
 	def _disable_all(self) -> None:
-		for item in self.children:
-			if isinstance(item, discord.ui.Button):
-				item.disabled = True
+		for btn in self._buttons:
+			btn.disabled = True
 
 	async def _refund(self) -> None:
 		"""Return every stake taken so far: the challenger's at the command, the opponent's at their pick."""
@@ -338,8 +361,8 @@ class RpsChallengeView(discord.ui.View):
 						payout=self.bet * 2,
 						**labels,
 					)
-				content, embeds = _extract_edit_parts(payload)
-				await interaction.response.edit_message(content=content, embeds=embeds, view=self)
+				self.render(payload)
+				await interaction.response.edit_message(view=self)
 				self.stop()
 
 		return _cb
@@ -352,8 +375,8 @@ class RpsChallengeView(discord.ui.View):
 			self._disable_all()
 			await self._refund()
 			payload = await _render_embed_payload(self.bot, "games.rps.declined", interaction, opponent=self.opponent)
-			content, embeds = _extract_edit_parts(payload)
-			await interaction.response.edit_message(content=content, embeds=embeds, view=self)
+			self.render(payload)
+			await interaction.response.edit_message(view=self)
 			self.stop()
 
 	async def on_timeout(self) -> None:
@@ -363,8 +386,8 @@ class RpsChallengeView(discord.ui.View):
 				await self._refund()
 
 
-class TicTacToeView(discord.ui.View):
-	"""3x3 interactive Tic-Tac-Toe board with optional economy wager."""
+class TicTacToeView(discord.ui.LayoutView):
+	"""3x3 interactive Components V2 Tic-Tac-Toe board with optional economy wager."""
 
 	def __init__(
 		self,
@@ -386,20 +409,26 @@ class TicTacToeView(discord.ui.View):
 		self.finished = False
 		self._lock = asyncio.Lock()
 
+		self._buttons: list[discord.ui.Button[Any]] = []
 		for idx in range(9):
-			btn = discord.ui.Button(label="\u200b", style=discord.ButtonStyle.secondary, row=idx // 3)
+			btn = discord.ui.Button(label="\u200b", style=discord.ButtonStyle.secondary)
 			btn.callback = self._make_move_cb(idx, btn)
-			self.add_item(btn)
+			self._buttons.append(btn)
+		self._rows = [discord.ui.ActionRow(*self._buttons[r * 3 : r * 3 + 3]) for r in range(3)]
+		for row in self._rows:
+			self.add_item(row)
+
+	def render(self, payload: dict[str, Any]) -> None:
+		_apply_layout(self, payload, *self._rows)
 
 	def _current_player(self) -> discord.Member:
 		return self.player_x if self.turn == "X" else self.player_o
 
 	def _disable_all(self) -> None:
-		for item in self.children:
-			if isinstance(item, discord.ui.Button):
-				item.disabled = True
+		for btn in self._buttons:
+			btn.disabled = True
 
-	def _make_move_cb(self, idx: int, btn: discord.ui.Button):
+	def _make_move_cb(self, idx: int, btn: discord.ui.Button[Any]):
 		async def _cb(interaction: discord.Interaction) -> None:
 			async with self._lock:
 				if self.finished or self.board[idx] is not None:
@@ -455,8 +484,8 @@ class TicTacToeView(discord.ui.View):
 							mark=winner_mark,
 							payout=pot,
 						)
-					content, embeds = _extract_edit_parts(payload)
-					await interaction.response.edit_message(content=content, embeds=embeds, view=self)
+					self.render(payload)
+					await interaction.response.edit_message(view=self)
 					self.stop()
 					return
 
@@ -469,8 +498,8 @@ class TicTacToeView(discord.ui.View):
 					mark=self.turn,
 					bet=self.bet,
 				)
-				content, embeds = _extract_edit_parts(payload)
-				await interaction.response.edit_message(content=content, embeds=embeds, view=self)
+				self.render(payload)
+				await interaction.response.edit_message(view=self)
 
 		return _cb
 
@@ -489,9 +518,7 @@ class TicTacToeView(discord.ui.View):
 					await self.bot.api.economy.add_money(self.guild_id, self.player_x.id, self.bet)
 
 
-class Games(commands.Cog, name="Games"):
-	"""Economy-integrated minigames and standalone fun commands."""
-
+class Games(commands.GroupCog, name="games"):
 	def __init__(self, client: Bot) -> None:
 		self.client = client
 
@@ -567,7 +594,11 @@ class Games(commands.Cog, name="Games"):
 			}
 			# A move typed in the command would be public, so PvP ignores it and both players pick on the buttons.
 			view = RpsChallengeView(self.client, ctx.guild.id, ctx.author, opponent, bet, labels)
-			await ctx.send("games.rps.challenge", challenger=ctx.author, opponent=opponent, bet=bet, view=view)
+			payload = await _render_embed_payload(
+				self.client, "games.rps.challenge", ctx, challenger=ctx.author, opponent=opponent, bet=bet
+			)
+			view.render(payload)
+			await ctx.send(view=view)
 			return
 
 		if choice is None:
@@ -597,7 +628,11 @@ class Games(commands.Cog, name="Games"):
 		if not await self._stake(ctx, bet):
 			return
 		view = TicTacToeView(self.client, ctx.guild.id, ctx.author, opponent, bet)
-		await ctx.send("games.tictactoe.turn", player=ctx.author, mark="X", bet=bet, view=view)
+		payload = await _render_embed_payload(
+			self.client, "games.tictactoe.turn", ctx, player=ctx.author, mark="X", bet=bet
+		)
+		view.render(payload)
+		await ctx.send(view=view)
 
 	@command(l10n_key="blackjack", aliases=["bj"])
 	async def blackjack(self, ctx: Context, bet: commands.Range[int, 0] = 0):
@@ -624,16 +659,19 @@ class Games(commands.Cog, name="Games"):
 		hit_label = await self._label("games.blackjack.hit_button", ctx, "Hit")
 		stand_label = await self._label("games.blackjack.stand_button", ctx, "Stand")
 		view = BlackjackView(self.client, ctx, deck, player_hand, dealer_hand, bet, hit_label, stand_label)
-		await ctx.send(
+		payload = await _render_embed_payload(
+			self.client,
 			"games.blackjack.turn",
+			ctx,
 			player_hand=_format_hand(player_hand),
 			player_score=blackjack_score(player_hand),
 			dealer_hand=_format_hand(dealer_hand, hide_second=True),
 			bet=bet,
-			view=view,
 		)
+		view.render(payload)
+		await ctx.send(view=view)
 
-	@command(l10n_key="hangman", aliases=["akasztofa"])
+	@command(l10n_key="hangman")
 	async def hangman(self, ctx: Context, bet: commands.Range[int, 0] = 0, multiplayer: bool = False):
 		if not await self._stake(ctx, bet):
 			return

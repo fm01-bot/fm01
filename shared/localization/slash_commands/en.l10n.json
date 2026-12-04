@@ -476,6 +476,7 @@
     "name": "emoji",
     "usage": "say emoji [message: 1...20]"
   },
+  "games": "games",
   "giveaway": {
     "desc": "Host and manage giveaways",
     "name": "giveaway"

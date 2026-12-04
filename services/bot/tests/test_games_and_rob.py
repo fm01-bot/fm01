@@ -144,6 +144,7 @@ async def test_blackjack_and_tictactoe_timeout_prevent_free_refund_exploit():
 
 	# Player has 12, dealer already has 20 -> timeout auto-stands and loses (no free refund)
 	bj = BlackjackView(bot, ctx, [], [("7", "♠"), ("5", "♥")], [("K", "♦"), ("Q", "♣")], 100, "Hit", "Stand")
+	assert bj.has_components_v2()
 	await bj.on_timeout()
 	bot.api.economy.add_money.assert_not_awaited()
 
@@ -151,6 +152,7 @@ async def test_blackjack_and_tictactoe_timeout_prevent_free_refund_exploit():
 	px = MagicMock(spec=discord.Member, id=1)
 	po = MagicMock(spec=discord.Member, id=2)
 	ttt = TicTacToeView(bot, GUILD_ID, px, po, 50)
+	assert ttt.has_components_v2()
 	ttt.o_staked = True
 	ttt.turn = "X"
 	await ttt.on_timeout()
@@ -182,13 +184,13 @@ async def test_guessmovie_answered_by_someone_else_pays_nobody():
 	bot.api.economy.add_money.assert_not_awaited()
 
 
-async def _click(view: discord.ui.View, user: discord.Member, label: str) -> MagicMock:
+async def _click(view: discord.ui.LayoutView, user: discord.Member, label: str) -> MagicMock:
 	"""Dispatch a button click the way discord.py does: interaction_check first, then the callback."""
 	interaction = MagicMock()
 	interaction.user = user
 	interaction.response.send_message = AsyncMock()
 	interaction.response.edit_message = AsyncMock()
-	button = next(b for b in view.children if isinstance(b, discord.ui.Button) and b.label == label)
+	button = next(b for b in view.walk_children() if isinstance(b, discord.ui.Button) and b.label == label)
 	if await view.interaction_check(interaction):
 		await button.callback(interaction)
 	return interaction
@@ -212,6 +214,7 @@ async def test_rps_pvp_both_players_pick_with_buttons_so_no_choice_is_public():
 	await cog.rps.callback(cog, ctx, opponent=opponent, bet=10)
 	assert ctx.send.await_args is not None
 	view = ctx.send.await_args.kwargs["view"]
+	assert view.has_components_v2()
 
 	first = await _click(view, challenger, "Paper")
 	first.response.edit_message.assert_not_awaited()  # the opponent still has to pick

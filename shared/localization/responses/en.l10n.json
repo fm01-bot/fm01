@@ -541,124 +541,130 @@
   "games": {
     "blackjack": {
       "bust": {
-        "embeds": [
+        "components": [
           {
-            "description": "Bust! You lost **${bet}**.",
-            "fields": [
+            "components": [
               {
-                "inline": true,
-                "name": "Your Hand ({player_score})",
-                "value": "{player_hand}"
+                "content": "# Blackjack",
+                "type": "text_display"
               },
               {
-                "inline": true,
-                "name": "Dealer ({dealer_score})",
-                "value": "{dealer_hand}"
+                "content": "Bust! You lost **${bet}**.",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
               }
             ],
-            "title": "Blackjack"
+            "type": "container"
           }
         ]
       },
       "hit_button": "Hit",
       "lose": {
-        "embeds": [
+        "components": [
           {
-            "description": "Dealer wins! You lost **${bet}**.",
-            "fields": [
+            "components": [
               {
-                "inline": true,
-                "name": "Your Hand ({player_score})",
-                "value": "{player_hand}"
+                "content": "# Blackjack",
+                "type": "text_display"
               },
               {
-                "inline": true,
-                "name": "Dealer ({dealer_score})",
-                "value": "{dealer_hand}"
+                "content": "Dealer wins! You lost **${bet}**.",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
               }
             ],
-            "title": "Blackjack"
+            "type": "container"
           }
         ]
       },
       "natural": {
-        "embeds": [
+        "components": [
           {
-            "description": "Blackjack! You won **${payout}**!",
-            "fields": [
+            "components": [
               {
-                "inline": true,
-                "name": "Your Hand ({player_score})",
-                "value": "{player_hand}"
+                "content": "# Blackjack",
+                "type": "text_display"
               },
               {
-                "inline": true,
-                "name": "Dealer ({dealer_score})",
-                "value": "{dealer_hand}"
+                "content": "Blackjack! You won **${payout}**!",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
               }
             ],
-            "title": "Blackjack"
+            "type": "container"
           }
         ]
       },
       "push": {
-        "embeds": [
+        "components": [
           {
-            "description": "Push! Your **${bet}** bet was refunded.",
-            "fields": [
+            "components": [
               {
-                "inline": true,
-                "name": "Your Hand ({player_score})",
-                "value": "{player_hand}"
+                "content": "# Blackjack",
+                "type": "text_display"
               },
               {
-                "inline": true,
-                "name": "Dealer ({dealer_score})",
-                "value": "{dealer_hand}"
+                "content": "Push! Your **${bet}** bet was refunded.",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
               }
             ],
-            "title": "Blackjack"
+            "type": "container"
           }
         ]
       },
       "stand_button": "Stand",
       "turn": {
-        "embeds": [
+        "components": [
           {
-            "description": "Choose **Hit** to draw another card or **Stand** to hold (bet: **${bet}**).",
-            "fields": [
+            "components": [
               {
-                "inline": true,
-                "name": "Your Hand ({player_score})",
-                "value": "{player_hand}"
+                "content": "# Blackjack",
+                "type": "text_display"
               },
               {
-                "inline": true,
-                "name": "Dealer",
-                "value": "{dealer_hand}"
+                "content": "Choose **Hit** to draw another card or **Stand** to hold (bet: **${bet}**).",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer:** {dealer_hand}",
+                "type": "text_display"
               }
             ],
-            "title": "Blackjack"
+            "type": "container"
           }
         ]
       },
       "win": {
-        "embeds": [
+        "components": [
           {
-            "description": "You won **${payout}**!",
-            "fields": [
+            "components": [
               {
-                "inline": true,
-                "name": "Your Hand ({player_score})",
-                "value": "{player_hand}"
+                "content": "# Blackjack",
+                "type": "text_display"
               },
               {
-                "inline": true,
-                "name": "Dealer ({dealer_score})",
-                "value": "{dealer_hand}"
+                "content": "You won **${payout}**!",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
               }
             ],
-            "title": "Blackjack"
+            "type": "container"
           }
         ]
       }
@@ -1013,10 +1019,19 @@
     },
     "rps": {
       "challenge": {
-        "embeds": [
+        "components": [
           {
-            "description": "{challenger.mention} challenged {opponent.mention} to Rock-Paper-Scissors (bet: **${bet}**)! Both players pick a move below.",
-            "title": "Rock-Paper-Scissors"
+            "components": [
+              {
+                "content": "# Rock-Paper-Scissors",
+                "type": "text_display"
+              },
+              {
+                "content": "{challenger.mention} challenged {opponent.mention} to Rock-Paper-Scissors (bet: **${bet}**)! Both players pick a move below.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
           }
         ]
       },
@@ -1027,10 +1042,19 @@
       },
       "decline_button": "Decline",
       "declined": {
-        "embeds": [
+        "components": [
           {
-            "description": "{opponent.mention} declined the challenge. Any wager was refunded.",
-            "title": "Rock-Paper-Scissors"
+            "components": [
+              {
+                "content": "# Rock-Paper-Scissors",
+                "type": "text_display"
+              },
+              {
+                "content": "{opponent.mention} declined the challenge. Any wager was refunded.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
           }
         ]
       },
@@ -1055,18 +1079,36 @@
         "ephemeral": true
       },
       "pvp_draw": {
-        "embeds": [
+        "components": [
           {
-            "description": "Draw! {player1.mention} ({choice1}) vs {player2.mention} ({choice2}). Bets refunded.",
-            "title": "Rock-Paper-Scissors"
+            "components": [
+              {
+                "content": "# Rock-Paper-Scissors",
+                "type": "text_display"
+              },
+              {
+                "content": "Draw! {player1.mention} ({choice1}) vs {player2.mention} ({choice2}). Bets refunded.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
           }
         ]
       },
       "pvp_win": {
-        "embeds": [
+        "components": [
           {
-            "description": "{winner.mention} wins **${payout}**!\n{player1.mention}: **{choice1}** vs {player2.mention}: **{choice2}**",
-            "title": "Rock-Paper-Scissors"
+            "components": [
+              {
+                "content": "# Rock-Paper-Scissors",
+                "type": "text_display"
+              },
+              {
+                "content": "{winner.mention} wins **${payout}**!\n{player1.mention}: **{choice1}** vs {player2.mention}: **{choice2}**",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
           }
         ]
       },
@@ -1081,10 +1123,19 @@
     },
     "tictactoe": {
       "draw": {
-        "embeds": [
+        "components": [
           {
-            "description": "It's a draw between {player_x.mention} and {player_o.mention}! Any wagers were refunded.",
-            "title": "Tic-Tac-Toe"
+            "components": [
+              {
+                "content": "# Tic-Tac-Toe",
+                "type": "text_display"
+              },
+              {
+                "content": "It's a draw between {player_x.mention} and {player_o.mention}! Any wagers were refunded.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
           }
         ]
       },
@@ -1092,18 +1143,36 @@
         "content": "It is not your turn."
       },
       "turn": {
-        "embeds": [
+        "components": [
           {
-            "description": "{player.mention}'s turn (**{mark}**). Bet: **${bet}**.",
-            "title": "Tic-Tac-Toe"
+            "components": [
+              {
+                "content": "# Tic-Tac-Toe",
+                "type": "text_display"
+              },
+              {
+                "content": "{player.mention}'s turn (**{mark}**). Bet: **${bet}**.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
           }
         ]
       },
       "win": {
-        "embeds": [
+        "components": [
           {
-            "description": "{winner.mention} (**{mark}**) wins **${payout}**!",
-            "title": "Tic-Tac-Toe"
+            "components": [
+              {
+                "content": "# Tic-Tac-Toe",
+                "type": "text_display"
+              },
+              {
+                "content": "{winner.mention} (**{mark}**) wins **${payout}**!",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
           }
         ]
       }

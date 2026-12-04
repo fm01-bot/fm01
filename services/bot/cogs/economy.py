@@ -206,7 +206,7 @@ class Economy(commands.GroupCog, name="Economy", group_name="economy"):
 			return
 
 		if random_helper.randbool():
-			max_steal = max(minimum_cash, target_bal.cash // 2)
+			max_steal = max(minimum_cash, target_bal.cash // 4)
 			amount = random.randint(minimum_cash, min(target_bal.cash, max_steal))
 			try:
 				await self.ledger.transfer(ctx.guild.id, member.id, ctx.author.id, amount)
