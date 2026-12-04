@@ -94,7 +94,7 @@ class Namedays(commands.Cog, name="Namedays"):
 		webhook = self._webhooks.get(channel.id)
 		if webhook is not None or not self.client.user:
 			return webhook
-		name = f"{self.client.user.display_name} Name Days"
+		name = f"{self.client.user.name} - Névnapok"
 		try:
 			webhooks = await channel.webhooks()
 			webhook = discord.utils.get(webhooks, name=name)
