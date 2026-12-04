@@ -3879,7 +3879,7 @@
       }
     },
     "lock": {
-      "reason": "Channel locked by {moderator.name}",
+      "reason": "Locked by {moderator.name}",
       "response": {
         "embeds": [
           {
@@ -3980,7 +3980,7 @@
           "content": "You cannot change {member.mention}'s nickname because their highest role is at or above yours."
         }
       },
-      "reason": "Nickname changed by {moderator.name}",
+      "reason": "Changed by {moderator.name}",
       "reset": {
         "content": "Reset {member.mention}'s nickname."
       },
@@ -4149,7 +4149,7 @@
       }
     },
     "unlock": {
-      "reason": "Channel unlocked by {moderator.name}",
+      "reason": "Unlocked by {moderator.name}",
       "response": {
         "embeds": [
           {
