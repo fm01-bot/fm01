@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 import asyncpg
 from api import AUTOROLE_SETTING, MAX_AUTOROLES, AutoRoles, ErrorCode
 
 from app.errors import ApiError
 from app.events import Announcer
 
-__all__ = ("AutoRoleStore",)
+__all__ = ("AutoRoleKind", "AutoRoleStore")
+
+type AutoRoleKind = Literal["member", "bot"]
 
 
 async def _lock(conn: asyncpg.Connection, guild_id: int) -> None:
@@ -39,14 +43,14 @@ class AutoRoleStore:
 		"""Get a guild's autoroles, in the order they were added. Empty if it has none."""
 		return await _roles(self._db, guild_id)
 
-	async def add(self, guild_id: int, role_id: int, origin: str | None, *, kind: str = "member") -> AutoRoles:
+	async def add(self, guild_id: int, role_id: int, origin: str | None, *, kind: AutoRoleKind = "member") -> AutoRoles:
 		"""Add a role to a guild's autoroles. Adding one it already has changes nothing.
 
 		Args:
 			guild_id: The guild.
 			role_id: The role.
 			origin: The calling bot instance.
-			kind: ``"member"`` for human joiners or ``"bot"`` for bot joiners.
+			kind: ``"member"`` or ``"bot"``.
 
 		Returns:
 			The stored autoroles.
@@ -68,7 +72,9 @@ class AutoRoleStore:
 		await self._announcer.setting_changed(AUTOROLE_SETTING, guild_id, origin)
 		return current
 
-	async def remove(self, guild_id: int, role_id: int, origin: str | None, *, kind: str = "member") -> AutoRoles:
+	async def remove(
+		self, guild_id: int, role_id: int, origin: str | None, *, kind: AutoRoleKind = "member"
+	) -> AutoRoles:
 		"""Remove a role from a guild's autoroles. Removing one it doesn't have changes nothing.
 
 		Args:

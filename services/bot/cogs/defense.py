@@ -160,7 +160,7 @@ def render_audio_captcha(code: str) -> io.BytesIO | None:
 
 
 class VerifyCodeModal(discord.ui.Modal):
-	"""Modal accepting the member's CAPTCHA answer."""
+	"""Modal accepting the member's verification answer."""
 
 	def __init__(self, cog: Defense, title: str, input_label: str, placeholder: str) -> None:
 		super().__init__(title=title)
@@ -172,19 +172,30 @@ class VerifyCodeModal(discord.ui.Modal):
 		await self.cog.handle_verification_answer(interaction, str(self.answer.value))
 
 
-class VerifySubmitView(discord.ui.View):
-	"""Ephemeral view attached to a CAPTCHA challenge to open the answer modal."""
+class VerifySubmitView(discord.ui.LayoutView):
+	"""Ephemeral Components V2 verification challenge with a button to open the answer modal."""
 
-	def __init__(self, cog: Defense, button_label: str) -> None:
+	def __init__(
+		self,
+		cog: Defense,
+		prompt: str,
+		button_label: str,
+		*,
+		media: discord.ui.MediaGallery | discord.ui.File | None = None,
+	) -> None:
 		super().__init__(timeout=_CHALLENGE_TTL_SECONDS)
 		self.cog = cog
 		btn = discord.ui.Button(label=button_label, style=discord.ButtonStyle.success)
 		btn.callback = self._open_modal
-		self.add_item(btn)
+		items: list[discord.ui.Item[Any]] = [discord.ui.TextDisplay(prompt)]
+		if media is not None:
+			items.append(media)
+		items.append(discord.ui.ActionRow(btn))
+		self.add_item(discord.ui.Container(*items))
 
 	async def _open_modal(self, interaction: discord.Interaction) -> None:
 		title = await self.cog._text("defense.verify.modal.title", interaction, "Verification")
-		label = await self.cog._text("defense.verify.modal.label", interaction, "CAPTCHA code")
+		label = await self.cog._text("defense.verify.modal.label", interaction, "Verification code")
 		placeholder = await self.cog._text("defense.verify.modal.placeholder", interaction, "Enter the code")
 		await interaction.response.send_modal(VerifyCodeModal(self.cog, title, label, placeholder))
 
@@ -279,32 +290,28 @@ class Defense(commands.Cog, name="Defense"):
 			logger.debug(f"Failed to update auto-nickname for {member.id} in guild {guild.id}")
 
 	async def post_verification_panel(self, guild: discord.Guild, channel: discord.TextChannel) -> discord.Message:
-		"""Post a localized verification panel with a persistent Verify button and save its message ID."""
+		"""Post a localized Components V2 verification panel with a persistent Verify button and save its message ID."""
 		button_label = await self._text("defense.verify.button", guild, "Verify")
-		view = discord.ui.View(timeout=None)
-		view.add_item(VerifyPanelButton(label=button_label))
-		payload = await self.client.custom_response.get_message(
-			"defense.verify.panel", guild, convert_embeds=True, guild=guild
+		action_row = discord.ui.ActionRow(
+			discord.ui.Button(label=button_label, style=discord.ButtonStyle.success, custom_id="verify:start")
 		)
-		if isinstance(payload, dict):
-			raw_content = payload.get("content")
-			raw_embeds = payload.get("embeds")
-			embeds: list[discord.Embed] = (
-				raw_embeds
-				if isinstance(raw_embeds, list)
-				else ([payload["embed"]] if isinstance(payload.get("embed"), discord.Embed) else [])
-			)
-			sent = await channel.send(
-				content=str(raw_content) if raw_content is not None else None, embeds=embeds, view=view
-			)
+		payload = await self.client.custom_response.get_message("defense.verify.panel", guild, guild=guild)
+		if isinstance(payload, dict) and isinstance(view := payload.get("view"), discord.ui.LayoutView):
+			container = next((c for c in view.children if isinstance(c, discord.ui.Container)), None)
+			(container or view).add_item(action_row)
 		else:
-			sent = await channel.send(content=str(payload), view=view)
+			text = payload["content"] if isinstance(payload, dict) and "content" in payload else str(payload)
+			view = discord.ui.LayoutView(timeout=None)
+			view.add_item(discord.ui.Container(discord.ui.TextDisplay(text), action_row))
+		sent = await channel.send(view=view)
+		# VerifyPanelButton is a DynamicItem, so keeping the LayoutView alive would only leak memory.
+		view.stop()
 		updated = await self.client.api.defense.set_verification_message(guild.id, sent.id)
 		self.defense.remember(guild.id, updated)
 		return sent
 
 	async def start_verification(self, interaction: discord.Interaction) -> None:
-		"""Start a CAPTCHA verification challenge for the member who clicked Verify."""
+		"""Start a verification challenge for the member who clicked Verify."""
 		guild = interaction.guild
 		if guild is None or not isinstance(interaction.user, discord.Member):
 			return
@@ -331,7 +338,6 @@ class Defense(commands.Cog, name="Defense"):
 			now + _CHALLENGE_TTL_SECONDS,
 		)
 		submit_label = await self._text("defense.verify.submit_button", interaction, "Enter Code")
-		view = VerifySubmitView(self, submit_label)
 
 		if vcfg.mode == "image":
 			buf = await asyncio.to_thread(render_image_captcha, code)
@@ -341,8 +347,14 @@ class Defense(commands.Cog, name="Defense"):
 				"Enter the code shown in the image.",
 				attempts=vcfg.max_attempts,
 			)
+			view = VerifySubmitView(
+				self,
+				prompt,
+				submit_label,
+				media=discord.ui.MediaGallery(discord.MediaGalleryItem("attachment://verification.png")),
+			)
 			await interaction.response.send_message(
-				content=prompt, file=discord.File(buf, filename="captcha.png"), view=view, ephemeral=True
+				file=discord.File(buf, filename="verification.png"), view=view, ephemeral=True
 			)
 		elif vcfg.mode == "audio":
 			buf = await asyncio.to_thread(render_audio_captcha, code)
@@ -356,8 +368,14 @@ class Defense(commands.Cog, name="Defense"):
 				"Listen to the audio and enter the code.",
 				attempts=vcfg.max_attempts,
 			)
+			view = VerifySubmitView(
+				self,
+				prompt,
+				submit_label,
+				media=discord.ui.File("attachment://verification.wav"),
+			)
 			await interaction.response.send_message(
-				content=prompt, file=discord.File(buf, filename="captcha.wav"), view=view, ephemeral=True
+				file=discord.File(buf, filename="verification.wav"), view=view, ephemeral=True
 			)
 		else:
 			prompt = await self._text(
@@ -367,10 +385,11 @@ class Defense(commands.Cog, name="Defense"):
 				code=code,
 				attempts=vcfg.max_attempts,
 			)
-			await interaction.response.send_message(content=prompt, view=view, ephemeral=True)
+			view = VerifySubmitView(self, prompt, submit_label)
+			await interaction.response.send_message(view=view, ephemeral=True)
 
 	async def handle_verification_answer(self, interaction: discord.Interaction, submitted: str) -> None:
-		"""Validate a member's submitted CAPTCHA code and grant the verified role on success."""
+		"""Validate a member's submitted verification code and grant the verified role on success."""
 		guild = interaction.guild
 		if guild is None or not isinstance(interaction.user, discord.Member):
 			return

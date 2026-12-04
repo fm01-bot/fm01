@@ -6,7 +6,7 @@ import datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import discord
-from cogs.defense import Defense, render_audio_captcha, render_image_captcha
+from cogs.defense import Defense, VerifySubmitView, render_audio_captcha, render_image_captcha
 from cogs.join_leave import JoinLeave
 from core.clustering import LocalEventBus
 from core.settings import GuildSettings
@@ -198,6 +198,11 @@ async def test_verification_flow_and_captcha_renderers():
 	interaction.response.send_message = AsyncMock()
 
 	await cog.start_verification(interaction)
+	assert interaction.response.send_message.await_args is not None
+	sent_view = interaction.response.send_message.await_args.kwargs["view"]
+	assert isinstance(sent_view, VerifySubmitView)
+	assert sent_view.has_components_v2()
+	assert "content" not in interaction.response.send_message.await_args.kwargs
 	expected_code = cog._challenges[(GUILD_ID, 88)][0]
 
 	# Wrong answer decrements attempts

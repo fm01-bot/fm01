@@ -264,7 +264,7 @@
           "content": "You are already verified."
         },
         "audio_unavailable": {
-          "content": "Audio CAPTCHA is not available on this bot instance right now."
+          "content": "Audio verification is not available on this bot instance right now."
         },
         "disabled": {
           "content": "Verification is currently disabled on this server."
@@ -283,15 +283,24 @@
         "content": "Too many incorrect attempts. Click Verify again to get a new challenge."
       },
       "modal": {
-        "label": "CAPTCHA Code",
+        "label": "Verification Code",
         "placeholder": "Type the verification code here",
         "title": "Server Verification"
       },
       "panel": {
-        "embeds": [
+        "components": [
           {
-            "description": "Click the **Verify** button below and complete the CAPTCHA to gain access to **{guild.name}**.",
-            "title": "Server Verification"
+            "components": [
+              {
+                "content": "# Server Verification",
+                "type": "text_display"
+              },
+              {
+                "content": "Click the **Verify** button below and complete the verification challenge to gain access to **{guild.name}**.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
           }
         ]
       },
@@ -300,7 +309,7 @@
         "code": "Click **Enter Code** and type `{code}` to verify ({attempts} attempt(s) left).",
         "image": "Read the code in the image and click **Enter Code** to submit it ({attempts} attempt(s) left)."
       },
-      "reason": "Passed CAPTCHA verification",
+      "reason": "Passed verification",
       "submit_button": "Enter Code",
       "success": {
         "content": "You are now verified and received {role.mention}!"
