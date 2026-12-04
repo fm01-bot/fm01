@@ -3706,6 +3706,43 @@
       }
     }
   },
+  "namedays": {
+    "daily": {
+      "embeds": [
+        {
+          "description": "Today's name days ({date}): **{names}**",
+          "fields": [
+            {
+              "inline": false,
+              "name": "Also celebrating",
+              "value": "{other}"
+            }
+          ],
+          "title": "Name Days"
+        }
+      ]
+    },
+    "errors": {
+      "not_eligible": {
+        "content": "Name days are only available on Hungarian-language Community servers."
+      }
+    },
+    "response": {
+      "embeds": [
+        {
+          "description": "Main name days on **{date}**: **{names}**",
+          "fields": [
+            {
+              "inline": false,
+              "name": "Other name days",
+              "value": "{other}"
+            }
+          ],
+          "title": "Hungarian Name Days"
+        }
+      ]
+    }
+  },
   "pay": {
     "errors": {
       "balance": {
@@ -3898,6 +3935,34 @@
       "unchanged": {
         "content": "Your roles didn't change.",
         "ephemeral": true
+      }
+    }
+  },
+  "reminders": {
+    "created": {
+      "embeds": [
+        {
+          "description": "I'll remind you in **{duration}** ({when.relative}):\n{content}",
+          "footer": {
+            "text": "Reminder #{id}"
+          },
+          "title": "Reminder Scheduled"
+        }
+      ]
+    },
+    "deliver": {
+      "dm": {
+        "embeds": [
+          {
+            "description": "{content}\n\n[Jump to original message]({jump_url})",
+            "title": "Reminder"
+          }
+        ]
+      }
+    },
+    "errors": {
+      "limit_reached": {
+        "content": "You already have the maximum number of active reminders (25)."
       }
     }
   },

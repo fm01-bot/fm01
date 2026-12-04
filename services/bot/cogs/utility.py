@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import datetime
 import io
 import logging
 import os
@@ -10,10 +11,17 @@ from typing import Literal
 
 import aiohttp
 import discord
+from args import FormatDateTime
 from core import Bot, Context, command
 from discord.ext import commands
+from helpers import seconds_to_text, text_to_seconds
+from helpers.scheduler import ExpiryScheduler
+
+from api import ReminderCreate
 
 logger = logging.getLogger(__name__)
+
+MAX_REMINDER_SECONDS = 365 * 24 * 60 * 60  # 1 year
 
 type UnitKind = Literal["distance", "weight", "currency", "crypto"]
 
@@ -306,14 +314,56 @@ def error_key(code: str) -> str:
 	return "download.errors.failed"
 
 
+class ReminderScheduler(ExpiryScheduler[int]):
+	"""Fires due personal reminders via DM."""
+
+	async def fetch_pending(self) -> list[tuple[int, int, datetime.datetime]]:
+		return [(r.id, 0, r.remind_at) for r in await self.bot.api.server_utils.pending_reminders()]
+
+	async def process_expired(self, key: int, guild_id: int) -> None:
+		record = await self.bot.api.server_utils.get_reminder(key)
+		if record is None:
+			return
+		user = self.bot.get_user(record.user_id)
+		if user is None:
+			try:
+				user = await self.bot.fetch_user(record.user_id)
+			except discord.HTTPException:
+				user = None
+
+		if user is not None:
+			guild = self.bot.get_guild(record.guild_id) if record.guild_id else None
+			payload = await self.bot.custom_response.get_message(
+				"reminders.deliver.dm",
+				guild,
+				convert_embeds=True,
+				content=record.content,
+				jump_url=record.message_url,
+			)
+			try:
+				if isinstance(payload, dict):
+					await user.send(**payload)
+				else:
+					await user.send(content=str(payload))
+			except discord.HTTPException:
+				logger.debug(f"Could not deliver reminder {record.id} to user {record.user_id}")
+
+		await self.bot.api.server_utils.delete_reminder(record.id)
+
+
 class Utility(commands.GroupCog, name="Utility", group_name="utility"):
 	def __init__(self, client: Bot) -> None:
 		self.client = client
 		self.rates = ExchangeRates()
 		url = os.getenv("COBALT_URL")
 		self.cobalt = Cobalt(url, os.getenv("COBALT_API_KEY")) if url else None
+		self.reminders = ReminderScheduler(client)
+
+	async def cog_load(self) -> None:
+		self.reminders.start()
 
 	async def cog_unload(self) -> None:
+		self.reminders.stop()
 		await self.rates.close()
 		if self.cobalt:
 			await self.cobalt.close()
@@ -380,6 +430,42 @@ class Utility(commands.GroupCog, name="Utility", group_name="utility"):
 			return
 
 		await ctx.send("download.success", files=files, link=link)
+
+	@command(aliases=["reminder", "remindme"])
+	async def remind(self, ctx: Context, duration: str, *, message: commands.Range[str, 1, 1000]) -> None:
+		try:
+			seconds = text_to_seconds(duration)
+		except (ValueError, TypeError):
+			raise commands.BadArgument("duration")
+		if seconds <= 0 or seconds > MAX_REMINDER_SECONDS:
+			raise commands.BadArgument("duration")
+
+		remind_at = datetime.datetime.now(tz=datetime.UTC) + datetime.timedelta(seconds=seconds)
+		guild_id = ctx.guild.id if ctx.guild else None
+		channel_id = ctx.channel.id
+		jump_url = ctx.message.jump_url if ctx.message else None
+		try:
+			record = await self.client.api.server_utils.create_reminder(
+				ReminderCreate(
+					user_id=ctx.author.id,
+					guild_id=guild_id,
+					channel_id=channel_id,
+					message_url=jump_url,
+					content=message,
+					remind_at=remind_at,
+				)
+			)
+		except ValueError:
+			await ctx.send("reminders.errors.limit_reached")
+			return
+		self.reminders.schedule_at(record.id, 0, remind_at)
+		await ctx.send(
+			"reminders.created",
+			id=record.id,
+			duration=seconds_to_text(seconds),
+			when=FormatDateTime(remind_at, "R"),
+			content=message,
+		)
 
 
 async def setup(client: Bot) -> None:

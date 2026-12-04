@@ -5,6 +5,7 @@ Error codes become `InsufficientFunds` or `ValueError`. Transport failures becom
 
 from __future__ import annotations
 
+import datetime
 import logging
 import re
 from collections.abc import Awaitable, Sequence
@@ -61,8 +62,10 @@ from api import (
 	GuildBearTrap,
 	GuildLocale,
 	GuildLogConfig,
+	GuildNamedayConfig,
 	GuildPrefix,
 	GuildReactionRoles,
+	GuildServerStats,
 	GuildStarboards,
 	Leaderboard,
 	LeaderboardEntry,
@@ -78,16 +81,21 @@ from api import (
 	MessageCount,
 	MessageIds,
 	MoveRequest,
+	NamedayConfig,
+	NamedaySentDate,
 	NewSuggestion,
 	OpenTicketCount,
 	PanelMessage,
 	PendingCase,
 	Prefix,
 	ReactionRolePanel,
+	Reminder,
+	ReminderCreate,
 	RemovedAlerts,
 	RemoveMoneyRequest,
 	Retention,
 	ServerDefenseConfig,
+	ServerStatsConfig,
 	ShopItem,
 	Snapshot,
 	SnapshotCreate,
@@ -136,6 +144,7 @@ __all__ = (
 	"InsufficientFunds",
 	"LevelsApi",
 	"LogApi",
+	"ServerUtilsApi",
 	"SettingsApi",
 	"ShopApi",
 	"SnapshotsApi",
@@ -216,6 +225,7 @@ class ApiClient:
 		self.automod = AutoModApi(self)
 		self.autorole = AutoRoleApi(self)
 		self.defense = DefenseApi(self)
+		self.server_utils = ServerUtilsApi(self)
 		self.log = LogApi(self)
 		self.cases = CasesApi(self)
 		self.tickets = TicketsApi(self)
@@ -1113,6 +1123,50 @@ class DefenseApi:
 	async def set_autonick(self, guild_id: int, config: AutoNickConfig) -> AutoNickConfig:
 		"""Replace a guild's role-based auto-nickname rules."""
 		return await self._client.request("PUT", f"/guilds/{guild_id}/settings/autonick", AutoNickConfig, body=config)
+
+
+class ServerUtilsApi:
+	"""Server stats channels, personal reminders, and Hungarian Community name-day operations."""
+
+	def __init__(self, client: ApiClient) -> None:
+		self._client = client
+
+	async def all_stats(self) -> list[GuildServerStats]:
+		return await self._client.request("GET", "/settings/server-stats", list[GuildServerStats])
+
+	async def get_stats(self, guild_id: int) -> ServerStatsConfig:
+		return await self._client.request("GET", f"/guilds/{guild_id}/settings/server-stats", ServerStatsConfig)
+
+	async def set_stats(self, guild_id: int, config: ServerStatsConfig) -> ServerStatsConfig:
+		return await self._client.request(
+			"PUT", f"/guilds/{guild_id}/settings/server-stats", ServerStatsConfig, body=config
+		)
+
+	async def pending_reminders(self) -> list[Reminder]:
+		return await self._client.request("GET", "/reminders/pending", list[Reminder])
+
+	async def get_reminder(self, reminder_id: int) -> Reminder | None:
+		return await _or_none(self._client.request("GET", f"/reminders/{reminder_id}", Reminder))
+
+	async def create_reminder(self, body: ReminderCreate) -> Reminder:
+		return await self._client.request("POST", "/reminders", Reminder, body=body)
+
+	async def delete_reminder(self, reminder_id: int) -> None:
+		await self._client.send("DELETE", f"/reminders/{reminder_id}")
+
+	async def all_namedays(self) -> list[GuildNamedayConfig]:
+		return await self._client.request("GET", "/settings/namedays", list[GuildNamedayConfig])
+
+	async def get_namedays(self, guild_id: int) -> NamedayConfig:
+		return await self._client.request("GET", f"/guilds/{guild_id}/settings/namedays", NamedayConfig)
+
+	async def set_namedays(self, guild_id: int, config: NamedayConfig) -> NamedayConfig:
+		return await self._client.request("PUT", f"/guilds/{guild_id}/settings/namedays", NamedayConfig, body=config)
+
+	async def mark_nameday_sent(self, guild_id: int, sent_date: datetime.date) -> None:
+		await self._client.send(
+			"POST", f"/guilds/{guild_id}/settings/namedays/sent", body=NamedaySentDate(sent_date=sent_date)
+		)
 
 
 class LogApi:
