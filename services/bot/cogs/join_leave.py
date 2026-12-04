@@ -119,7 +119,7 @@ class JoinLeave(commands.Cog, name="JoinLeave"):
 			logger.debug(f"Failed to send {kind} message in {cfg.channel_id} for guild {member.guild.id}")
 
 	async def _grant_autoroles(self, member: discord.Member, *, is_bot: bool = False) -> None:
-		"""Gives ``member`` the guild's human or bot autoroles that still exist."""
+		"""Gives ``member`` the guild's autoroles that still exist."""
 		config = await self.autorole.get(member.guild.id)
 		role_ids = config.bot_role_ids if is_bot else config.role_ids
 		roles = [role for role in map(member.guild.get_role, role_ids) if role is not None]

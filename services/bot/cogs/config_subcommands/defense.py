@@ -23,7 +23,7 @@ def _parse_user_id(raw: str) -> int | None:
 
 def setup_defense_subcommands(parent_node: CLINode) -> CLINode:
 	root = parent_node.create_subcommand(
-		"defense", description="Configure antialt, whitelist, verification CAPTCHA, and role auto-nicknames."
+		"defense", description="Configure antialt, whitelist, verification, and role auto-nicknames."
 	)
 
 	# --- Antialt ---
@@ -125,11 +125,11 @@ def setup_defense_subcommands(parent_node: CLINode) -> CLINode:
 	wl_rem.callback = wl_rem_cb
 
 	# --- Verification ---
-	ver_node = root.create_subcommand("verify", description="Configure CAPTCHA verification panel.")
+	ver_node = root.create_subcommand("verify", description="Configure the verification panel.")
 	ver_set = ver_node.create_subcommand("setup", description="Configure and post the verification panel.")
 	ver_set.add_argument("channel", required=True, help="Verification channel")
 	ver_set.add_argument("role", required=True, help="Verified role to grant")
-	ver_set.add_option("mode", "m", help="CAPTCHA mode: code, image, or audio (default: code)")
+	ver_set.add_option("mode", "m", help="Verification mode: code, image, or audio (default: code)")
 	ver_set.add_option("attempts", "a", help="Max attempts 1-10 (default: 3)")
 
 	async def ver_setup_cb(
