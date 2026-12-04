@@ -59,17 +59,10 @@ async def test_server_stats_and_reminders_round_trip(api, events):
 	assert created.status_code == 201
 	rid = created.json()["id"]
 
-	user_list = (await api.client.get("/internal/users/55/reminders", headers=api.internal)).json()
-	assert [r["id"] for r in user_list] == [rid]
+	pending = (await api.client.get("/internal/reminders/pending", headers=api.internal)).json()
+	assert [r["id"] for r in pending] == [rid]
 
-	# Cross-user deletion must leave the reminder intact
-	wrong_user_del = await api.client.delete(
-		f"/internal/reminders/{rid}", params={"user_id": "99"}, headers=api.internal
-	)
-	assert wrong_user_del.status_code == 204
-	assert (await api.client.get(f"/internal/reminders/{rid}", headers=api.internal)).status_code == 200
-
-	deleted = await api.client.delete(f"/internal/reminders/{rid}", params={"user_id": "55"}, headers=api.internal)
+	deleted = await api.client.delete(f"/internal/reminders/{rid}", headers=api.internal)
 	assert deleted.status_code == 204
 	assert (await api.client.get(f"/internal/reminders/{rid}", headers=api.internal)).status_code == 404
 	assert [e["key"] for e in await events.drain()] == ["server_stats"]

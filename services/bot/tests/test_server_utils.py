@@ -1,4 +1,4 @@
-"""Tests for PR 5: server stats channels, personal reminders, and Hungarian Community-only name days."""
+"""Tests for PR 5: server stats channels, DM personal reminders in Utility, and Hungarian Community name days."""
 
 from __future__ import annotations
 
@@ -6,8 +6,9 @@ import datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import discord
-from cogs.reminders import Reminders, ReminderScheduler
-from cogs.server_stats import ServerStats, is_nameday_eligible, lookup_namedays
+from cogs.namedays import Namedays, is_nameday_eligible, lookup_namedays
+from cogs.server_stats import ServerStats
+from cogs.utility import ReminderScheduler, Utility
 from core.clustering import LocalEventBus
 from core.settings import GuildSettings
 from tests.fake_api import FakeServerUtils
@@ -19,6 +20,7 @@ GUILD_ID = 700
 
 def _make_bot() -> MagicMock:
 	bot = MagicMock()
+	bot.user = MagicMock(display_name="fm01")
 	bot.settings = GuildSettings(LocalEventBus())
 	bot.api.server_utils = FakeServerUtils()
 	bot.locale_cache = {}
@@ -26,7 +28,6 @@ def _make_bot() -> MagicMock:
 	bot.shard_ids = [0]
 	bot.shards = {0: MagicMock()}
 	bot.custom_response.get_message = AsyncMock(return_value={"content": "reminder!"})
-	bot.custom_response.get_list = AsyncMock(return_value=[{"content": "list"}])
 	return bot
 
 
@@ -57,10 +58,11 @@ async def test_stats_refresh_edits_only_when_name_changes():
 	ch.edit.assert_not_awaited()
 
 
-async def test_reminder_create_list_delete_and_delivery():
+async def test_reminder_create_and_dm_only_delivery():
 	bot = _make_bot()
+	cog = Utility(bot)
 	scheduler = MagicMock(spec=ReminderScheduler)
-	cog = Reminders(bot, scheduler)
+	cog.reminders = scheduler
 
 	ctx = MagicMock()
 	ctx.author = MagicMock(spec=discord.Member, id=55)
@@ -73,39 +75,33 @@ async def test_reminder_create_list_delete_and_delivery():
 	scheduler.schedule_at.assert_called_once()
 	assert len(bot.api.server_utils.reminders) == 1
 
-	# Deliver reminder in origin channel
+	# Deliver reminder ONLY via DM (never in guild channel)
 	channel = MagicMock(spec=discord.TextChannel)
 	channel.send = AsyncMock()
 	guild = MagicMock(spec=discord.Guild, id=GUILD_ID)
 	guild.get_channel_or_thread = MagicMock(return_value=channel)
 	bot.get_guild = MagicMock(return_value=guild)
-	bot.get_user = MagicMock(return_value=MagicMock(spec=discord.User, id=55, send=AsyncMock()))
+	user = MagicMock(spec=discord.User, id=55, send=AsyncMock())
+	bot.get_user = MagicMock(return_value=user)
 
 	real_sched = ReminderScheduler(bot)
 	rid = next(iter(bot.api.server_utils.reminders))
-	await real_sched.process_expired(rid, GUILD_ID)
-	channel.send.assert_awaited_once()
+	await real_sched.process_expired(rid, 0)
+	user.send.assert_awaited_once()
+	channel.send.assert_not_awaited()
 	assert rid not in bot.api.server_utils.reminders
 
-	# Delete nonexistent
-	await cog.delete.callback(cog, ctx, 999)
-	assert ctx.send.await_args is not None
-	assert ctx.send.await_args.args[0] == "reminders.errors.not_found"
 
-
-async def test_namedays_requires_hungarian_community_and_bot_membership():
+async def test_namedays_requires_hungarian_community_and_sends_via_webhook():
 	bot = _make_bot()
 	guild = MagicMock(spec=discord.Guild)
 	guild.id = GUILD_ID
 	guild.features = ["COMMUNITY"]
 	guild.preferred_locale = discord.Locale.hungarian
-
-	# Not in guild -> ineligible
-	bot.get_guild = MagicMock(return_value=None)
-	assert is_nameday_eligible(bot, guild) is False
-
-	# In guild, HU, COMMUNITY -> eligible
+	guild.me = MagicMock(avatar=None)
 	bot.get_guild = MagicMock(return_value=guild)
+
+	assert is_nameday_eligible(bot, None) is False
 	assert is_nameday_eligible(bot, guild) is True
 
 	# Non-community -> ineligible
@@ -121,16 +117,22 @@ async def test_namedays_requires_hungarian_community_and_bot_membership():
 	bot.locale_cache[GUILD_ID] = "hu"
 	assert is_nameday_eligible(bot, guild) is True
 
-	# Calendar lookup & daily dispatch
+	# Calendar lookup & daily dispatch via webhook
 	assert lookup_namedays(8, 20) is not None
+	webhook = MagicMock(spec=discord.Webhook)
+	webhook.name = "fm01 Name Days"
+	webhook.send = AsyncMock()
 	ch = MagicMock(spec=discord.TextChannel)
-	ch.send = AsyncMock()
+	ch.id = 55
+	ch.webhooks = AsyncMock(return_value=[])
+	ch.create_webhook = AsyncMock(return_value=webhook)
 	guild.get_channel_or_thread = MagicMock(return_value=ch)
 	await bot.api.server_utils.set_namedays(GUILD_ID, NamedayConfig(enabled=True, channel_id=55))
-	cog = ServerStats(bot)
+	cog = Namedays(bot)
 
 	sent = await cog.dispatch_namedays(datetime.date(2026, 8, 20))
 	assert sent == 1
-	ch.send.assert_awaited_once()
+	ch.create_webhook.assert_awaited_once_with(name="fm01 Name Days", avatar=None)
+	webhook.send.assert_awaited_once()
 	# Same day does not double-post
 	assert await cog.dispatch_namedays(datetime.date(2026, 8, 20)) == 0

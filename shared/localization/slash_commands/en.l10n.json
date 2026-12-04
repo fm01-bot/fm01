@@ -868,25 +868,8 @@
       }
     },
     "desc": "Schedule a personal reminder",
-    "fallback": "set",
     "name": "remind",
     "usage": "remind [duration] [message]"
-  },
-  "remind_delete": {
-    "args": {
-      "reminder_id": {
-        "desc": "The ID of the reminder to delete",
-        "name": "id"
-      }
-    },
-    "desc": "Delete one of your active reminders",
-    "name": "delete",
-    "usage": "remind delete [id]"
-  },
-  "remind_list": {
-    "desc": "List your active reminders",
-    "name": "list",
-    "usage": "remind list"
   },
   "remove_item": {
     "args": {
