@@ -247,6 +247,84 @@
       "You work as a sysadmin. You were called to replace an old router with a new one, but you stole the new one, earning $**{amount}**!"
     ]
   },
+  "defense": {
+    "antialt": {
+      "dm": {
+        "content": "You were kicked from **{guild.name}** because your account must be at least **{min_days}** day(s) old to join."
+      },
+      "reason": "Account younger than {min_days} day(s) (antialt)"
+    },
+    "autonick": {
+      "reason": "Role-based auto-nickname"
+    },
+    "verify": {
+      "button": "Verify",
+      "errors": {
+        "already_verified": {
+          "content": "You are already verified."
+        },
+        "audio_unavailable": {
+          "content": "Audio verification is not available on this bot instance right now."
+        },
+        "disabled": {
+          "content": "Verification is currently disabled on this server."
+        },
+        "expired": {
+          "content": "Your verification challenge expired. Click Verify again to start a new one."
+        },
+        "role_failed": {
+          "content": "I could not assign the verified role. Please contact a server administrator."
+        },
+        "role_missing": {
+          "content": "The configured verified role no longer exists."
+        }
+      },
+      "failed": {
+        "content": "Too many incorrect attempts. Click Verify again to get a new challenge."
+      },
+      "modal": {
+        "label": "Verification Code",
+        "placeholder": "Type the verification code here",
+        "title": "Server Verification"
+      },
+      "panel": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "# Server Verification",
+                "type": "text_display"
+              },
+              {
+                "content": "Click the **Verify** button below and complete the verification challenge to gain access to **{guild.name}**.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "prompt": {
+        "audio": "Listen to the audio clip and click **Enter Code** to submit it ({attempts} attempt(s) left).",
+        "code": "Click **Enter Code** and type `{code}` to verify ({attempts} attempt(s) left).",
+        "image": "Read the code in the image and click **Enter Code** to submit it ({attempts} attempt(s) left)."
+      },
+      "reason": "Passed verification",
+      "submit_button": "Enter Code",
+      "success": {
+        "content": "You are now verified and received {role.mention}!"
+      },
+      "wrong": {
+        "content": "Incorrect code. You have **{attempts}** attempt(s) left."
+      }
+    },
+    "whitelist": {
+      "dm": {
+        "content": "You were kicked from **{guild.name}** because this server's whitelist is enabled and your account is not listed."
+      },
+      "reason": "Not on server whitelist"
+    }
+  },
   "deposit": {
     "all": [
       "all",

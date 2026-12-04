@@ -22,6 +22,7 @@ from app.bear_trap import routes as bear_trap_routes
 from app.blacklist import routes as blacklist_routes
 from app.config import Settings
 from app.dashboard import routes as dashboard_routes
+from app.defense import routes as defense_routes
 from app.economy import routes as economy_routes
 from app.errors import ERROR_RESPONSES, install_error_handlers
 from app.giveaways import routes as giveaway_routes
@@ -102,6 +103,7 @@ def create_app(config: Settings | None = None, state_factory: StateFactory = bui
 	internal.include_router(starboard_routes.internal)
 	internal.include_router(reaction_role_routes.internal)
 	internal.include_router(autorole_routes.internal)
+	internal.include_router(defense_routes.internal)
 	internal.include_router(suggestion_routes.internal)
 	for routes in (
 		greeting_routes,
@@ -126,6 +128,7 @@ def create_app(config: Settings | None = None, state_factory: StateFactory = bui
 	dashboard.include_router(starboard_routes.dashboard)
 	dashboard.include_router(reaction_role_routes.dashboard)
 	dashboard.include_router(autorole_routes.dashboard)
+	dashboard.include_router(defense_routes.dashboard)
 	dashboard.include_router(suggestion_routes.dashboard)
 	dashboard.include_router(log_routes.dashboard)
 
