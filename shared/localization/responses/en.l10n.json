@@ -1294,6 +1294,55 @@
           }
         ]
       },
+      "external_emoji": {
+        "embeds": [
+          {
+            "author": {
+              "icon_url": "{emoji.url}",
+              "name": "{emoji.name}"
+            },
+            "fields": [
+              {
+                "inline": true,
+                "name": "Name",
+                "value": "{emoji.name}"
+              },
+              {
+                "inline": true,
+                "name": "ID",
+                "value": "{emoji.id}"
+              },
+              {
+                "inline": true,
+                "name": "Animated?",
+                "value": "{emoji.animated}"
+              },
+              {
+                "inline": true,
+                "name": "Created",
+                "value": "{emoji.created}"
+              }
+            ],
+            "thumbnail": {
+              "url": "{emoji.url}"
+            },
+            "title": "Emoji information"
+          }
+        ]
+      },
+      "steal": {
+        "button": "Add to server",
+        "failed": {
+          "content": "Could not add this emoji to the server. Make sure I have Manage Expressions permission and free emoji slots."
+        },
+        "no_permission": {
+          "content": "You need the Manage Expressions permission to add emojis to this server."
+        },
+        "reason": "Emoji stolen by {user.name}",
+        "success": {
+          "content": "Added {emoji} to this server!"
+        }
+      },
       "unicode_emoji": {
         "embeds": [
           {
@@ -1370,6 +1419,48 @@
           "title": "IP information"
         }
       ]
+    },
+    "minecraft": {
+      "offline": {
+        "content": "Could not reach Minecraft server `{address}` (offline or invalid address)."
+      },
+      "response": {
+        "embeds": [
+          {
+            "fields": [
+              {
+                "inline": true,
+                "name": "IP:Port",
+                "value": "`{ip}:{port}`"
+              },
+              {
+                "inline": true,
+                "name": "Players",
+                "value": "{online}/{max_players}"
+              },
+              {
+                "inline": true,
+                "name": "Version",
+                "value": "{version}"
+              },
+              {
+                "inline": true,
+                "name": "Software",
+                "value": "{software}"
+              },
+              {
+                "inline": false,
+                "name": "MOTD",
+                "value": "```\n{motd}\n```"
+              }
+            ],
+            "thumbnail": {
+              "url": "attachment://server_icon.png"
+            },
+            "title": "Minecraft Server: {address}"
+          }
+        ]
+      }
     },
     "pokemon": {
       "embeds": [
@@ -1708,6 +1799,76 @@
             ],
             "timestamp": "{now}",
             "title": "User information"
+          }
+        ]
+      }
+    },
+    "weather": {
+      "codes": {
+        "clear": "Clear sky",
+        "drizzle": "Drizzle",
+        "fog": "Fog",
+        "freezing_drizzle": "Freezing drizzle",
+        "freezing_rain": "Freezing rain",
+        "heavy_rain": "Heavy rain",
+        "heavy_snow": "Heavy snow",
+        "mainly_clear": "Mainly clear",
+        "overcast": "Overcast",
+        "partly_cloudy": "Partly cloudy",
+        "rain": "Rain",
+        "rain_showers": "Rain showers",
+        "snow": "Snow",
+        "snow_showers": "Snow showers",
+        "thunderstorm": "Thunderstorm",
+        "unknown": "Unknown"
+      },
+      "error": {
+        "content": "Could not fetch weather data right now. Please try again later."
+      },
+      "not_found": {
+        "content": "Could not find a location matching `{location}`."
+      },
+      "response": {
+        "embeds": [
+          {
+            "fields": [
+              {
+                "inline": true,
+                "name": "Temperature",
+                "value": "**{temperature}°C**"
+              },
+              {
+                "inline": true,
+                "name": "Feels Like",
+                "value": "**{feels_like}°C**"
+              },
+              {
+                "inline": true,
+                "name": "Condition",
+                "value": "{condition}"
+              },
+              {
+                "inline": true,
+                "name": "Humidity",
+                "value": "{humidity}%"
+              },
+              {
+                "inline": true,
+                "name": "Wind",
+                "value": "{wind_speed} km/h"
+              },
+              {
+                "inline": true,
+                "name": "Clouds",
+                "value": "{clouds}%"
+              },
+              {
+                "inline": true,
+                "name": "Pressure",
+                "value": "{pressure} hPa"
+              }
+            ],
+            "title": "Weather: {location}"
           }
         ]
       }

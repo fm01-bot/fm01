@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
 import discord
+from cogs.ticket import ticket_config_setting
+from core.api import ApiUnavailable
 from discord.ext import commands
 from helpers.convert import text_to_seconds
 from helpers.regex import DISCORD_INVITE, URL_REGEX
@@ -104,8 +106,28 @@ class AutoMod(commands.Cog, name="AutoMod"):
 	def __init__(self, client: Bot) -> None:
 		self.client = client
 		self.config: GuildSetting[AutoModConfig] = automod_setting(client)
+		self._ticket_config = ticket_config_setting(client.settings, client.api)
+		self._ticket_channel_cache: dict[int, tuple[float, bool]] = {}
 		self._spam_tracker: dict[tuple[int, int], collections.deque[float]] = {}
 		self._last_prune: float = time.monotonic()
+
+	async def _is_ticket_channel(self, guild_id: int, channel_id: int) -> bool:
+		"""Return whether ``channel_id`` hosts an open support ticket (cached briefly to avoid per-message API calls)."""
+		ticket_cfg = await self._ticket_config.get(guild_id)
+		if not ticket_cfg or not ticket_cfg.enabled:
+			return False
+		now = time.monotonic()
+		cached = self._ticket_channel_cache.get(channel_id)
+		if cached is not None and cached[0] > now:
+			return cached[1]
+		try:
+			is_ticket = (await self.client.api.tickets.in_channel(channel_id)) is not None
+		except ApiUnavailable:
+			return False
+		if len(self._ticket_channel_cache) >= 256:
+			self._ticket_channel_cache = {k: v for k, v in self._ticket_channel_cache.items() if v[0] > now}
+		self._ticket_channel_cache[channel_id] = (now + 30.0, is_ticket)
+		return is_ticket
 
 	async def get_config(self, guild_id: int) -> AutoModConfig:
 		"""The guild's AutoMod configuration (disabled defaults if it has none)."""
@@ -368,6 +390,9 @@ class AutoMod(commands.Cog, name="AutoMod"):
 			return
 
 		if self.is_bypassed(message.author, message.channel, None, config):
+			return
+
+		if await self._is_ticket_channel(message.guild.id, message.channel.id):
 			return
 
 		content = message.content or ""

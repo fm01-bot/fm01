@@ -95,6 +95,7 @@ class LogConfig:
 	channels: Mapping[str, int] = field(default_factory=dict)
 	modules: frozenset[str] = frozenset({ALL_MODULES})
 	webhook_url: str | None = None
+	excluded_channels: frozenset[int] = frozenset()
 
 	@property
 	def enabled_modules(self) -> frozenset[str]:
@@ -111,6 +112,7 @@ class LogConfig:
 			channels=dict(stored.channels),
 			modules=frozenset(stored.modules),
 			webhook_url=stored.webhook_url,
+			excluded_channels=frozenset(stored.excluded_channels),
 		)
 
 	def to_stored(self) -> StoredLogConfig:
@@ -121,6 +123,15 @@ class LogConfig:
 			channels=dict(self.channels),
 			modules=sorted(self.modules),
 			webhook_url=self.webhook_url,
+			excluded_channels=sorted(self.excluded_channels),
+		)
+
+	def is_channel_excluded(self, channel_id: int | None, parent_id: int | None = None) -> bool:
+		"""Check whether events from ``channel_id`` (or its parent category/channel) are excluded."""
+		if not self.excluded_channels:
+			return False
+		return (channel_id is not None and channel_id in self.excluded_channels) or (
+			parent_id is not None and parent_id in self.excluded_channels
 		)
 
 	def is_enabled(self, event: str) -> bool:
@@ -234,6 +245,18 @@ class LogSettings:
 		"""Set or clear the webhook the logs are sent through."""
 		return await self._update(guild_id, lambda cfg: replace(cfg, webhook_url=webhook_url))
 
+	async def exclude_channels(self, guild_id: int, channel_ids: Iterable[int]) -> LogConfig:
+		"""Exclude one or more channels from logging."""
+		return await self._update(
+			guild_id, lambda cfg: replace(cfg, excluded_channels=cfg.excluded_channels | frozenset(channel_ids))
+		)
+
+	async def include_channels(self, guild_id: int, channel_ids: Iterable[int]) -> LogConfig:
+		"""Stop excluding one or more channels from logging."""
+		return await self._update(
+			guild_id, lambda cfg: replace(cfg, excluded_channels=cfg.excluded_channels - frozenset(channel_ids))
+		)
+
 
 class _UnknownActor:
 	"""Fallback actor for when an audit log entry does not resolve to a user."""
@@ -317,6 +340,29 @@ class Logging(commands.Cog, name="Logging"):
 		self.custom_response = custom_response.CustomResponse(client, "log")
 		self.config = LogSettings(client)
 
+	@staticmethod
+	def _event_channel_ids(guild: discord.Guild, kwargs: Mapping[str, Any]) -> tuple[int | None, int | None]:
+		"""Extract the source channel ID (and thread parent ID, if any) from event kwargs."""
+		source_id = kwargs.get("source_channel_id")
+		if isinstance(source_id, int):
+			ch = guild.get_channel_or_thread(source_id)
+			parent = getattr(ch, "parent_id", None) if ch is not None else None
+			return source_id, parent if isinstance(parent, int) else None
+		for candidate_key in ("channel", "thread", "after", "before", "message"):
+			obj = kwargs.get(candidate_key)
+			if obj is None:
+				continue
+			if candidate_key == "message" or hasattr(obj, "channel"):
+				ch_obj = getattr(obj, "channel", None)
+				if ch_obj is not None and isinstance(getattr(ch_obj, "id", None), int):
+					parent = getattr(ch_obj, "parent_id", None)
+					return ch_obj.id, parent if isinstance(parent, int) else None
+			ch_id = getattr(obj, "id", None)
+			if candidate_key in ("channel", "thread") and isinstance(ch_id, int):
+				parent = getattr(obj, "parent_id", None)
+				return ch_id, parent if isinstance(parent, int) else None
+		return None, None
+
 	async def _send(self, guild: discord.Guild, event_name: str, key: str, /, **kwargs: Any):
 		"""Resolve the localized payload and send it to the configured log channel.
 
@@ -327,8 +373,13 @@ class Logging(commands.Cog, name="Logging"):
 			**kwargs: Formatting variables, converted to custom args where applicable.
 
 		"""
+		source_channel_id = kwargs.pop("source_channel_id", None)
 		cfg = await self.config.get(guild.id)
 		if not cfg or not cfg.is_enabled(event_name):
+			return
+
+		ev_channel_id, ev_parent_id = self._event_channel_ids(guild, {**kwargs, "source_channel_id": source_channel_id})
+		if cfg.is_channel_excluded(ev_channel_id, ev_parent_id):
 			return
 
 		channel_id = cfg.channel_for(event_name)
@@ -433,6 +484,7 @@ class Logging(commands.Cog, name="Logging"):
 			guild,
 			"on_message_delete",
 			"log.on_message_delete.delete",
+			source_channel_id=payload.channel_id,
 			message=msg_arg,
 			deleted_by=deleted_by,
 		)
@@ -481,6 +533,7 @@ class Logging(commands.Cog, name="Logging"):
 			guild,
 			"on_message_edit",
 			"log.on_message_edit.content",
+			source_channel_id=payload.channel_id,
 			before=before_msg,
 			after=after_msg,
 		)
@@ -1028,6 +1081,7 @@ class Logging(commands.Cog, name="Logging"):
 			guild,
 			"on_reaction_add",
 			"log.on_reaction_add.add",
+			source_channel_id=payload.channel_id,
 			user=_user_arg(user) if user else _UnknownActor(f"<@{payload.user_id}>"),
 			emoji=str(payload.emoji),
 			message_url=message_url,
@@ -1050,6 +1104,7 @@ class Logging(commands.Cog, name="Logging"):
 			guild,
 			"on_reaction_remove",
 			"log.on_reaction_remove.remove",
+			source_channel_id=payload.channel_id,
 			user=_user_arg(user) if user else _UnknownActor(f"<@{payload.user_id}>"),
 			emoji=str(payload.emoji),
 			message_url=message_url,
@@ -1067,6 +1122,7 @@ class Logging(commands.Cog, name="Logging"):
 			guild,
 			"on_reaction_clear",
 			"log.on_reaction_clear.clear",
+			source_channel_id=payload.channel_id,
 			message_url=message_url,
 		)
 
@@ -1082,6 +1138,7 @@ class Logging(commands.Cog, name="Logging"):
 			guild,
 			"on_reaction_clear_emoji",
 			"log.on_reaction_clear_emoji.clear",
+			source_channel_id=payload.channel_id,
 			emoji=str(payload.emoji),
 			message_url=message_url,
 		)
@@ -1095,6 +1152,7 @@ class Logging(commands.Cog, name="Logging"):
 			guild,
 			"on_poll_vote_add",
 			"log.on_poll_vote_add.add",
+			source_channel_id=payload.channel_id,
 			user_id=payload.user_id,
 			message_id=payload.message_id,
 			answer_id=payload.answer_id,
@@ -1109,6 +1167,7 @@ class Logging(commands.Cog, name="Logging"):
 			guild,
 			"on_poll_vote_remove",
 			"log.on_poll_vote_remove.remove",
+			source_channel_id=payload.channel_id,
 			user_id=payload.user_id,
 			message_id=payload.message_id,
 			answer_id=payload.answer_id,

@@ -105,7 +105,7 @@ async def test_log_raw_listeners_fire_without_message_cache():
 	assert cog._send.await_args.args[1] == "on_reaction_clear"
 
 	await cog.on_raw_poll_vote_add(
-		cast(Any, SimpleNamespace(guild_id=GUILD_ID, user_id=99, message_id=20, answer_id=1))
+		cast(Any, SimpleNamespace(guild_id=GUILD_ID, channel_id=10, user_id=99, message_id=20, answer_id=1))
 	)
 	assert cog._send.await_args.args[1] == "on_poll_vote_add"
 
