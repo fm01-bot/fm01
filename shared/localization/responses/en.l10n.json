@@ -292,7 +292,7 @@
           {
             "components": [
               {
-                "content": "# Server Verification",
+                "content": "**Server Verification**",
                 "type": "text_display"
               },
               {
