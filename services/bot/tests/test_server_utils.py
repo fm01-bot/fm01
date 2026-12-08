@@ -75,6 +75,9 @@ async def test_reminder_create_and_dm_only_delivery():
 	await cog.remind.callback(cog, ctx, "10m", message="buy milk")
 	scheduler.schedule_at.assert_called_once()
 	assert len(bot.api.server_utils.reminders) == 1
+	assert ctx.send.await_args is not None
+	assert ctx.send.await_args.kwargs["reminder"] == "buy milk"
+	assert "content" not in ctx.send.await_args.kwargs
 
 	# Deliver reminder ONLY via DM (never in guild channel)
 	channel = MagicMock(spec=discord.TextChannel)

@@ -3925,24 +3925,14 @@
   },
   "reminders": {
     "created": {
-      "embeds": [
-        {
-          "description": "I'll remind you in **{duration}** ({when.relative}):\n{content}",
-          "footer": {
-            "text": "Reminder #{id}"
-          },
-          "title": "Reminder Scheduled"
-        }
-      ]
+      "content": "I'll remind you in **{duration}** ({when.relative}): {reminder}"
     },
     "deliver": {
       "dm": {
-        "embeds": [
-          {
-            "description": "{content}\n\n[Jump to original message]({jump_url})",
-            "title": "Reminder"
-          }
-        ]
+        "content": "Reminder: {reminder}"
+      },
+      "dm_link": {
+        "content": "Reminder: {reminder}\n[Jump to original message]({jump_url})"
       }
     },
     "errors": {
