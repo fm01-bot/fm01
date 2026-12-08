@@ -333,11 +333,12 @@ class ReminderScheduler(ExpiryScheduler[int]):
 
 		if user is not None:
 			guild = self.bot.get_guild(record.guild_id) if record.guild_id else None
+			response_key = "reminders.deliver.dm_link" if record.message_url else "reminders.deliver.dm"
 			payload = await self.bot.custom_response.get_message(
-				"reminders.deliver.dm",
+				response_key,
 				guild,
 				convert_embeds=True,
-				content=record.content,
+				reminder=record.content,
 				jump_url=record.message_url,
 			)
 			try:
@@ -464,7 +465,7 @@ class Utility(commands.GroupCog, name="Utility", group_name="utility"):
 			id=record.id,
 			duration=seconds_to_text(seconds),
 			when=FormatDateTime(remind_at, "R"),
-			content=message,
+			reminder=message,
 		)
 
 
