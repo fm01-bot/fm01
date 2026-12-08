@@ -14,8 +14,10 @@ import discord
 from core import Bot, Context, command
 from core.api import InsufficientFunds
 from core.cooldowns import shared_cooldown
+from core.locale import DEFAULT_LOCALE, resolve_locale
 from discord import app_commands
 from discord.ext import commands
+from helpers.custom_response import RESPONSES_PATH
 
 log = logging.getLogger(__name__)
 
@@ -42,10 +44,11 @@ _RPS_BEATS = {"rock": "scissors", "paper": "rock", "scissors": "paper"}
 _RPS_EMOJIS = {"rock": "🪨", "paper": "📄", "scissors": "✂️"}
 _NON_WORD_RE = re.compile(r"[^\w]", re.UNICODE)
 _HANGMAN_WORDLIST_URL = (
-	"https://raw.githubusercontent.com/first20hours/google-10000-english/master/google-10000-english-no-swears.txt"
+	"https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/{lang}/{lang}_50k.txt"
 )
-_FALLBACK_HANGMAN_WORDS = ("discord", "python", "adventure", "galaxy", "puzzle", "compass")
-_HANGMAN_WORDS: list[str] | None = None
+_HANGMAN_LOCALE_ALIASES = {"zh": "zh_cn"}
+_HANGMAN_WORDLIST_LIMIT = 10_000
+_HANGMAN_WORDS: dict[str, list[str]] = {}
 _HANGMAN_WORDS_LOCK = asyncio.Lock()
 
 
@@ -53,35 +56,52 @@ def _bet_key(base: str, amount: int) -> str:
 	return f"{base}_bet" if amount > 0 else base
 
 
-async def _load_hangman_words(session: aiohttp.ClientSession | None = None) -> list[str]:
-	"""Fetch and cache the hangman word list once per process, falling back to a small built-in tuple."""
-	global _HANGMAN_WORDS
-	if _HANGMAN_WORDS is not None:
-		return _HANGMAN_WORDS
+async def _fetch_hangman_words(client: aiohttp.ClientSession, lang: str) -> list[str] | None:
+	try:
+		async with client.get(_HANGMAN_WORDLIST_URL.format(lang=lang)) as resp:
+			if resp.status == 404:
+				return []
+			if resp.status != 200:
+				log.warning("Remote hangman wordlist for %r returned HTTP %s", lang, resp.status)
+				return None
+			lines = (await resp.text()).splitlines()[:_HANGMAN_WORDLIST_LIMIT]
+	except (aiohttp.ClientError, TimeoutError):
+		log.warning("Failed to fetch remote hangman wordlist for locale %r", lang)
+		return None
+	return list(
+		dict.fromkeys(w for line in lines if line and 4 <= len(w := line.split()[0].casefold()) <= 12 and w.isalpha())
+	)
+
+
+async def _load_hangman_words(locale: str = DEFAULT_LOCALE, session: aiohttp.ClientSession | None = None) -> list[str]:
+	"""Fetch and cache the hangman word list for ``locale`` once per process."""
+	lang = _HANGMAN_LOCALE_ALIASES.get(locale, locale)
+	if lang in _HANGMAN_WORDS:
+		return _HANGMAN_WORDS[lang]
 	async with _HANGMAN_WORDS_LOCK:
-		if _HANGMAN_WORDS is not None:
-			return _HANGMAN_WORDS
+		if lang in _HANGMAN_WORDS:
+			return _HANGMAN_WORDS[lang]
 		own_session = session is None or session.closed
 		client = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) if own_session else session
 		assert client is not None
 		try:
-			async with client.get(_HANGMAN_WORDLIST_URL) as resp:
-				if resp.status == 200:
-					text = await resp.text()
-					words = [
-						w
-						for line in text.splitlines()
-						if 4 <= len(w := line.strip().lower()) <= 12 and w.isascii() and w.isalpha()
-					]
-					if words:
-						_HANGMAN_WORDS = words
-						return _HANGMAN_WORDS
-		except (aiohttp.ClientError, TimeoutError):
-			log.warning("Failed to fetch remote hangman wordlist; using fallback words")
+			words = await _fetch_hangman_words(client, lang)
+			if words:
+				_HANGMAN_WORDS[lang] = words
+				return words
+			if words == [] and lang != DEFAULT_LOCALE:
+				fallback = _HANGMAN_WORDS.get(DEFAULT_LOCALE)
+				if fallback is None:
+					fallback = await _fetch_hangman_words(client, DEFAULT_LOCALE) or []
+					if fallback:
+						_HANGMAN_WORDS[DEFAULT_LOCALE] = fallback
+				if fallback:
+					_HANGMAN_WORDS[lang] = fallback
+					return fallback
+			return []
 		finally:
 			if own_session:
 				await client.close()
-		return list(_FALLBACK_HANGMAN_WORDS)
 
 
 def normalize_guess(text: str) -> str:
@@ -566,10 +586,15 @@ class TicTacToeView(discord.ui.LayoutView):
 class Games(commands.GroupCog, name="games"):
 	def __init__(self, client: Bot) -> None:
 		self.client = client
-		self._preload_task: asyncio.Task[list[str]] | None = None
+		self._preload_task: asyncio.Task[None] | None = None
+
+	async def _preload_wordlists(self) -> None:
+		locales = sorted({p.name.removesuffix(".l10n.json") for p in RESPONSES_PATH.glob("*.l10n.json")})
+		for locale in locales or [DEFAULT_LOCALE]:
+			await _load_hangman_words(locale, self.client.session)
 
 	async def cog_load(self) -> None:
-		self._preload_task = asyncio.create_task(_load_hangman_words(self.client.session))
+		self._preload_task = asyncio.create_task(self._preload_wordlists())
 
 	async def cog_unload(self) -> None:
 		if self._preload_task is not None and not self._preload_task.done():
@@ -731,9 +756,13 @@ class Games(commands.GroupCog, name="games"):
 
 	@command(l10n_key="hangman")
 	async def hangman(self, ctx: Context, bet: commands.Range[int, 0] = 0, multiplayer: bool = False):
+		locale = resolve_locale(ctx, getattr(self.client, "locale_cache", None))
+		words = await _load_hangman_words(locale, self.client.session)
+		if not words:
+			await ctx.send("games.hangman.unavailable")
+			return
 		if not await self._stake(ctx, bet):
 			return
-		words = await _load_hangman_words(self.client.session)
 		word = random.choice(words)
 
 		guessed: set[str] = set()
@@ -765,7 +794,7 @@ class Games(commands.GroupCog, name="games"):
 				await ctx.send("games.hangman.timeout", word=word)
 				return
 
-			text = guess_msg.content.strip().lower()
+			text = guess_msg.content.strip().casefold()
 			if len(text) > 1:
 				if normalize_guess(text) == normalize_guess(word):
 					guessed.update(ch for ch in word if ch.isalpha())

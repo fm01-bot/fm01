@@ -992,6 +992,9 @@
       "turn": {
         "content": "Type a letter or the full word.\n{word}\n{stage}\nWrong: {wrong}"
       },
+      "unavailable": {
+        "content": "Could not load the word list right now. Try again later."
+      },
       "win": {
         "content": "{stage}\nYou guessed **{word}**!"
       },

@@ -237,22 +237,53 @@ async def test_rps_pvp_both_players_pick_with_buttons_so_no_choice_is_public():
 	bot.api.economy.add_money.assert_awaited_once_with(GUILD_ID, challenger.id, 20)
 
 
-async def test_load_hangman_words_fetches_and_caches_once():
+async def test_load_hangman_words_fetches_per_locale_and_falls_back_to_english_on_404():
 	import cogs.games as games_mod
 
-	response = MagicMock()
-	response.status = 200
-	response.text = AsyncMock(return_value="a\npython\n1234\nadventure\nverylongwordexceedingtwelve\n")
-	cm = MagicMock()
-	cm.__aenter__ = AsyncMock(return_value=response)
-	cm.__aexit__ = AsyncMock(return_value=False)
+	def make_cm(status: int, body: str = "") -> MagicMock:
+		resp = MagicMock(status=status)
+		resp.text = AsyncMock(return_value=body)
+		cm = MagicMock()
+		cm.__aenter__ = AsyncMock(return_value=resp)
+		cm.__aexit__ = AsyncMock(return_value=False)
+		return cm
+
+	def fake_get(url: str) -> MagicMock:
+		if "/hu/" in url:
+			return make_cm(200, "a 999\nmiért 500\n1234 400\nszendvicset 300\nverylongwordexceedingtwelve 10\n")
+		if "/en/" in url:
+			return make_cm(200, "python 500\nadventure 300\n")
+		return make_cm(404)
+
 	session = MagicMock(closed=False)
-	session.get = MagicMock(return_value=cm)
+	session.get = MagicMock(side_effect=fake_get)
 
-	with patch.object(games_mod, "_HANGMAN_WORDS", None):
-		first = await games_mod._load_hangman_words(session)
-		second = await games_mod._load_hangman_words(session)
+	with patch.dict(games_mod._HANGMAN_WORDS, {}, clear=True):
+		hu_first = await games_mod._load_hangman_words("hu", session)
+		hu_second = await games_mod._load_hangman_words("hu", session)
+		missing = await games_mod._load_hangman_words("xx", session)
 
-	assert first == ["python", "adventure"]
-	assert second is first
-	session.get.assert_called_once()
+	assert hu_first == ["miért", "szendvicset"]
+	assert hu_second is hu_first
+	assert missing == ["python", "adventure"]
+	# One call for hu, one 404 for xx, one fallback call for en.
+	assert session.get.call_count == 3
+
+
+async def test_hangman_unavailable_does_not_stake_bet():
+	bot = MagicMock()
+	bot.locale_cache = {}
+	bot.api.economy.remove_money = AsyncMock()
+	cog = Games(bot)
+
+	ctx = MagicMock()
+	ctx.guild = MagicMock(spec=discord.Guild, id=GUILD_ID, preferred_locale=discord.Locale.american_english)
+	ctx.interaction = None
+	ctx.author = MagicMock(spec=discord.Member, id=1)
+	ctx.send = AsyncMock()
+
+	with patch("cogs.games._load_hangman_words", AsyncMock(return_value=[])):
+		await cog.hangman.callback(cog, ctx, bet=50, multiplayer=False)
+
+	bot.api.economy.remove_money.assert_not_awaited()
+	ctx.send.assert_awaited_once_with("games.hangman.unavailable")
