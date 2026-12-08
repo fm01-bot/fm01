@@ -9,6 +9,7 @@ import re
 from collections.abc import Sequence
 from typing import Any, Literal
 
+import aiohttp
 import discord
 from core import Bot, Context, command
 from core.api import InsufficientFunds
@@ -38,7 +39,49 @@ _HANGMAN_STAGES = (
 	"```\n  +---+\n  |   |\n  O   |\n /|\\  |\n / \\  |\n      |\n=========\n```",
 )
 _RPS_BEATS = {"rock": "scissors", "paper": "rock", "scissors": "paper"}
+_RPS_EMOJIS = {"rock": "🪨", "paper": "📄", "scissors": "✂️"}
 _NON_WORD_RE = re.compile(r"[^\w]", re.UNICODE)
+_HANGMAN_WORDLIST_URL = (
+	"https://raw.githubusercontent.com/first20hours/google-10000-english/master/google-10000-english-no-swears.txt"
+)
+_FALLBACK_HANGMAN_WORDS = ("discord", "python", "adventure", "galaxy", "puzzle", "compass")
+_HANGMAN_WORDS: list[str] | None = None
+_HANGMAN_WORDS_LOCK = asyncio.Lock()
+
+
+def _bet_key(base: str, amount: int) -> str:
+	return f"{base}_bet" if amount > 0 else base
+
+
+async def _load_hangman_words(session: aiohttp.ClientSession | None = None) -> list[str]:
+	"""Fetch and cache the hangman word list once per process, falling back to a small built-in tuple."""
+	global _HANGMAN_WORDS
+	if _HANGMAN_WORDS is not None:
+		return _HANGMAN_WORDS
+	async with _HANGMAN_WORDS_LOCK:
+		if _HANGMAN_WORDS is not None:
+			return _HANGMAN_WORDS
+		own_session = session is None or session.closed
+		client = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) if own_session else session
+		assert client is not None
+		try:
+			async with client.get(_HANGMAN_WORDLIST_URL) as resp:
+				if resp.status == 200:
+					text = await resp.text()
+					words = [
+						w
+						for line in text.splitlines()
+						if 4 <= len(w := line.strip().lower()) <= 12 and w.isascii() and w.isalpha()
+					]
+					if words:
+						_HANGMAN_WORDS = words
+						return _HANGMAN_WORDS
+		except (aiohttp.ClientError, TimeoutError):
+			log.warning("Failed to fetch remote hangman wordlist; using fallback words")
+		finally:
+			if own_session:
+				await client.close()
+		return list(_FALLBACK_HANGMAN_WORDS)
 
 
 def normalize_guess(text: str) -> str:
@@ -184,7 +227,7 @@ class BlackjackView(discord.ui.LayoutView):
 			await self.bot.api.economy.add_money(self.ctx.guild.id, self.ctx.author.id, payout)
 		payload = await _render_embed_payload(
 			self.bot,
-			result_key,
+			_bet_key(result_key, self.bet),
 			interaction,
 			player_hand=_format_hand(self.player_hand),
 			player_score=blackjack_score(self.player_hand),
@@ -223,7 +266,7 @@ class BlackjackView(discord.ui.LayoutView):
 				return
 			payload = await _render_embed_payload(
 				self.bot,
-				"games.blackjack.turn",
+				_bet_key("games.blackjack.turn", self.bet),
 				interaction,
 				player_hand=_format_hand(self.player_hand),
 				player_score=score,
@@ -282,7 +325,7 @@ class RpsChallengeView(discord.ui.LayoutView):
 
 		self._buttons: list[discord.ui.Button[Any]] = []
 		for choice in ("rock", "paper", "scissors"):
-			btn = discord.ui.Button(label=labels[choice], style=discord.ButtonStyle.primary)
+			btn = discord.ui.Button(label=labels[choice], emoji=_RPS_EMOJIS[choice], style=discord.ButtonStyle.primary)
 			btn.callback = self._make_cb(choice)
 			self._buttons.append(btn)
 		decline_btn = discord.ui.Button(label=labels["decline"], style=discord.ButtonStyle.danger)
@@ -341,7 +384,7 @@ class RpsChallengeView(discord.ui.LayoutView):
 					await self._refund()
 					payload = await _render_embed_payload(
 						self.bot,
-						"games.rps.pvp_draw",
+						_bet_key("games.rps.pvp_draw", self.bet),
 						interaction,
 						player1=self.challenger,
 						player2=self.opponent,
@@ -353,7 +396,7 @@ class RpsChallengeView(discord.ui.LayoutView):
 						await self.bot.api.economy.add_money(self.guild_id, winner.id, self.bet * 2)
 					payload = await _render_embed_payload(
 						self.bot,
-						"games.rps.pvp_win",
+						_bet_key("games.rps.pvp_win", self.bet),
 						interaction,
 						winner=winner,
 						player1=self.challenger,
@@ -374,7 +417,9 @@ class RpsChallengeView(discord.ui.LayoutView):
 			self.resolved = True
 			self._disable_all()
 			await self._refund()
-			payload = await _render_embed_payload(self.bot, "games.rps.declined", interaction, opponent=self.opponent)
+			payload = await _render_embed_payload(
+				self.bot, _bet_key("games.rps.declined", self.bet), interaction, opponent=self.opponent
+			)
 			self.render(payload)
 			await interaction.response.edit_message(view=self)
 			self.stop()
@@ -466,7 +511,7 @@ class TicTacToeView(discord.ui.LayoutView):
 								await self.bot.api.economy.add_money(self.guild_id, self.player_o.id, self.bet)
 						payload = await _render_embed_payload(
 							self.bot,
-							"games.tictactoe.draw",
+							_bet_key("games.tictactoe.draw", self.bet),
 							interaction,
 							player_x=self.player_x,
 							player_o=self.player_o,
@@ -478,7 +523,7 @@ class TicTacToeView(discord.ui.LayoutView):
 							await self.bot.api.economy.add_money(self.guild_id, winner.id, pot)
 						payload = await _render_embed_payload(
 							self.bot,
-							"games.tictactoe.win",
+							_bet_key("games.tictactoe.win", pot),
 							interaction,
 							winner=winner,
 							mark=winner_mark,
@@ -492,7 +537,7 @@ class TicTacToeView(discord.ui.LayoutView):
 				self.turn = "O" if self.turn == "X" else "X"
 				payload = await _render_embed_payload(
 					self.bot,
-					"games.tictactoe.turn",
+					_bet_key("games.tictactoe.turn", self.bet),
 					interaction,
 					player=self._current_player(),
 					mark=self.turn,
@@ -521,6 +566,14 @@ class TicTacToeView(discord.ui.LayoutView):
 class Games(commands.GroupCog, name="games"):
 	def __init__(self, client: Bot) -> None:
 		self.client = client
+		self._preload_task: asyncio.Task[list[str]] | None = None
+
+	async def cog_load(self) -> None:
+		self._preload_task = asyncio.create_task(_load_hangman_words(self.client.session))
+
+	async def cog_unload(self) -> None:
+		if self._preload_task is not None and not self._preload_task.done():
+			self._preload_task.cancel()
 
 	async def _stake(self, ctx: Context, bet: int) -> bool:
 		if bet <= 0:
@@ -558,9 +611,9 @@ class Games(commands.GroupCog, name="games"):
 		if result == choice:
 			payout = bet * 2
 			await self._payout(ctx, payout)
-			await ctx.send("games.coinflip.win", result=result_label, bet=bet, payout=payout)
+			await ctx.send(_bet_key("games.coinflip.win", bet), result=result_label, bet=bet, payout=payout)
 		else:
-			await ctx.send("games.coinflip.lose", result=result_label, bet=bet)
+			await ctx.send(_bet_key("games.coinflip.lose", bet), result=result_label, bet=bet)
 
 	@command(l10n_key="rps")
 	@app_commands.choices(
@@ -595,7 +648,12 @@ class Games(commands.GroupCog, name="games"):
 			# A move typed in the command would be public, so PvP ignores it and both players pick on the buttons.
 			view = RpsChallengeView(self.client, ctx.guild.id, ctx.author, opponent, bet, labels)
 			payload = await _render_embed_payload(
-				self.client, "games.rps.challenge", ctx, challenger=ctx.author, opponent=opponent, bet=bet
+				self.client,
+				_bet_key("games.rps.challenge", bet),
+				ctx,
+				challenger=ctx.author,
+				opponent=opponent,
+				bet=bet,
 			)
 			view.render(payload)
 			await ctx.send(view=view)
@@ -612,12 +670,12 @@ class Games(commands.GroupCog, name="games"):
 		if outcome == "win":
 			payout = bet * 2
 			await self._payout(ctx, payout)
-			await ctx.send("games.rps.win", choice=p_label, bot_choice=b_label, payout=payout)
+			await ctx.send(_bet_key("games.rps.win", bet), choice=p_label, bot_choice=b_label, payout=payout)
 		elif outcome == "draw":
 			await self._payout(ctx, bet)
-			await ctx.send("games.rps.draw", choice=p_label, bot_choice=b_label)
+			await ctx.send(_bet_key("games.rps.draw", bet), choice=p_label, bot_choice=b_label)
 		else:
-			await ctx.send("games.rps.lose", choice=p_label, bot_choice=b_label, bet=bet)
+			await ctx.send(_bet_key("games.rps.lose", bet), choice=p_label, bot_choice=b_label, bet=bet)
 
 	@command(user=False, l10n_key="tictactoe", aliases=["ttt", "amoba"])
 	async def tictactoe(self, ctx: Context, opponent: discord.Member, bet: commands.Range[int, 0] = 0):
@@ -629,7 +687,7 @@ class Games(commands.GroupCog, name="games"):
 			return
 		view = TicTacToeView(self.client, ctx.guild.id, ctx.author, opponent, bet)
 		payload = await _render_embed_payload(
-			self.client, "games.tictactoe.turn", ctx, player=ctx.author, mark="X", bet=bet
+			self.client, _bet_key("games.tictactoe.turn", bet), ctx, player=ctx.author, mark="X", bet=bet
 		)
 		view.render(payload)
 		await ctx.send(view=view)
@@ -647,7 +705,7 @@ class Games(commands.GroupCog, name="games"):
 			payout = int(bet * 2.5)
 			await self._payout(ctx, payout)
 			await ctx.send(
-				"games.blackjack.natural",
+				_bet_key("games.blackjack.natural", bet),
 				player_hand=_format_hand(player_hand),
 				player_score=21,
 				dealer_hand=_format_hand(dealer_hand),
@@ -661,7 +719,7 @@ class Games(commands.GroupCog, name="games"):
 		view = BlackjackView(self.client, ctx, deck, player_hand, dealer_hand, bet, hit_label, stand_label)
 		payload = await _render_embed_payload(
 			self.client,
-			"games.blackjack.turn",
+			_bet_key("games.blackjack.turn", bet),
 			ctx,
 			player_hand=_format_hand(player_hand),
 			player_score=blackjack_score(player_hand),
@@ -675,10 +733,7 @@ class Games(commands.GroupCog, name="games"):
 	async def hangman(self, ctx: Context, bet: commands.Range[int, 0] = 0, multiplayer: bool = False):
 		if not await self._stake(ctx, bet):
 			return
-		raw_words = await self.client.custom_response.get_message("games.hangman.words", ctx)
-		words = (
-			[str(w).strip().lower() for w in raw_words] if isinstance(raw_words, list) and raw_words else ["discord"]
-		)
+		words = await _load_hangman_words(self.client.session)
 		word = random.choice(words)
 
 		guessed: set[str] = set()
@@ -749,14 +804,14 @@ class Games(commands.GroupCog, name="games"):
 			payout = bet * 2
 			await self._payout(ctx, payout)
 			await ctx.send(
-				"games.hangman.win",
+				_bet_key("games.hangman.win", bet),
 				word=word,
 				stage=_HANGMAN_STAGES[len(wrong)],
 				payout=payout,
 			)
 		else:
 			await ctx.send(
-				"games.hangman.lose",
+				_bet_key("games.hangman.lose", bet),
 				word=word,
 				stage=_HANGMAN_STAGES[max_wrong],
 				bet=bet,
@@ -790,7 +845,9 @@ class Games(commands.GroupCog, name="games"):
 		# Only the bettor can win the bet back: paying whoever answers would let an alt mint money.
 		payout = bet * 2 if winner_msg.author.id == ctx.author.id else 0
 		await self._payout(ctx, payout)
-		await ctx.send("games.guessmovie.win", winner=winner_msg.author, movie=str(title), payout=payout)
+		await ctx.send(
+			_bet_key("games.guessmovie.win", payout), winner=winner_msg.author, movie=str(title), payout=payout
+		)
 
 	@command(l10n_key="dice", aliases=["roll", "dobokocka"])
 	async def dice(self, ctx: Context, sides: commands.Range[int, 2, 1000] = 6):

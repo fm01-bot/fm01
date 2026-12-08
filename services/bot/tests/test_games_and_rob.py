@@ -75,6 +75,15 @@ async def test_coinflip_wager_payout():
 	bot.api.economy.remove_money.assert_awaited_once_with(GUILD_ID, 1, 100)
 	bot.api.economy.add_money.assert_awaited_once_with(GUILD_ID, 1, 200)
 	assert ctx.send.await_args is not None
+	assert ctx.send.await_args.args[0] == "games.coinflip.win_bet"
+
+	bot.api.economy.remove_money.reset_mock()
+	bot.api.economy.add_money.reset_mock()
+	with patch("cogs.games.random.choice", return_value="heads"):
+		await cog.coinflip.callback(cog, ctx, "heads", bet=0)
+
+	bot.api.economy.remove_money.assert_not_awaited()
+	bot.api.economy.add_money.assert_not_awaited()
 	assert ctx.send.await_args.args[0] == "games.coinflip.win"
 
 
@@ -82,7 +91,6 @@ async def test_hangman_and_guessmovie_use_localized_data_and_pay_winner():
 	bot = MagicMock()
 	bot.api.economy.remove_money = AsyncMock()
 	bot.api.economy.add_money = AsyncMock()
-	bot.custom_response.get_message = AsyncMock(return_value=["cat"])
 	cog = Games(bot)
 
 	ctx = MagicMock()
@@ -97,10 +105,11 @@ async def test_hangman_and_guessmovie_use_localized_data_and_pay_winner():
 	guess.content = "cat"
 	bot.wait_for = AsyncMock(return_value=guess)
 
-	await cog.hangman.callback(cog, ctx, bet=50, multiplayer=False)
+	with patch("cogs.games._load_hangman_words", AsyncMock(return_value=["cat"])):
+		await cog.hangman.callback(cog, ctx, bet=50, multiplayer=False)
 	bot.api.economy.add_money.assert_awaited_once_with(GUILD_ID, 1, 100)
 	assert ctx.send.await_args is not None
-	assert ctx.send.await_args.args[0] == "games.hangman.win"
+	assert ctx.send.await_args.args[0] == "games.hangman.win_bet"
 
 	bot.api.economy.add_money.reset_mock()
 	bot.custom_response.get_message = AsyncMock(return_value={"🦁 👑": "The Lion King"})
@@ -112,7 +121,7 @@ async def test_hangman_and_guessmovie_use_localized_data_and_pay_winner():
 
 	await cog.guessmovie.callback(cog, ctx, bet=25)
 	bot.api.economy.add_money.assert_awaited_once_with(GUILD_ID, 1, 50)
-	assert ctx.send.await_args.args[0] == "games.guessmovie.win"
+	assert ctx.send.await_args.args[0] == "games.guessmovie.win_bet"
 
 
 async def test_standalone_dice_eightball_and_dailymessage():
@@ -216,8 +225,34 @@ async def test_rps_pvp_both_players_pick_with_buttons_so_no_choice_is_public():
 	view = ctx.send.await_args.kwargs["view"]
 	assert view.has_components_v2()
 
+	choice_emojis = {
+		b.label: str(b.emoji) for b in view.walk_children() if isinstance(b, discord.ui.Button) and b.emoji is not None
+	}
+	assert choice_emojis == {"Rock": "🪨", "Paper": "📄", "Scissors": "✂️"}
+
 	first = await _click(view, challenger, "Paper")
 	first.response.edit_message.assert_not_awaited()  # the opponent still has to pick
 	await _click(view, opponent, "Rock")
 
 	bot.api.economy.add_money.assert_awaited_once_with(GUILD_ID, challenger.id, 20)
+
+
+async def test_load_hangman_words_fetches_and_caches_once():
+	import cogs.games as games_mod
+
+	response = MagicMock()
+	response.status = 200
+	response.text = AsyncMock(return_value="a\npython\n1234\nadventure\nverylongwordexceedingtwelve\n")
+	cm = MagicMock()
+	cm.__aenter__ = AsyncMock(return_value=response)
+	cm.__aexit__ = AsyncMock(return_value=False)
+	session = MagicMock(closed=False)
+	session.get = MagicMock(return_value=cm)
+
+	with patch.object(games_mod, "_HANGMAN_WORDS", None):
+		first = await games_mod._load_hangman_words(session)
+		second = await games_mod._load_hangman_words(session)
+
+	assert first == ["python", "adventure"]
+	assert second is first
+	session.get.assert_called_once()
