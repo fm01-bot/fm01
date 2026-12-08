@@ -3319,12 +3319,7 @@
     "lock": {
       "reason": "Locked by {moderator.name}",
       "response": {
-        "embeds": [
-          {
-            "description": "Locked {channel.mention} for {role.mention}.",
-            "title": "Channel Locked"
-          }
-        ]
+        "content": "Locked {channel.mention} for {role.mention}."
       }
     },
     "mute": {
@@ -3550,12 +3545,7 @@
       "expire_reason": "Temporary role {role.name} expired",
       "reason": "Temporary role granted by {moderator.name}",
       "response": {
-        "embeds": [
-          {
-            "description": "Granted {role.mention} to {member.mention} for **{duration}** (expires {expires.relative}).",
-            "title": "Temporary Role Granted"
-          }
-        ]
+        "content": "Granted {role.mention} to {member.mention} for **{duration}** (expires {expires.relative})."
       }
     },
     "unban": {
@@ -3589,12 +3579,7 @@
     "unlock": {
       "reason": "Unlocked by {moderator.name}",
       "response": {
-        "embeds": [
-          {
-            "description": "Unlocked {channel.mention} for {role.mention}.",
-            "title": "Channel Unlocked"
-          }
-        ]
+        "content": "Unlocked {channel.mention} for {role.mention}."
       }
     },
     "unmute": {
