@@ -807,7 +807,10 @@ class Games(commands.GroupCog, name="games"):
 				else:
 					wrong.append(letter)
 
-			await guess_msg.delete()
+			try:
+				await guess_msg.delete()
+			except discord.HTTPException:
+				pass  # dm's, missing perms, somehow got deleted already
 
 			if (
 				board_msg is not None
