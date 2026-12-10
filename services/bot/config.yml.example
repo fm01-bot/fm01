@@ -43,6 +43,7 @@ modules:
   - defense
   - namedays
   - server_stats
+  - games
 
 # Emojis used in bot responses
 # https://support.discord.com/hc/en-us/community/posts/360069335891-Get-Emoji-ID

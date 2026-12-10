@@ -194,6 +194,7 @@
     "basic": "⚙️ Basic",
     "config": "🔧 Config",
     "economy": "💰 Economy",
+    "games": "🎮 Games",
     "giveaway": "🎉 Giveaway",
     "information": "ℹ️ Information",
     "level": "📊 Leveling",
@@ -209,13 +210,13 @@
   },
   "convert": {
     "crypto": {
-      "content": "🪙 **{amount:,.8g} {unit}** = **{result:,.8g} {to}**"
+      "content": "🪙 **{amount:.8g} {unit}** = **{result:.8g} {to}**"
     },
     "currency": {
-      "content": "💱 **{amount:,.2f} {unit}** = **{result:,.2f} {to}**"
+      "content": "💱 **{amount:.2f} {unit}** = **{result:.2f} {to}**"
     },
     "distance": {
-      "content": "📏 **{amount:,.6g} {unit}** = **{result:,.6g} {to}**"
+      "content": "📏 **{amount:.6g} {unit}** = **{result:.6g} {to}**"
     },
     "errors": {
       "incompatible": {
@@ -229,7 +230,7 @@
       }
     },
     "weight": {
-      "content": "⚖️ **{amount:,.6g} {unit}** = **{result:,.6g} {to}**"
+      "content": "⚖️ **{amount:.6g} {unit}** = **{result:.6g} {to}**"
     }
   },
   "crime": {
@@ -536,6 +537,781 @@
           "title": "User not found"
         }
       ]
+    }
+  },
+  "games": {
+    "blackjack": {
+      "bust": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Bust! You lost.",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "bust_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Bust! You lost **${bet}**.",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "hit_button": "Hit",
+      "lose": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Dealer wins.",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "lose_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Dealer wins. You lost **${bet}**.",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "natural": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Blackjack! You won!",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "natural_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Blackjack! You won **${payout}**!",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "push": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Push! It's a tie.",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "push_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Push! Your **${bet}** bet was refunded.",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "stand_button": "Stand",
+      "turn": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Choose **Hit** to draw another card or **Stand** to hold.",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer:** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "turn_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Choose **Hit** to draw another card or **Stand** to hold (bet: **${bet}**).",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer:** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "win": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "You won!",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "win_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "You won **${payout}**!",
+                "type": "text_display"
+              },
+              {
+                "content": "**Your Hand ({player_score}):** {player_hand}\n**Dealer ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      }
+    },
+    "coinflip": {
+      "lose": {
+        "content": "🪙 **{result}**"
+      },
+      "lose_bet": {
+        "content": "🪙 **{result}**\nYou lost **${bet}**."
+      },
+      "sides": {
+        "heads": "Heads",
+        "tails": "Tails"
+      },
+      "win": {
+        "content": "🪙 **{result}**"
+      },
+      "win_bet": {
+        "content": "🪙 **{result}**\nYou won **${payout}**!"
+      }
+    },
+    "dailymessage": {
+      "response": {
+        "content": "{random}",
+        "random": [
+          "You shouldn't have gotten out of bed today.",
+          "A wonderful day awaits you.",
+          "Let's drink to that!",
+          "No need for sweets when you're around 😏",
+          "Never say never!",
+          "Nothing is impossible.",
+          "Only you matter!",
+          "You are not alone.",
+          "Luck is on your side.",
+          "Do you miss them?",
+          "Today you'll change the world.",
+          "Just you!",
+          "Never give up on your dreams!",
+          "Every beginning is hard!",
+          "How's your day going?",
+          "Someone is thinking of you :P",
+          "Rejoice in your good fortune!",
+          "Open up your heart.",
+          "A meeting is already on the horizon...",
+          "Say it one more time!",
+          "Don't run away from a kiss.",
+          "Look for the little joys in life.",
+          "Even a rainbow needs rain...",
+          "Every wonder lasts three days.",
+          "Every morning you open your eyes is a gift.",
+          "Believe it, you're worth more than you give yourself credit for!",
+          "Imagine holding their hand, wishing them good morning, and watching them smile back. I didn't even say their name, yet you still thought of them :pleading_face:",
+          "Every cloud has a silver lining.",
+          "You found a rare daily message. :eyes:",
+          "Feeling lonely?",
+          "Xanax down, Martini next..",
+          "Don't leave them alone! :pray:",
+          "They need you :pleading_face:",
+          "Don't let it go to waste!",
+          "Seize the opportunity!",
+          "Remind me to forget..",
+          "You only live once, so really live!",
+          "Make memories today you can tell your grandchildren about!",
+          "Never give up—people laughed at Cristiano Ronaldo too, and he still became the best footballer!",
+          "Pay attention to the little signs.",
+          "You can get stuck in the past if you dwell on it too much.",
+          "Text them :pleading_face:",
+          "Ask them to dance! :relieved:",
+          "Cheers, my friend! :pray:",
+          "Help someone if you can!",
+          "Believe that you can do it!",
+          "Change is hard, but it's worth it!",
+          "Don't give up just because it's hard!",
+          "Be grateful for what you have!",
+          "Never lose hope!",
+          "Life is too short to hate anyone!",
+          "Believe in yourself, and the rest will follow!",
+          "Always stay true to yourself!",
+          "When life gives you lemons, make lemonade!",
+          "Don't fear failure. Every successful person has failed at something at least once.",
+          "Life is like a washing machine. Every now and then you need a spin cycle.",
+          "Here's to a great day!",
+          "Sometimes life is like a glass of tequila. The first sip is awful, but it only gets better from there!"
+        ]
+      }
+    },
+    "dice": {
+      "response": {
+        "content": "🎲 **{result}**"
+      }
+    },
+    "eightball": {
+      "response": {
+        "content": "🎱 {random}",
+        "random": [
+          "It is certain.",
+          "Without a doubt.",
+          "Yes, definitely.",
+          "You may rely on it.",
+          "As I see it, yes.",
+          "Most likely.",
+          "Outlook good.",
+          "Yes.",
+          "Signs point to yes.",
+          "Reply hazy, try again.",
+          "Ask again later.",
+          "Better not tell you now.",
+          "Cannot predict now.",
+          "Concentrate and ask again.",
+          "Don't count on it.",
+          "My reply is no.",
+          "My sources say no.",
+          "Outlook not so good.",
+          "Very doubtful."
+        ]
+      }
+    },
+    "errors": {
+      "guild_only_bet": {
+        "content": "Betting is only available inside a server."
+      },
+      "guild_only_pvp": {
+        "content": "Challenging another player is only available inside a server."
+      },
+      "insufficient_funds": {
+        "content": "You need at least **${amount}** in cash to place that bet."
+      },
+      "invalid_opponent": {
+        "content": "Pick another member to challenge."
+      }
+    },
+    "guessmovie": {
+      "movies": {
+        "❄️ 👸 ⛄": "Frozen",
+        "⭐ ⚔️ 🚀": "Star Wars",
+        "🌴 📖 🐻": "The Jungle Book",
+        "🎈 🏠 👴 👦": "Up",
+        "🎸 💀 🌺": "Coco",
+        "🏎️ 💨 👨‍👩‍👧‍👦": "Fast & Furious",
+        "🏠 🎄 😱": "Home Alone",
+        "🏴‍☠️ 🧭 🚢": "Pirates of the Caribbean",
+        "🏹 🔥 🐦": "The Hunger Games",
+        "🐀 👨‍🍳 🇫🇷": "Ratatouille",
+        "🐉 🏔️ 💍": "The Hobbit",
+        "🐍 🐍 ✈️": "Snakes on a Plane",
+        "🐑 🤫 🦋": "The Silence of the Lambs",
+        "🐝 🍯 ⚖️": "Bee Movie",
+        "🐺 💰 🗽": "The Wolf of Wall Street",
+        "🐼 🥋 🍜": "Kung Fu Panda",
+        "👊 🧼 🤫": "Fight Club",
+        "👦 ⚡ 🦉 🪄": "Harry Potter",
+        "👹 💚 🐴": "Shrek",
+        "👻 👻 🔫": "Ghostbusters",
+        "👽 🚲 🌕": "E.T.",
+        "👾 🕹️ 🍬": "Wreck-It Ralph",
+        "💍 🌋 🧙‍♂️": "The Lord of the Rings",
+        "💤 🌀 🏙️": "Inception",
+        "🔍 🐠 🌊": "Finding Nemo",
+        "🔪 🚿 🏨": "Psycho",
+        "🔴 💊 🔵 🕶️": "The Matrix",
+        "🕵️‍♂️ 🔍 🎻": "Sherlock Holmes",
+        "🕷️ 🧑": "Spider-Man",
+        "🚀 🕳️ ⏳": "Interstellar",
+        "🚕 🌃 🗽": "Taxi Driver",
+        "🚗 ⚡ ⏰ 👴": "Back to the Future",
+        "🚢 🧊 🌊 💀": "Titanic",
+        "🤖 🌱 🚀": "WALL-E",
+        "🦁 👑": "The Lion King",
+        "🦇 🤡 🌃": "The Dark Knight",
+        "🦈 🏖️ 🚤": "Jaws",
+        "🦍 👑 🏙️": "King Kong",
+        "🦖 🏝️ 🚙": "Jurassic Park",
+        "🧸 🤠 🚀": "Toy Story"
+      },
+      "prompt": {
+        "content": "Guess the movie within 30 seconds: {clues}"
+      },
+      "timeout": {
+        "content": "Time's up! The movie was **{movie}**."
+      },
+      "win": {
+        "content": "{winner.mention} guessed it! The movie was **{movie}**."
+      },
+      "win_bet": {
+        "content": "{winner.mention} guessed it and won **${payout}**! The movie was **{movie}**."
+      }
+    },
+    "hangman": {
+      "lose": {
+        "embeds": [
+          {
+            "description": "{stage}\nYou lost! The word was **{word}**.",
+            "title": "Hangman"
+          }
+        ]
+      },
+      "lose_bet": {
+        "embeds": [
+          {
+            "description": "{stage}\nYou lost **${bet}**! The word was **{word}**.",
+            "title": "Hangman"
+          }
+        ]
+      },
+      "timeout": {
+        "embeds": [
+          {
+            "description": "Time's up! The word was **{word}**.",
+            "title": "Hangman"
+          }
+        ]
+      },
+      "turn": {
+        "embeds": [
+          {
+            "description": "Type a letter or the full word!\n\n{word}\n{stage}",
+            "fields": [
+              {
+                "inline": false,
+                "name": "Wrong Letters",
+                "value": "{wrong}"
+              }
+            ],
+            "title": "Hangman"
+          }
+        ]
+      },
+      "unavailable": {
+        "content": "Could not load the word list right now. Try again later."
+      },
+      "win": {
+        "embeds": [
+          {
+            "description": "{stage}\nYou guessed **{word}**!",
+            "title": "Hangman"
+          }
+        ]
+      },
+      "win_bet": {
+        "embeds": [
+          {
+            "description": "{stage}\nYou guessed **{word}**! Payout: **${payout}**.",
+            "title": "Hangman"
+          }
+        ]
+      }
+    },
+    "rps": {
+      "challenge": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Rock-Paper-Scissors**",
+                "type": "text_display"
+              },
+              {
+                "content": "{challenger.mention} challenged {opponent.mention}! Both players pick a move below.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "challenge_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Rock-Paper-Scissors**",
+                "type": "text_display"
+              },
+              {
+                "content": "{challenger.mention} challenged {opponent.mention} for **${bet}**! Both players pick a move below.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "choices": {
+        "paper": "Paper",
+        "rock": "Rock",
+        "scissors": "Scissors"
+      },
+      "decline_button": "Decline",
+      "declined": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Rock-Paper-Scissors**",
+                "type": "text_display"
+              },
+              {
+                "content": "{opponent.mention} declined the challenge.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "declined_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Rock-Paper-Scissors**",
+                "type": "text_display"
+              },
+              {
+                "content": "{opponent.mention} declined the challenge. The bet was refunded.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "draw": {
+        "content": "It's a tie! Both chose **{choice}**."
+      },
+      "draw_bet": {
+        "content": "It's a tie! Both chose **{choice}**. Your bet was refunded."
+      },
+      "lose": {
+        "content": "You chose **{choice}** and I chose **{bot_choice}**. You lost."
+      },
+      "lose_bet": {
+        "content": "You chose **{choice}** and I chose **{bot_choice}**. You lost **${bet}**."
+      },
+      "picked": {
+        "content": "You picked **{choice}**. Waiting for the other player.",
+        "ephemeral": true
+      },
+      "pvp_draw": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Rock-Paper-Scissors**",
+                "type": "text_display"
+              },
+              {
+                "content": "Draw! {player1.mention} ({choice1}) vs {player2.mention} ({choice2}).",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "pvp_draw_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Rock-Paper-Scissors**",
+                "type": "text_display"
+              },
+              {
+                "content": "Draw! {player1.mention} ({choice1}) vs {player2.mention} ({choice2}). Bets refunded.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "pvp_win": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Rock-Paper-Scissors**",
+                "type": "text_display"
+              },
+              {
+                "content": "{winner.mention} wins!\n{player1.mention}: **{choice1}** vs {player2.mention}: **{choice2}**",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "pvp_win_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Rock-Paper-Scissors**",
+                "type": "text_display"
+              },
+              {
+                "content": "{winner.mention} wins **${payout}**!\n{player1.mention}: **{choice1}** vs {player2.mention}: **{choice2}**",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "win": {
+        "content": "You chose **{choice}** and I chose **{bot_choice}**! You won!"
+      },
+      "win_bet": {
+        "content": "You chose **{choice}** and I chose **{bot_choice}**! You won **${payout}**!"
+      }
+    },
+    "tictactoe": {
+      "draw": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Tic-Tac-Toe**",
+                "type": "text_display"
+              },
+              {
+                "content": "It's a draw between {player_x.mention} and {player_o.mention}!",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "draw_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Tic-Tac-Toe**",
+                "type": "text_display"
+              },
+              {
+                "content": "It's a draw between {player_x.mention} and {player_o.mention}! Bets refunded.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "not_your_turn": {
+        "content": "It is not your turn."
+      },
+      "turn": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Tic-Tac-Toe**",
+                "type": "text_display"
+              },
+              {
+                "content": "{player.mention}'s turn (**{mark}**).",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "turn_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Tic-Tac-Toe**",
+                "type": "text_display"
+              },
+              {
+                "content": "{player.mention}'s turn (**{mark}**)\n-# Bet: **${bet}**",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "win": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Tic-Tac-Toe**",
+                "type": "text_display"
+              },
+              {
+                "content": "{winner.mention} (**{mark}**) wins!",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "win_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Tic-Tac-Toe**",
+                "type": "text_display"
+              },
+              {
+                "content": "{winner.mention} (**{mark}**) wins **${payout}**!",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      }
     }
   },
   "giveaway": {
@@ -3952,6 +4728,48 @@
     },
     "success": {
       "content": "$**{amount}** has been removed from {member.mention}'s account!"
+    }
+  },
+  "rob": {
+    "errors": {
+      "bot": {
+        "content": "You cannot rob a bot!"
+      },
+      "robber_poor": {
+        "content": "You need at least **${amount}** in cash to attempt a robbery."
+      },
+      "self": {
+        "content": "You cannot rob yourself!"
+      },
+      "target_poor": {
+        "content": "{member.mention} needs at least **${amount}** in cash to be robbed."
+      }
+    },
+    "lose": {
+      "embeds": [
+        {
+          "description": "{random}",
+          "title": "Robbery"
+        }
+      ],
+      "random": [
+        "You got caught trying to rob {member.mention} and paid a **${amount}** fine!",
+        "The alarm went off while robbing {member.mention}. You lost **${amount}**!",
+        "{member.mention} spotted you right away! You dropped **${amount}** while running."
+      ]
+    },
+    "win": {
+      "embeds": [
+        {
+          "description": "{random}",
+          "title": "Robbery"
+        }
+      ],
+      "random": [
+        "You sneaked up on {member.mention} and stole **${amount}** in cash!",
+        "Clean getaway! You robbed **${amount}** from {member.mention}.",
+        "You picked {member.mention}'s pocket for **${amount}**!"
+      ]
     }
   },
   "say": {

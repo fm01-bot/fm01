@@ -283,6 +283,73 @@
       ]
     }
   },
+  "games": {
+    "dailymessage": {
+      "response": {
+        "content": "{random}",
+        "random": [
+          "Kár volt ma felkelned.",
+          "Egy csodás nap vár rád.",
+          "Igyunk rá!",
+          "Melléd nem kell édesség 😏",
+          "Soha ne mond, hogy soha!",
+          "Nincs lehetetlen.",
+          "Csak te számítasz!",
+          "Nem vagy egyedül.",
+          "A szerencse veled van.",
+          "Hiányzik?",
+          "Ma megváltod a világot.",
+          "Csak te!",
+          "Soha ne add fel az álmaidat!",
+          "Minden kezdet nehéz!",
+          "Milyen napod van?",
+          "Valaki rád gondol :P",
+          "Örvendj a szerencsével!",
+          "Tárd ki a szíved.",
+          "Már érik egy találkozás...",
+          "Mond el még egyszer!",
+          "Ne menekülj a csók elöl.",
+          "Keresd az élet apró örömeit.",
+          "A szivárványhoz is eső kell...",
+          "Minden csoda 3 napig tart.",
+          "Az Isten megajándékoz minden reggel, mikor kinyithatod a két szemedet.",
+          "Hidd el, értékesebb vagy annál, mint amit gondolsz magadról!",
+          "Képzeld el, ahogy megfogod a kezét, ahogy jó reggelt kívánsz neki, és ahogy rádmosolyog. Nem is mondtam ki a nevét, de mégis rágondoltál :pleading_face:",
+          "Minden rosszban van valami jó.",
+          "Találtál egy ritka napi üzenetet. :eyes:",
+          "Egyedül érzed magad?",
+          "Xanax be, Martini rá..",
+          "Ne hagyd magára! :pray:",
+          "Szüksége van rád :pleading_face:",
+          "Ne hagyd veszni!",
+          "Élj a lehetőséggel!",
+          "Remind me to forget..",
+          "Egyszer élsz, akkor élj igazán!",
+          "Csinálj ma olyan emlékeket, amiket egyszer elmesélhetsz az unokáidnak!",
+          "Soha ne add fel, Cristiano Ronaldo-t is kinevették, mégis a legjobb focista lett!",
+          "Figyelj a kis jelekre.",
+          "Benne ragadhatsz a múltadban, ha túl sokat töprengsz rajta.",
+          "Írj rá :pleading_face:",
+          "Hívd el egy táncra! :relieved:",
+          "Koccintsunk, barátom! :pray:",
+          "Ha teheted, segíts valakinek!",
+          "Hidd el, hogy képes vagy rá!",
+          "A változás nehéz, de megéri!",
+          "Ne add fel, csak mert nehéz!",
+          "Legyél hálás azért, ami van!",
+          "Soha ne veszítsd el a reményt!",
+          "Az élet túl rövid ahhoz, hogy utálj valakit!",
+          "Bízz magadban, és a többi majd jön!",
+          "Mindig légy hű önmagadhoz!",
+          "Ha az élet ad citromot, akkor készíts belőle limonádét!",
+          "Ne félj a kudarctól. Minden sikeres ember legalább egyszer elbukott valamiben.",
+          "Az élet olyan, mint egy mosógép. Minden időnként szükség van egy centrifugázásra.",
+          "Egy szép napra fel!",
+          "Néha az élet olyan, mint egy pohár tequila. Az első korty nagyon rossz, de aztán már csak jobb lesz!"
+        ]
+      }
+    }
+  },
   "giveaway": {
     "end": {
       "no_winners": {
