@@ -23,6 +23,7 @@ from app.dashboard.access import GuildAccess
 from app.dashboard.discord import DiscordClient
 from app.dashboard.sessions import SessionStore
 from app.db import create_pool
+from app.defense.store import DefenseStore
 from app.economy.store import Ledger
 from app.events import Announcer
 from app.giveaways.store import GiveawayStore
@@ -82,6 +83,7 @@ class AppState:
 	starboards: StarboardStore
 	reaction_roles: ReactionRoleStore
 	autoroles: AutoRoleStore
+	defense: DefenseStore
 	suggestions: SuggestionStore
 	greetings: GreetingStore
 	automod: AutoModStore
@@ -154,6 +156,7 @@ def assemble(config: Settings, pool: asyncpg.Pool, redis: aioredis.Redis, http: 
 		starboards=StarboardStore(pool, announcer),
 		reaction_roles=ReactionRoleStore(pool, announcer),
 		autoroles=AutoRoleStore(pool, announcer),
+		defense=DefenseStore(pool, announcer),
 		suggestions=SuggestionStore(pool, announcer),
 		greetings=GreetingStore(pool, announcer),
 		automod=AutoModStore(pool, announcer),

@@ -11,6 +11,7 @@ from api import (
 	EVENTS_CHANNEL,
 	LOG_SETTING,
 	AutoModConfig,
+	AutoNickConfig,
 	AutoRoles,
 	CaseClosed,
 	CaseCreate,
@@ -26,6 +27,7 @@ from api import (
 	MediaAlert,
 	PendingCase,
 	Retention,
+	ServerDefenseConfig,
 	Suggestion,
 	SuggestionConfig,
 	SuggestionDecision,
@@ -194,13 +196,14 @@ class FakeAutoMod:
 
 
 class FakeAutoRole:
-	"""`AutoRoleApi` over a dict of role ID lists by guild."""
+	"""`AutoRoleApi` over dicts of role ID lists by guild."""
 
 	def __init__(self) -> None:
 		self.roles: dict[int, list[int]] = {}
+		self.bot_roles: dict[int, list[int]] = {}
 
 	async def get(self, guild_id: int) -> AutoRoles:
-		return AutoRoles(role_ids=self.roles.get(guild_id, []))
+		return AutoRoles(role_ids=self.roles.get(guild_id, []), bot_role_ids=self.bot_roles.get(guild_id, []))
 
 	async def add(self, guild_id: int, role_id: int) -> AutoRoles:
 		roles = self.roles.setdefault(guild_id, [])
@@ -211,6 +214,46 @@ class FakeAutoRole:
 	async def remove(self, guild_id: int, role_id: int) -> AutoRoles:
 		self.roles[guild_id] = [r for r in self.roles.get(guild_id, []) if r != role_id]
 		return await self.get(guild_id)
+
+	async def add_bot(self, guild_id: int, role_id: int) -> AutoRoles:
+		roles = self.bot_roles.setdefault(guild_id, [])
+		if role_id not in roles:
+			roles.append(role_id)
+		return await self.get(guild_id)
+
+	async def remove_bot(self, guild_id: int, role_id: int) -> AutoRoles:
+		self.bot_roles[guild_id] = [r for r in self.bot_roles.get(guild_id, []) if r != role_id]
+		return await self.get(guild_id)
+
+
+class FakeDefense:
+	"""`DefenseApi` over in-memory dicts."""
+
+	def __init__(self) -> None:
+		self.configs: dict[int, ServerDefenseConfig] = {}
+		self.autonicks: dict[int, AutoNickConfig] = {}
+
+	async def get(self, guild_id: int) -> ServerDefenseConfig:
+		return self.configs.get(guild_id, ServerDefenseConfig())
+
+	async def set(self, guild_id: int, config: ServerDefenseConfig) -> ServerDefenseConfig:
+		self.configs[guild_id] = config
+		return config
+
+	async def set_verification_message(self, guild_id: int, message_id: int | None) -> ServerDefenseConfig:
+		current = await self.get(guild_id)
+		updated = current.model_copy(
+			update={"verification": current.verification.model_copy(update={"message_id": message_id})}
+		)
+		self.configs[guild_id] = updated
+		return updated
+
+	async def get_autonick(self, guild_id: int) -> AutoNickConfig:
+		return self.autonicks.get(guild_id, AutoNickConfig())
+
+	async def set_autonick(self, guild_id: int, config: AutoNickConfig) -> AutoNickConfig:
+		self.autonicks[guild_id] = config
+		return config
 
 
 class FakeTickets:
