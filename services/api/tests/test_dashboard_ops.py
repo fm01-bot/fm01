@@ -1,5 +1,3 @@
-"""Dashboard API: guild metadata, setup breakdown, economy, giveaways, snapshots, and suggestions."""
-
 from __future__ import annotations
 
 import json
@@ -237,7 +235,6 @@ async def test_guild_channels_roles_and_emojis_endpoints(api, discord):
 		{"id": "5002", "name": "spin", "animated": True, "available": False},
 	]
 
-	# StateSync / emoji cache avoids repeating Discord REST calls
 	await api.redis.set(
 		f"fm01:guild:{GUILD}:channels",
 		json.dumps([{"id": 11, "name": "voice-only", "type": "voice", "position": 2, "parent_id": None}]),
@@ -292,7 +289,6 @@ async def test_dashboard_economy_balance_mutations_and_leaderboard(api, discord)
 	)
 	assert (short.status_code, short.json()["code"]) == (409, "insufficient_funds")
 
-	# Populate a second member and another guild to verify leaderboard order, limit, and guild isolation
 	await api.client.post(
 		f"{base}/add-money", json={"user_id": str(USER_ID), "amount": 1000, "wallet": "bank"}, headers=auth
 	)
@@ -410,7 +406,6 @@ async def test_dashboard_snapshots_list_detail_and_delete(api, discord):
 	assert (after_delete.status_code, after_delete.json()["code"]) == (404, "not_found")
 	assert (delete_again.status_code, delete_again.json()["code"]) == (404, "not_found")
 
-	# Other guild's snapshot remains intact
 	other_detail = await api.client.get(f"/dashboard/guilds/{OTHER_GUILD}/snapshots/other-code", headers=auth)
 	assert other_detail.status_code == 200
 
@@ -422,7 +417,6 @@ async def test_dashboard_suggestions_settings_list_and_detail(api, discord, even
 		20: {"id": "20", "guild_id": str(OTHER_GUILD), "name": "other", "type": 0, "position": 0, "parent_id": None},
 	}
 
-	# Existing settings routes remain intact at /dashboard/guilds/{guild_id}/settings/suggestions
 	put_cfg = await api.client.put(
 		f"/dashboard/guilds/{GUILD}/settings/suggestions",
 		json={"channel_id": "10", "threads": True},

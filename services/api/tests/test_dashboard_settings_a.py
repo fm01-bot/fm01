@@ -1,5 +1,3 @@
-"""Dashboard API tests for log, automod, greetings, and tickets domains."""
-
 from __future__ import annotations
 
 import asyncio
@@ -190,28 +188,23 @@ async def test_log_modules_wildcard_and_partial_updates(api, discord, events):
 	auth = await _sign_in(api)
 	url = f"/dashboard/guilds/{GUILD}/settings/log/modules"
 
-	# Enabling specific modules while '*' is active and disable is empty keeps ['*']
 	keep_all = await api.client.patch(url, headers=auth, json={"enable": ["on_message_delete"], "disable": []})
 	assert keep_all.status_code == 200
 	assert keep_all.json()["modules"] == [ALL_LOG_MODULES]
 
-	# Disabling one module expands '*' to all remaining LOG_MODULES sorted
 	expanded = await api.client.patch(url, headers=auth, json={"enable": [], "disable": ["on_message_delete"]})
 	assert expanded.status_code == 200
 	expected = sorted(LOG_MODULES - {"on_message_delete"})
 	assert expanded.json()["modules"] == expected
 
-	# Disabling '*' clears all modules unless re-enabled
 	cleared = await api.client.patch(url, headers=auth, json={"enable": ["on_member_join"], "disable": ["*"]})
 	assert cleared.status_code == 200
 	assert cleared.json()["modules"] == ["on_member_join"]
 
-	# Enabling '*' restores wildcard regardless of prior list
 	restored = await api.client.patch(url, headers=auth, json={"enable": ["*"], "disable": ["on_member_join"]})
 	assert restored.status_code == 200
 	assert restored.json()["modules"] == [ALL_LOG_MODULES]
 
-	# Concurrent per-event channel writes serialize cleanly without clobbering
 	r1, r2 = await asyncio.gather(
 		api.client.put(
 			f"/dashboard/guilds/{GUILD}/settings/log/channels/on_member_join",
@@ -267,7 +260,6 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 		},
 	}
 
-	# Internal API remains un-normalized when unconfigured, and partial internal settings normalize on dashboard GET
 	assert (await api.client.get(f"/internal/guilds/{GUILD}/settings/automod", headers=api.internal)).json() == {
 		"enabled": False,
 		"settings": {},
@@ -291,7 +283,6 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 	assert toggled.status_code == 200
 	assert toggled.json()["enabled"] is True
 
-	# Feature patches keep unset and null fields intact
 	phrase = await api.client.patch(f"{base}/features/phrase", headers=auth, json={"enabled": True, "phrases": ["bad"]})
 	assert phrase.status_code == 200
 	assert phrase.json()["settings"]["rules"]["phrase"] == {"enabled": True, "phrases": ["bad"]}
@@ -310,7 +301,6 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 	assert spam_ok.status_code == 200
 	assert spam_ok.json()["settings"]["rules"]["spam"] == {"enabled": True, "max_messages": 8, "window_seconds": 4.5}
 
-	# Cross-feature field mismatches are rejected with 422 invalid_request
 	wrong_field = await api.client.patch(f"{base}/features/phrase", headers=auth, json={"allowlist": ["example.com"]})
 	assert wrong_field.status_code == 422
 	assert wrong_field.json()["code"] == "invalid_request"
@@ -319,7 +309,6 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 	assert wrong_limit.status_code == 422
 	assert wrong_limit.json()["code"] == "invalid_request"
 
-	# Bypasses validate channels, categories (type=4), and roles, and store integer IDs
 	bad_cat = await api.client.patch(
 		f"{base}/bypasses", headers=auth, json={"scope": "global", "categories": [TEXT_CH]}
 	)
@@ -354,7 +343,6 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 		"users": [42],
 		"roles": [ROLE_ID],
 	}
-	# Preserve other fields when patching only channels
 	keep_bypass = await api.client.patch(f"{base}/bypasses", headers=auth, json={"scope": "global", "channels": []})
 	assert keep_bypass.status_code == 200
 	assert keep_bypass.json()["settings"]["bypasses"]["global"] == {
@@ -364,7 +352,6 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 		"roles": [ROLE_ID],
 	}
 
-	# Actions support default + per-feature overrides and explicit case: null
 	act_default = await api.client.patch(
 		f"{base}/actions", headers=auth, json={"scope": "default", "case": "mute", "mute_duration": "10m"}
 	)
@@ -393,7 +380,6 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 	assert act_clear.json()["settings"]["actions"]["default"]["delete"] is True
 	assert act_clear.json()["settings"]["actions"]["default"]["notify_duration"] == 5
 
-	# Concurrent feature patches do not overwrite each other
 	r_link, r_invite = await asyncio.gather(
 		api.client.patch(f"{base}/features/link", headers=auth, json={"enabled": True, "allowlist": ["example.com"]}),
 		api.client.patch(f"{base}/features/invite", headers=auth, json={"enabled": True, "allowlist": ["fm01"]}),
@@ -436,7 +422,6 @@ async def test_greetings_get_patch_and_validation(api, discord, events):
 	assert created.status_code == 200
 	assert created.json() == {"enabled": True, "channel_id": str(TEXT_CH), "message": "Welcome {member}!"}
 
-	# Explicit null clears channel_id/message; null enabled is ignored; omitted keeps value
 	updated = await api.client.patch(f"{base}/join", headers=auth, json={"enabled": None, "channel_id": None})
 	assert updated.status_code == 200
 	assert updated.json() == {"enabled": True, "channel_id": None, "message": "Welcome {member}!"}

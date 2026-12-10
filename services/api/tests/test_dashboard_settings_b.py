@@ -1,5 +1,3 @@
-"""Dashboard API tests for leveling, alerts, shop, and moderation."""
-
 from __future__ import annotations
 
 import datetime
@@ -96,9 +94,6 @@ async def _create_case(api, case_id: int, guild_id: int = GUILD, **fields) -> di
 	return response.json()
 
 
-# Auth guards
-
-
 async def test_dashboard_endpoints_require_session_and_guild_access(api, discord):
 	unauth = await api.client.get(f"/dashboard/guilds/{GUILD}/settings/levels/config")
 	assert unauth.status_code == 401
@@ -113,9 +108,6 @@ async def test_dashboard_endpoints_require_session_and_guild_access(api, discord
 	assert forbidden.status_code == 403
 
 
-# Leveling
-
-
 async def test_level_config_roundtrip_channel_validation_and_rollback(api, discord, events):
 	headers = await _sign_in(api)
 	url = f"/dashboard/guilds/{GUILD}/settings/levels/config"
@@ -125,14 +117,12 @@ async def test_level_config_roundtrip_channel_validation_and_rollback(api, disco
 	assert defaults.json()["min_xp"] == 15
 	assert defaults.json()["max_xp"] == 25
 
-	# Exceeding default max_xp on an unconfigured guild rolls back the insert.
 	too_high = await api.client.patch(url, json={"min_xp": 30}, headers=headers)
 	assert too_high.status_code == 422
 	assert too_high.json()["code"] == "invalid_request"
 	assert await api.db.fetchval("SELECT count(*) FROM level_config WHERE guild_id = $1", GUILD) == 0
 	assert await events.drain() == []
 
-	# Unknown or cross-guild channel is rejected before writing.
 	bad_channel = await api.client.patch(url, json={"message_channel_id": str(OTHER_CHANNEL)}, headers=headers)
 	assert bad_channel.status_code == 422
 	assert bad_channel.json()["code"] == "invalid_channel"
@@ -157,19 +147,16 @@ async def test_level_config_roundtrip_channel_validation_and_rollback(api, disco
 		{"type": "INVALIDATE_SETTING", "key": "level.config", "guild_id": str(GUILD), "origin": None}
 	]
 
-	# Lowering max_xp below existing min_xp rolls back and preserves the prior row.
 	crossed = await api.client.patch(url, json={"max_xp": 10}, headers=headers)
 	assert crossed.status_code == 422
 	assert crossed.json()["code"] == "invalid_request"
 	assert (await api.client.get(url, headers=headers)).json()["max_xp"] == 20
 	assert await events.drain() == []
 
-	# Clearing message_channel_id with null does not invoke channel validation.
 	cleared = await api.client.patch(url, json={"message_channel_id": None}, headers=headers)
 	assert cleared.status_code == 200
 	assert cleared.json()["message_channel_id"] is None
 
-	# Internal API shares the same min_xp <= max_xp guard and transaction rollback.
 	internal_crossed = await api.client.patch(
 		f"/internal/guilds/{GUILD}/settings/leveling", json={"min_xp": 25}, headers=api.internal
 	)
@@ -214,14 +201,12 @@ async def test_level_rewards_enforce_manage_roles_and_hierarchy(api, discord, ev
 		for e in evts
 	)
 
-	# Without MANAGE_ROLES, reading still works while writes are forbidden.
 	discord.guilds["access"][0]["permissions"] = str(MANAGE_GUILD)
 	await api.redis.flushdb()
 	assert (await api.client.get(url, headers=headers)).status_code == 200
 	assert (await api.client.post(url, json={"level": 1, "role_id": str(RED)}, headers=headers)).status_code == 403
 	assert (await api.client.delete(f"{url}/2", headers=headers)).status_code == 403
 
-	# Guild owner can add roles above USER_TOP (still below BOT_TOP).
 	discord.users["access"]["id"] = str(OWNER)
 	discord.guilds["access"][0]["owner"] = True
 	owner_headers = await _sign_in(api)
@@ -248,7 +233,6 @@ async def test_level_overrides_and_leaderboard(api, discord, events):
 	assert bad_role.json()["code"] == "invalid_role"
 
 	ch_resp = await api.client.patch(f"{overrides_url}/channel/{CHANNEL}", json={"ignored": True}, headers=headers)
-	# Role overrides only require guild membership, not role hierarchy.
 	role_resp = await api.client.patch(f"{overrides_url}/role/{ABOVE_BOT}", json={"multiplier": 1.5}, headers=headers)
 	assert ch_resp.status_code == 200
 	assert ch_resp.json() == {"id": str(CHANNEL), "multiplier": 1.0, "ignored": True}
@@ -263,7 +247,6 @@ async def test_level_overrides_and_leaderboard(api, discord, events):
 		{"type": "INVALIDATE_SETTING", "key": "level.overrides", "guild_id": str(GUILD), "origin": None},
 	]
 
-	# Seed XP via internal API (including another guild) and read paginated dashboard leaderboard.
 	for user_id, amount in ((1, 50), (2, 300), (3, 150)):
 		await api.client.post(
 			f"/internal/guilds/{GUILD}/levels/{user_id}/xp", json={"amount": amount}, headers=api.internal
@@ -275,9 +258,6 @@ async def test_level_overrides_and_leaderboard(api, discord, events):
 	)
 	assert lb.status_code == 200
 	assert lb.json() == {"total": 3, "entries": [{"user_id": "3", "xp": 150, "level": 1, "rank": 2}]}
-
-
-# Alerts
 
 
 async def test_alerts_crud_validation_and_isolation(api, discord):
@@ -320,7 +300,6 @@ async def test_alerts_crud_validation_and_isolation(api, discord):
 	assert toggled.status_code == 200
 	assert toggled.json()["enabled"] is False
 
-	# Another guild cannot toggle or delete this guild's alert.
 	assert (
 		await api.client.patch(f"{other_url}/{alert['id']}", json={"enabled": True}, headers=headers)
 	).status_code == 404
@@ -331,7 +310,6 @@ async def test_alerts_crud_validation_and_isolation(api, discord):
 	assert (await api.client.delete(f"{url}/{alert['id']}", headers=headers)).status_code == 404
 	assert (await api.client.get(url, headers=headers)).json() == []
 
-	# Enforces the per-guild alert limit.
 	for i in range(5):
 		r = await api.client.post(
 			url,
@@ -346,9 +324,6 @@ async def test_alerts_crud_validation_and_isolation(api, discord):
 	)
 	assert sixth.status_code == 409
 	assert sixth.json()["code"] == "alert_limit"
-
-
-# Shop
 
 
 async def test_shop_crud_enforces_manage_roles_hierarchy_and_creator(api, discord):
@@ -392,7 +367,6 @@ async def test_shop_crud_enforces_manage_roles_hierarchy_and_creator(api, discor
 	assert (await api.client.delete(f"{url}/vip", headers=headers)).status_code == 204
 	assert (await api.client.delete(f"{url}/vip", headers=headers)).status_code == 404
 
-	# Spaces in item names work via path parameter.
 	await api.client.post(
 		url,
 		json={"name": "VIP Pass", "description": "Pass", "price": 100, "role_id": str(BLUE)},
@@ -400,7 +374,6 @@ async def test_shop_crud_enforces_manage_roles_hierarchy_and_creator(api, discor
 	)
 	assert (await api.client.delete(f"{url}/VIP%20Pass", headers=headers)).status_code == 204
 
-	# Without MANAGE_ROLES, reading still succeeds while adding or removing is forbidden.
 	discord.guilds["access"][0]["permissions"] = str(MANAGE_GUILD)
 	await api.redis.flushdb()
 	assert (await api.client.get(url, headers=headers)).status_code == 200
@@ -410,9 +383,6 @@ async def test_shop_crud_enforces_manage_roles_hierarchy_and_creator(api, discor
 		)
 	).status_code == 403
 	assert (await api.client.delete(f"{url}/VIP", headers=headers)).status_code == 403
-
-
-# Moderation
 
 
 async def test_moderation_retention_cases_and_temp_roles(api, discord, events):
@@ -455,12 +425,10 @@ async def test_moderation_retention_cases_and_temp_roles(api, discord, events):
 		api, 4, guild_id=OTHER_GUILD, user_id="10", created=(NOW + datetime.timedelta(days=1)).isoformat()
 	)
 
-	# Ordered newest first and scoped to GUILD.
 	all_cases = await api.client.get(f"/dashboard/guilds/{GUILD}/cases", headers=headers)
 	assert all_cases.status_code == 200
 	assert [c["case_id"] for c in all_cases.json()] == ["3", "2", "1"]
 
-	# Filtering and pagination.
 	filtered = await api.client.get(
 		f"/dashboard/guilds/{GUILD}/cases",
 		params={"user_id": "10", "which": "active", "type": 2},
@@ -474,12 +442,10 @@ async def test_moderation_retention_cases_and_temp_roles(api, discord, events):
 	expired = await api.client.get(f"/dashboard/guilds/{GUILD}/cases", params={"which": "expired"}, headers=headers)
 	assert [c["case_id"] for c in expired.json()] == ["3", "1"]
 
-	# Single case lookup and guild isolation.
 	assert (await api.client.get(f"/dashboard/guilds/{GUILD}/cases/2", headers=headers)).status_code == 200
 	assert (await api.client.get(f"/dashboard/guilds/{GUILD}/cases/4", headers=headers)).status_code == 404
 	assert (await api.client.get(f"/dashboard/guilds/{GUILD}/cases/999", headers=headers)).status_code == 404
 
-	# Partial case patching preserves unset fields, clears explicit nulls, and handles empty body.
 	patch_reason = await api.client.patch(
 		f"/dashboard/guilds/{GUILD}/cases/2", json={"reason": "edited"}, headers=headers
 	)
@@ -515,7 +481,6 @@ async def test_moderation_retention_cases_and_temp_roles(api, discord, events):
 	).status_code == 404
 	assert (await api.client.patch(f"/dashboard/guilds/{GUILD}/cases/4", json={}, headers=headers)).status_code == 404
 
-	# Temp roles are ordered by expiry then id and scoped to GUILD.
 	later = (NOW + datetime.timedelta(hours=3)).isoformat()
 	sooner = (NOW + datetime.timedelta(hours=1)).isoformat()
 	await api.client.put(

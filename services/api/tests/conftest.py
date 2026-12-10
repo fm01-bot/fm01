@@ -195,6 +195,7 @@ class Api:
 	db: asyncpg.Pool
 	redis: fakeredis.FakeAsyncRedis
 	discord: FakeDiscord
+	state: AppState
 
 	@property
 	def internal(self) -> dict[str, str]:
@@ -225,7 +226,7 @@ async def api(db: asyncpg.Pool) -> AsyncIterator[Api]:
 	async with app.router.lifespan_context(app):
 		transport = httpx.ASGITransport(app=app)
 		async with httpx.AsyncClient(transport=transport, base_url="http://api") as client:
-			yield Api(client, db, redis, discord)
+			yield Api(client, db, redis, discord, app.state.fm01)
 	await redis.aclose()
 
 

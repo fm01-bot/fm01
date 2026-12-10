@@ -1,5 +1,3 @@
-"""Tests for Phase 1 dashboard schemas, resource helpers, guild setup criteria, and /dashboard/guilds is_setup."""
-
 from __future__ import annotations
 
 import json
@@ -328,7 +326,6 @@ async def test_resource_helpers_cache_fallback_and_validation(api):
 	}
 	fake.emojis = {GUILD_ID: {5001}}
 	async with _discord_client(fake) as client:
-		# Validation helpers
 		ch = await require_guild_channel(client, GUILD_ID, 10, allowed_types=(0,))
 		assert ch["name"] == "general"
 		with pytest.raises(ApiError) as exc_info:
@@ -348,7 +345,6 @@ async def test_resource_helpers_cache_fallback_and_validation(api):
 			await require_guild_roles(client, 777, [ADMIN_ROLE_ID])
 		assert exc_info.value.code is ErrorCode.NOT_FOUND
 
-		# Channels: Discord REST fallback maps integer types
 		channels = await list_guild_channels(api.redis, client, GUILD_ID)
 		assert [(c.id, c.type, c.parent_id) for c in channels] == [
 			(10, "text", 20),
@@ -357,7 +353,6 @@ async def test_resource_helpers_cache_fallback_and_validation(api):
 			(40, "11", 10),
 		]
 
-		# Channels: Redis StateSync takes precedence without calling Discord
 		calls_before = len(fake.calls)
 		await api.redis.set(
 			f"fm01:guild:{GUILD_ID}:channels",
@@ -367,7 +362,6 @@ async def test_resource_helpers_cache_fallback_and_validation(api):
 		assert [(c.id, c.name, c.type) for c in cached_channels] == [(11, "redis-ch", "voice")]
 		assert len(fake.calls) == calls_before
 
-		# Roles: Discord REST fallback stringifies permissions, Redis takes precedence
 		roles_rest = await list_guild_roles(api.redis, client, GUILD_ID)
 		assert roles_rest[0].permissions == str(READ_MESSAGE_HISTORY)
 		await api.redis.set(
@@ -391,7 +385,6 @@ async def test_resource_helpers_cache_fallback_and_validation(api):
 		assert roles_redis[0].permissions == "65536"
 		assert len(fake.calls) == calls_before
 
-		# Emojis: fetched from Discord once, then cached in Redis
 		emojis_first = await list_guild_emojis(api.redis, client, GUILD_ID, timedelta(minutes=5))
 		assert [(e.id, e.name, e.animated, e.available) for e in emojis_first] == [(5001, "emoji_5001", False, True)]
 		assert fake.calls.count(f"GET /guilds/{GUILD_ID}/emojis") == 1
@@ -399,7 +392,6 @@ async def test_resource_helpers_cache_fallback_and_validation(api):
 		assert emojis_second == emojis_first
 		assert fake.calls.count(f"GET /guilds/{GUILD_ID}/emojis") == 1
 
-		# Bot not in guild raises NOT_FOUND on REST fallbacks
 		for call in (
 			list_guild_channels(api.redis, client, 777),
 			list_guild_roles(api.redis, client, 777),
@@ -416,13 +408,11 @@ async def test_guild_setup_status_uses_statesync_and_falls_back_to_discord(api):
 	fake.bot_guilds = {GUILD_ID}
 	fake.guild_mfa_levels = {GUILD_ID: 1}
 	fake.roles = {GUILD_ID: _roles()}
-	state = api.client._transport.app.state.fm01  # type: ignore[attr-defined]
-	defense: DefenseStore = state.defense
+	defense: DefenseStore = api.state.defense
 
 	assert await defense.verified_guild_ids([]) == set()
 
 	async with _discord_client(fake) as client:
-		# Verification missing role fails even when enabled=True
 		await api.db.execute(
 			"INSERT INTO server_defense (guild_id, verification_enabled, verification_channel_id, verification_role_id) "
 			"VALUES ($1, true, $2, NULL)",
@@ -434,7 +424,6 @@ async def test_guild_setup_status_uses_statesync_and_falls_back_to_discord(api):
 		assert status_missing_role.is_setup is False
 		assert fake.calls.count(f"GET /guilds/{GUILD_ID}") == 1
 
-		# Verification missing channel fails even when enabled=True
 		await api.db.execute(
 			"UPDATE server_defense SET verification_channel_id = NULL, verification_role_id = $2 WHERE guild_id = $1",
 			GUILD_ID,
@@ -444,7 +433,6 @@ async def test_guild_setup_status_uses_statesync_and_falls_back_to_discord(api):
 		assert status_missing_channel.verification_enabled is False
 		assert status_missing_channel.is_setup is False
 
-		# Verification disabled fails even when both channel and role are configured
 		await api.db.execute(
 			"UPDATE server_defense SET verification_enabled = false, verification_channel_id = $2 WHERE guild_id = $1",
 			GUILD_ID,
@@ -452,7 +440,6 @@ async def test_guild_setup_status_uses_statesync_and_falls_back_to_discord(api):
 		)
 		assert await defense.verified_guild_ids([GUILD_ID]) == set()
 
-		# Verification complete + partial StateSync (missing mfa_level) still falls back to Discord
 		await api.db.execute(
 			"UPDATE server_defense SET verification_enabled = true WHERE guild_id = $1",
 			GUILD_ID,
@@ -464,7 +451,6 @@ async def test_guild_setup_status_uses_statesync_and_falls_back_to_discord(api):
 		assert status_partial_redis.is_setup is True
 		assert len(fake.calls) == calls_before + 1
 
-		# Verification complete + full StateSync in Redis -> zero Discord calls
 		await api.redis.set(f"fm01:guild:{GUILD_ID}", json.dumps({"id": GUILD_ID, "mfa_level": 1}))
 		calls_before = len(fake.calls)
 		status_ready = await guild_setup_status(api.redis, client, defense, GUILD_ID)
@@ -474,9 +460,9 @@ async def test_guild_setup_status_uses_statesync_and_falls_back_to_discord(api):
 
 @pytest.mark.db
 async def test_dashboard_guilds_computes_is_setup_from_redis_and_postgres_without_discord_calls(api):
-	setup_guild = 1001  # odd ID to verify old % 2 == 0 shortcut is gone
-	incomplete_guild = 1002  # even ID, missing verification
-	no_bot_guild = 1004  # even ID, bot not in guild
+	setup_guild = 1001
+	incomplete_guild = 1002
+	no_bot_guild = 1004
 
 	fake = api.discord
 	fake.codes["code"] = "access"
@@ -494,7 +480,6 @@ async def test_dashboard_guilds_computes_is_setup_from_redis_and_postgres_withou
 	]
 	await api.redis.sadd("fm01:bot:guilds", str(setup_guild), str(incomplete_guild))
 
-	# Setup guild: StateSync with mfa_level=1, valid roles, and complete verification in Postgres
 	await api.redis.set(f"fm01:guild:{setup_guild}", json.dumps({"id": setup_guild, "mfa_level": 1}))
 	await api.redis.set(
 		f"fm01:guild:{setup_guild}:roles",
@@ -511,7 +496,6 @@ async def test_dashboard_guilds_computes_is_setup_from_redis_and_postgres_withou
 		setup_guild,
 	)
 
-	# Incomplete guild: StateSync passes 5 criteria, but verification_channel_id is NULL
 	await api.redis.set(f"fm01:guild:{incomplete_guild}", json.dumps({"id": incomplete_guild, "mfa_level": 1}))
 	await api.redis.set(
 		f"fm01:guild:{incomplete_guild}:roles",
@@ -546,5 +530,4 @@ async def test_dashboard_guilds_computes_is_setup_from_redis_and_postgres_withou
 	assert by_id[str(no_bot_guild)]["is_in_server"] is False
 	assert by_id[str(no_bot_guild)]["is_setup"] is False
 
-	# Only /users/@me/guilds was called; zero GET /guilds/{id} calls
 	assert fake.calls == ["GET /users/@me/guilds"]

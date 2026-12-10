@@ -62,14 +62,6 @@ def _case(row: Mapping[str, Any]) -> CaseRecord:
 
 
 def _temp_role(row: Mapping[str, Any]) -> TempRole:
-	"""Build a temporary role assignment from a ``temp_roles`` row.
-
-	Args:
-		row: The row.
-
-	Returns:
-		The temporary role assignment.
-	"""
 	return TempRole(
 		id=int(row["id"]),
 		guild_id=int(row["guild_id"]),

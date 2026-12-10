@@ -33,7 +33,6 @@ _DEFAULT_ACTION: dict[str, Any] = {
 
 
 def _ensure_dict(parent: dict[str, Any], key: str) -> dict[str, Any]:
-	"""Return ``parent[key]`` as a dict, replacing missing or non-dict values with ``{}``."""
 	value = parent.get(key)
 	if not isinstance(value, dict):
 		value = {}
@@ -72,7 +71,6 @@ def normalize_settings(raw: dict[str, Any] | None) -> dict[str, Any]:
 
 
 async def _lock(conn: asyncpg.Connection, guild_id: int) -> None:
-	"""Serialize AutoMod configuration writes per guild inside the active transaction."""
 	await conn.execute("SELECT pg_advisory_xact_lock(hashtextextended('automod:' || $1::text, 0))", str(guild_id))
 
 

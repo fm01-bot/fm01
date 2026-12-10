@@ -19,7 +19,6 @@ _NULLABLE_CONFIG_FIELDS = frozenset({"channel_id", "webhook_url"})
 
 
 async def _lock(conn: asyncpg.Connection, guild_id: int) -> None:
-	"""Serialize log configuration writes per guild inside the active transaction."""
 	await conn.execute("SELECT pg_advisory_xact_lock(hashtextextended('log:' || $1::text, 0))", str(guild_id))
 
 
@@ -50,7 +49,6 @@ def _config(row: Mapping[str, Any]) -> GuildLogConfig:
 
 
 def _log_config(row: Mapping[str, Any]) -> LogConfig:
-	"""Build a guild-less `LogConfig` from a ``log`` row."""
 	full = _config(row)
 	return LogConfig(
 		enabled=full.enabled,

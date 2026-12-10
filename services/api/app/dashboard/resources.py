@@ -36,7 +36,6 @@ _DISCORD_CHANNEL_TYPES: dict[int, str] = {
 
 
 def _channel_type(raw_type: Any) -> str:
-	"""Normalize a Discord REST integer or StateSync string channel type."""
 	if isinstance(raw_type, int) and not isinstance(raw_type, bool):
 		return _DISCORD_CHANNEL_TYPES.get(raw_type, str(raw_type))
 	return str(raw_type)
