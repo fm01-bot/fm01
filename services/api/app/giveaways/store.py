@@ -86,6 +86,37 @@ class GiveawayStore:
 		row = await self._db.fetchrow(f"SELECT {_COLUMNS} FROM giveaways WHERE id = $1", giveaway_id)
 		return _giveaway(row) if row else None
 
+	async def for_guild(
+		self,
+		guild_id: int,
+		status: GiveawayStatus | None = None,
+		offset: int = 0,
+		limit: int = 50,
+	) -> list[GiveawayRecord]:
+		"""List a guild's giveaways, newest first.
+
+		Args:
+			guild_id: The guild.
+			status: Optional status filter.
+			offset: Number of rows to skip.
+			limit: Maximum number of giveaways to return.
+
+		Returns:
+			The matching giveaways.
+		"""
+		conditions = ["guild_id = $1"]
+		params: list[Any] = [guild_id]
+		if status is not None:
+			params.append(status)
+			conditions.append(f"status = ${len(params)}")
+		params.extend((limit, offset))
+		rows = await self._db.fetch(
+			f"SELECT {_COLUMNS} FROM giveaways WHERE {' AND '.join(conditions)} "
+			f"ORDER BY id DESC LIMIT ${len(params) - 1} OFFSET ${len(params)}",
+			*params,
+		)
+		return [_giveaway(row) for row in rows]
+
 	async def lookup(
 		self, channel_id: int, status: GiveawayStatus, message_id: int | None = None
 	) -> GiveawayRecord | None:

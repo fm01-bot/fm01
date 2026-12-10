@@ -9,10 +9,16 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import redis.asyncio as aioredis
-from api import ErrorCode, ManagedGuild
+from api import ErrorCode, GuildChannel, GuildEmoji, GuildRole, GuildSetupStatus, ManagedGuild
 
 from app.blacklist.store import BlacklistStore
 from app.dashboard.discord import DiscordClient, OAuthTokenSet
+from app.dashboard.resources import (
+	guild_setup_status,
+	list_guild_channels,
+	list_guild_emojis,
+	list_guild_roles,
+)
 from app.dashboard.sessions import Session, SessionStore
 from app.dashboard.setup import decode_state_sync, evaluate_guild_setup
 from app.defense.store import DefenseStore
@@ -160,6 +166,62 @@ class GuildAccess:
 			raise ApiError(ErrorCode.BLACKLISTED, "this guild is blacklisted")
 		if not await self._bot_in_guild(guild_id):
 			raise ApiError(ErrorCode.NOT_FOUND, "the bot is not in this guild")
+
+	async def setup_status(self, guild_id: int) -> GuildSetupStatus:
+		"""Evaluate a guild's six security and verification criteria.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			The setup status breakdown.
+
+		Raises:
+			ApiError: ``not_found`` if the bot is not in the guild.
+		"""
+		return await guild_setup_status(self._redis, self._discord, self._defense, guild_id)
+
+	async def guild_channels(self, guild_id: int) -> list[GuildChannel]:
+		"""List a guild's channels.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			The guild's channels.
+
+		Raises:
+			ApiError: ``not_found`` if the bot is not in the guild.
+		"""
+		return await list_guild_channels(self._redis, self._discord, guild_id)
+
+	async def guild_roles(self, guild_id: int) -> list[GuildRole]:
+		"""List a guild's roles.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			The guild's roles.
+
+		Raises:
+			ApiError: ``not_found`` if the bot is not in the guild.
+		"""
+		return await list_guild_roles(self._redis, self._discord, guild_id)
+
+	async def guild_emojis(self, guild_id: int) -> list[GuildEmoji]:
+		"""List a guild's custom emojis.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			The guild's custom emojis.
+
+		Raises:
+			ApiError: ``not_found`` if the bot is not in the guild.
+		"""
+		return await list_guild_emojis(self._redis, self._discord, guild_id, self._ttl)
 
 	async def _managed(self, session: Session) -> list[dict[str, Any]]:
 		"""Get the user's managed guilds, as Discord lists them (with ``owner`` and ``permissions``), with caching.
