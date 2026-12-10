@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import discord
 import pytest
-from cogs.log import LogConfig, Logging
+from cogs.log import LogConfig, Logging, _format_overwrite_diff
 from cogs.snapshot import Snapshot
 from core.clustering import LocalEventBus
 from core.settings import GuildSettings
@@ -173,3 +173,25 @@ async def test_on_member_join_logs_with_the_member(log_cog):
 	assert key == "log.on_member_join.join"
 	assert log_cog.custom_response.get_message.call_args.kwargs["member"] is member
 	default.send.assert_awaited_once()
+
+
+def test_format_overwrite_diff_uses_language_neutral_symbol_and_mention():
+	added_role = _role(1, "Moderátor", 1)
+	added_role.mention = "<@&1>"
+	removed_role = _role(2, "Személyzeti tagok", 2)
+	removed_role.mention = "<@&2>"
+	changed_role = _role(3, "VIP", 3)
+	changed_role.mention = "<@&3>"
+
+	before = {
+		removed_role: discord.PermissionOverwrite(view_channel=True),
+		changed_role: discord.PermissionOverwrite(send_messages=True),
+	}
+	after = {
+		added_role: discord.PermissionOverwrite(view_channel=True),
+		changed_role: discord.PermissionOverwrite(send_messages=False),
+	}
+
+	lines = set(_format_overwrite_diff(cast(Any, before), cast(Any, after)).splitlines())
+	assert lines == {"**+** <@&1>", "**-** <@&2>", "**~** <@&3>"}
+	assert _format_overwrite_diff({}, {}) == ""

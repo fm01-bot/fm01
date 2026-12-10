@@ -267,16 +267,16 @@ def _format_overwrite_diff(
 		name = target.mention if isinstance(target, (discord.Role, discord.Member)) else str(target)
 
 		if old is None and new is not None:
-			lines.append(f"**+** Overwrite added for {name}")
+			lines.append(f"**+** {name}")
 		elif old is not None and new is None:
-			lines.append(f"**-** Overwrite removed for {name}")
+			lines.append(f"**-** {name}")
 		elif old is not None and new is not None:
 			old_pair = old.pair()
 			new_pair = new.pair()
 			if old_pair != new_pair:
-				lines.append(f"**~** Overwrite changed for {name}")
+				lines.append(f"**~** {name}")
 
-	return "\n".join(lines[:15]) if lines else "No visible changes"
+	return "\n".join(lines[:15])
 
 
 class Logging(commands.Cog, name="Logging"):
