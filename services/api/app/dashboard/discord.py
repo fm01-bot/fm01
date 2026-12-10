@@ -145,6 +145,20 @@ class DiscordClient:
 			return None
 		return channel
 
+	async def guild_channels(self, guild_id: int) -> list[dict[str, Any]] | None:
+		"""List all channels of a guild as the bot.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			Discord's channel objects, or ``None`` if the bot isn't in it.
+
+		Raises:
+			ApiError: ``discord_unavailable`` if Discord fails.
+		"""
+		return await self._bot_get(f"/guilds/{guild_id}/channels")
+
 	async def guild_emoji(self, guild_id: int, emoji_id: int) -> dict[str, Any] | None:
 		"""Look up a custom emoji of a guild as the bot.
 
@@ -159,6 +173,20 @@ class DiscordClient:
 			ApiError: ``discord_unavailable`` if Discord fails.
 		"""
 		return await self._bot_get(f"/guilds/{guild_id}/emojis/{emoji_id}")
+
+	async def guild_emojis(self, guild_id: int) -> list[dict[str, Any]] | None:
+		"""List all custom emojis of a guild as the bot.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			Discord's emoji objects, or ``None`` if the bot isn't in it.
+
+		Raises:
+			ApiError: ``discord_unavailable`` if Discord fails.
+		"""
+		return await self._bot_get(f"/guilds/{guild_id}/emojis")
 
 	async def guild(self, guild_id: int) -> dict[str, Any] | None:
 		"""Look up a guild as the bot.
@@ -200,7 +228,7 @@ class DiscordClient:
 			self._bot_id = int(user["id"])
 		return self._bot_id
 
-	async def _bot_get(self, path: str) -> dict[str, Any] | None:
+	async def _bot_get(self, path: str) -> Any:
 		"""Send a GET request to Discord as the bot.
 
 		Args:

@@ -6,7 +6,16 @@ from pydantic import BaseModel
 
 from api.snowflake import Snowflake
 
-__all__ = ("DashboardUser", "ManagedGuild", "SessionExchange", "SessionGrant")
+__all__ = (
+	"DashboardUser",
+	"GuildChannel",
+	"GuildEmoji",
+	"GuildRole",
+	"GuildSetupStatus",
+	"ManagedGuild",
+	"SessionExchange",
+	"SessionGrant",
+)
 
 
 class SessionExchange(BaseModel):
@@ -46,4 +55,47 @@ class ManagedGuild(BaseModel):
 	is_in_server: bool
 	"""Whether the bot is in the guild."""
 	is_setup: bool
-	"""Whether the guild's bot settings were changed from the defaults."""
+	"""Whether the guild passes all six server security and verification criteria."""
+
+
+class GuildSetupStatus(BaseModel):
+	"""Evaluation of a guild's six server security and verification criteria."""
+
+	is_setup: bool
+	everyone_no_mod_perms: bool
+	mfa_required: bool
+	single_admin_role: bool
+	everyone_read_history: bool
+	verification_enabled: bool
+	everyone_no_external_apps: bool
+
+
+class GuildChannel(BaseModel):
+	"""A Discord guild channel."""
+
+	id: Snowflake
+	name: str
+	type: str
+	position: int = 0
+	parent_id: Snowflake | None = None
+
+
+class GuildRole(BaseModel):
+	"""A Discord guild role."""
+
+	id: Snowflake
+	name: str
+	color: int = 0
+	position: int = 0
+	permissions: str
+	managed: bool = False
+	mentionable: bool = False
+
+
+class GuildEmoji(BaseModel):
+	"""A custom emoji in a Discord guild."""
+
+	id: Snowflake
+	name: str
+	animated: bool = False
+	available: bool = True

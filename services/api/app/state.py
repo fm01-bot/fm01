@@ -153,6 +153,7 @@ def assemble(config: Settings, pool: asyncpg.Pool, redis: aioredis.Redis, http: 
 	# Without dashboard sign-in no session can be created, so a throwaway key is as good as any.
 	announcer = Announcer(redis)
 	blacklist = BlacklistStore(pool, announcer)
+	defense = DefenseStore(pool, announcer)
 	sessions = SessionStore(pool, config.session_key or Fernet.generate_key().decode(), config.session_ttl)
 	return AppState(
 		config=config,
@@ -165,7 +166,7 @@ def assemble(config: Settings, pool: asyncpg.Pool, redis: aioredis.Redis, http: 
 		reminders=ReminderStore(pool),
 		namedays=NamedayStore(pool, announcer),
 		autoroles=AutoRoleStore(pool, announcer),
-		defense=DefenseStore(pool, announcer),
+		defense=defense,
 		suggestions=SuggestionStore(pool, announcer),
 		greetings=GreetingStore(pool, announcer),
 		automod=AutoModStore(pool, announcer),
@@ -181,7 +182,7 @@ def assemble(config: Settings, pool: asyncpg.Pool, redis: aioredis.Redis, http: 
 		blacklist=blacklist,
 		discord=discord,
 		sessions=sessions,
-		access=GuildAccess(discord, sessions, blacklist, redis, config.permission_ttl),
+		access=GuildAccess(discord, sessions, blacklist, defense, redis, config.permission_ttl),
 		status=StatusStore(pool, redis, config.status_sample_interval),
 		rate_limiter=RateLimiter(redis),
 	)

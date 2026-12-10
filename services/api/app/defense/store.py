@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import builtins
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal, cast
 
 import asyncpg
@@ -65,6 +66,20 @@ class DefenseStore:
 			guild_id,
 		)
 		return _defense_from_row(row) if row else ServerDefenseConfig()
+
+	async def verified_guild_ids(self, guild_ids: Sequence[int]) -> builtins.set[int]:
+		"""Return the subset of ``guild_ids`` with verification enabled and both channel and role configured."""
+		if not guild_ids:
+			return set()
+		rows = await self._db.fetch(
+			"SELECT guild_id FROM server_defense "
+			"WHERE guild_id = ANY($1::numeric[]) "
+			"AND verification_enabled = true "
+			"AND verification_channel_id IS NOT NULL "
+			"AND verification_role_id IS NOT NULL",
+			list(guild_ids),
+		)
+		return {int(row["guild_id"]) for row in rows}
 
 	async def set(self, guild_id: int, config: ServerDefenseConfig, origin: str | None) -> ServerDefenseConfig:
 		"""Replace a guild's server defense configuration."""
