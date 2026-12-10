@@ -29,6 +29,8 @@ from api import (
 	Suggestion,
 	SuggestionConfig,
 	SuggestionDecision,
+	TempRole,
+	TempRoleCreate,
 	Ticket,
 	TicketConfig,
 	TicketConfigUpdate,
@@ -44,6 +46,8 @@ class FakeCases:
 	def __init__(self) -> None:
 		self.cases: dict[int, CaseRecord] = {}
 		self.retentions: dict[int, Retention] = {}
+		self.temp_roles: dict[int, TempRole] = {}
+		self._next_temp_role_id = 1
 
 	async def retention(self, guild_id: int) -> Retention:
 		return self.retentions.get(guild_id, "keep")
@@ -109,6 +113,32 @@ class FakeCases:
 			for case in self.cases.values()
 			if case.active and case.expires is not None
 		]
+
+	async def upsert_temp_role(self, guild_id: int, grant: TempRoleCreate) -> TempRole:
+		for existing in self.temp_roles.values():
+			if (
+				existing.guild_id == guild_id
+				and existing.user_id == grant.user_id
+				and existing.role_id == grant.role_id
+			):
+				updated = existing.model_copy(update={"expires": grant.expires})
+				self.temp_roles[existing.id] = updated
+				return updated
+		record = TempRole(id=self._next_temp_role_id, guild_id=guild_id, **grant.model_dump())
+		self._next_temp_role_id += 1
+		self.temp_roles[record.id] = record
+		return record
+
+	async def get_temp_role(self, temp_role_id: int) -> TempRole | None:
+		return self.temp_roles.get(temp_role_id)
+
+	async def pending_temp_roles(self) -> list[TempRole]:
+		return list(self.temp_roles.values())
+
+	async def delete_temp_role(self, guild_id: int, temp_role_id: int) -> None:
+		record = self.temp_roles.get(temp_role_id)
+		if record is not None and record.guild_id == guild_id:
+			del self.temp_roles[temp_role_id]
 
 
 class FakeLogStore:

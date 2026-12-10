@@ -111,6 +111,8 @@ from api.moderation import (
 	CaseUpdate,
 	PendingCase,
 	Retention,
+	TempRole,
+	TempRoleCreate,
 )
 from api.reaction_roles import (
 	MAX_PANELS,
@@ -366,6 +368,8 @@ __all__ = (
 	"SuggestionConfig",
 	"SuggestionDecision",
 	"SuggestionMessage",
+	"TempRole",
+	"TempRoleCreate",
 	"Ticket",
 	"TicketClose",
 	"TicketConfig",
