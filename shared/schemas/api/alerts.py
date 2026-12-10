@@ -1,6 +1,7 @@
 """Media alerts: posts in a guild channel when a followed account uploads or goes live."""
 
 import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -13,12 +14,16 @@ __all__ = (
 	"AlertCreate",
 	"AlertEnabled",
 	"AlertMedia",
+	"AlertPlatform",
+	"DashboardAlertCreate",
 	"MediaAlert",
 	"RemovedAlerts",
 )
 
 MAX_ALERTS = 5
 """The most alerts one guild may have."""
+
+AlertPlatform = Literal["youtube", "twitch", "tiktok"]
 
 
 class AlertAccount(BaseModel):
@@ -36,6 +41,14 @@ class AlertCreate(AlertAccount):
 	"""An alert to add. Adding one that exists again enables it and updates the account."""
 
 	platform: str = Field(min_length=1, max_length=32)
+	channel_account: str = Field(min_length=1, max_length=256)
+	target_channel_id: Snowflake
+
+
+class DashboardAlertCreate(BaseModel):
+	"""A media alert created from the dashboard."""
+
+	platform: AlertPlatform
 	channel_account: str = Field(min_length=1, max_length=256)
 	target_channel_id: Snowflake
 

@@ -20,12 +20,13 @@ from api import (
 )
 from fastapi import APIRouter, Body, Query, Response
 
-from app.auth import State
+from app.auth import ManagedGuildId, State
 from app.errors import ApiError
 
-__all__ = ("internal",)
+__all__ = ("dashboard", "internal")
 
 internal = APIRouter(tags=["giveaways"])
+dashboard = APIRouter(prefix="/guilds/{guild_id}/giveaways", tags=["giveaways"])
 
 
 def _found(giveaway: GiveawayRecord | None) -> GiveawayRecord:
@@ -315,3 +316,49 @@ async def internal_giveaway_message_counts(giveaway_id: int, state: State) -> li
 		The counts of members who sent messages since it started.
 	"""
 	return await state.giveaways.message_counts(giveaway_id)
+
+
+@dashboard.get("")
+async def dashboard_giveaways(
+	guild_id: ManagedGuildId,
+	state: State,
+	status: GiveawayStatus | None = None,
+	offset: Annotated[int, Query(ge=0)] = 0,
+	limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> list[GiveawayRecord]:
+	"""List a guild's giveaways, newest first.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+		status: Optional status filter.
+		offset: Number of rows to skip.
+		limit: Maximum number of giveaways to return.
+
+	Returns:
+		The matching giveaways.
+	"""
+	return await state.giveaways.for_guild(guild_id, status=status, offset=offset, limit=limit)
+
+
+@dashboard.get("/{giveaway_id}")
+async def dashboard_giveaway(guild_id: ManagedGuildId, giveaway_id: int, state: State) -> GiveawayRecord:
+	"""Get a giveaway belonging to a guild.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		giveaway_id: The giveaway.
+		state: The app state.
+
+	Returns:
+		The giveaway.
+
+	Raises:
+		ApiError: ``not_found`` if there is no such giveaway in the guild.
+	"""
+	record = await state.giveaways.get(giveaway_id)
+	if record is None or record.guild_id != guild_id:
+		raise ApiError(ErrorCode.NOT_FOUND, "no such giveaway")
+	return record

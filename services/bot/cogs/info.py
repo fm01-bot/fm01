@@ -293,7 +293,7 @@ class Info(commands.Cog, name="Information"):
 				async with self.client.session.get(url, headers={"User-Agent": "fm01-bot"}) as resp:
 					if resp.status == 200:
 						data = await resp.json()
-			except Exception:  # noqa: BLE001
+			except Exception:
 				data = {}
 		else:
 			data = await self.client.request(url)
@@ -338,7 +338,7 @@ class Info(commands.Cog, name="Information"):
 		geo_url = f"https://geocoding-api.open-meteo.com/v1/search?name={quote_plus(query)}&count=1&format=json"
 		try:
 			geo = await self.client.request(geo_url)
-		except Exception:  # noqa: BLE001
+		except Exception:
 			await ctx.send("info.weather.error")
 			return
 		results = geo.get("results") if isinstance(geo, dict) else None
@@ -358,7 +358,7 @@ class Info(commands.Cog, name="Information"):
 		)
 		try:
 			forecast = await self.client.request(forecast_url)
-		except Exception:  # noqa: BLE001
+		except Exception:
 			await ctx.send("info.weather.error")
 			return
 		current = forecast.get("current") if isinstance(forecast, dict) else None

@@ -12,6 +12,7 @@ __all__ = (
 	"CaseClosed",
 	"CaseCreate",
 	"CaseFilter",
+	"CasePatch",
 	"CaseRecord",
 	"CaseRetention",
 	"CaseUpdate",
@@ -68,6 +69,13 @@ class CaseUpdate(BaseModel):
 
 	reason: str | None = None
 	expires: datetime.datetime | None = None
+	message: str | None = None
+
+
+class CasePatch(BaseModel):
+	"""Partial update to a moderation case's reason or message from the dashboard."""
+
+	reason: str | None = None
 	message: str | None = None
 
 

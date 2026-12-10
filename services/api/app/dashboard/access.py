@@ -9,11 +9,19 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import redis.asyncio as aioredis
-from api import ErrorCode, ManagedGuild
+from api import ErrorCode, GuildChannel, GuildEmoji, GuildRole, GuildSetupStatus, ManagedGuild
 
 from app.blacklist.store import BlacklistStore
 from app.dashboard.discord import DiscordClient, OAuthTokenSet
+from app.dashboard.resources import (
+	guild_setup_status,
+	list_guild_channels,
+	list_guild_emojis,
+	list_guild_roles,
+)
 from app.dashboard.sessions import Session, SessionStore
+from app.dashboard.setup import decode_state_sync, evaluate_guild_setup
+from app.defense.store import DefenseStore
 from app.errors import ApiError
 
 __all__ = (
@@ -74,6 +82,7 @@ class GuildAccess:
 		discord: The Discord client.
 		sessions: The session store, for saving refreshed Discord tokens.
 		blacklist: The blacklist.
+		defense: The server defense store, for checking verification readiness.
 		redis: The cache.
 		ttl: How long a result is cached. A demoted user keeps access this long.
 	"""
@@ -83,12 +92,14 @@ class GuildAccess:
 		discord: DiscordClient,
 		sessions: SessionStore,
 		blacklist: BlacklistStore,
+		defense: DefenseStore,
 		redis: aioredis.Redis,
 		ttl: timedelta,
 	) -> None:
 		self._discord = discord
 		self._sessions = sessions
 		self._blacklist = blacklist
+		self._defense = defense
 		self._redis = redis
 		self._ttl = ttl
 		self._refresh_locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
@@ -112,14 +123,22 @@ class GuildAccess:
 		if not guilds:
 			return []
 		in_server = await self._redis.smismember(_BOT_GUILDS_KEY, [str(guild["id"]) for guild in guilds])
+		in_server_ids = [int(guild["id"]) for guild, present in zip(guilds, in_server, strict=True) if present]
+		setup_by_guild: dict[int, bool] = {}
+		if in_server_ids:
+			guild_blobs = await self._redis.mget([f"fm01:guild:{gid}" for gid in in_server_ids])
+			roles_blobs = await self._redis.mget([f"fm01:guild:{gid}:roles" for gid in in_server_ids])
+			verified = await self._defense.verified_guild_ids(in_server_ids)
+			for gid, guild_raw, roles_raw in zip(in_server_ids, guild_blobs, roles_blobs, strict=True):
+				mfa_level, roles = decode_state_sync(guild_raw, roles_raw)
+				setup_by_guild[gid] = evaluate_guild_setup(gid, mfa_level, roles, gid in verified).is_setup
 		return [
 			ManagedGuild(
 				id=guild["id"],
 				name=guild["name"],
 				icon=guild.get("icon"),
 				is_in_server=bool(present),
-				# shortcut: a stand-in until guild setup is tracked, so the dashboard can show both states.
-				is_setup=int(guild["id"]) % 2 == 0,
+				is_setup=setup_by_guild.get(int(guild["id"]), False) if present else False,
 			)
 			for guild, present in zip(guilds, in_server, strict=True)
 		]
@@ -147,6 +166,62 @@ class GuildAccess:
 			raise ApiError(ErrorCode.BLACKLISTED, "this guild is blacklisted")
 		if not await self._bot_in_guild(guild_id):
 			raise ApiError(ErrorCode.NOT_FOUND, "the bot is not in this guild")
+
+	async def setup_status(self, guild_id: int) -> GuildSetupStatus:
+		"""Evaluate a guild's six security and verification criteria.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			The setup status breakdown.
+
+		Raises:
+			ApiError: ``not_found`` if the bot is not in the guild.
+		"""
+		return await guild_setup_status(self._redis, self._discord, self._defense, guild_id)
+
+	async def guild_channels(self, guild_id: int) -> list[GuildChannel]:
+		"""List a guild's channels.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			The guild's channels.
+
+		Raises:
+			ApiError: ``not_found`` if the bot is not in the guild.
+		"""
+		return await list_guild_channels(self._redis, self._discord, guild_id)
+
+	async def guild_roles(self, guild_id: int) -> list[GuildRole]:
+		"""List a guild's roles.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			The guild's roles.
+
+		Raises:
+			ApiError: ``not_found`` if the bot is not in the guild.
+		"""
+		return await list_guild_roles(self._redis, self._discord, guild_id)
+
+	async def guild_emojis(self, guild_id: int) -> list[GuildEmoji]:
+		"""List a guild's custom emojis.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			The guild's custom emojis.
+
+		Raises:
+			ApiError: ``not_found`` if the bot is not in the guild.
+		"""
+		return await list_guild_emojis(self._redis, self._discord, guild_id, self._ttl)
 
 	async def _managed(self, session: Session) -> list[dict[str, Any]]:
 		"""Get the user's managed guilds, as Discord lists them (with ``owner`` and ``permissions``), with caching.

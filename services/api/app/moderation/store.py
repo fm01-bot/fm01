@@ -12,6 +12,7 @@ from api import (
 	CaseClosed,
 	CaseCreate,
 	CaseFilter,
+	CasePatch,
 	CaseRecord,
 	CaseUpdate,
 	ErrorCode,
@@ -27,6 +28,7 @@ from app.events import Announcer
 __all__ = ("CaseStore",)
 
 _COLUMNS = "case_id, guild_id, type, user_id, moderator_id, reason, expires, message, created, active"
+_TEMP_ROLE_COLUMNS = "id, guild_id, user_id, role_id, expires"
 
 _FILTERS: dict[CaseFilter, str] = {
 	"open": " AND active = true",
@@ -56,6 +58,16 @@ def _case(row: Mapping[str, Any]) -> CaseRecord:
 		message=row["message"],
 		created=row["created"] or datetime.datetime.now(tz=datetime.UTC),
 		active=row["active"],
+	)
+
+
+def _temp_role(row: Mapping[str, Any]) -> TempRole:
+	return TempRole(
+		id=int(row["id"]),
+		guild_id=int(row["guild_id"]),
+		user_id=int(row["user_id"]),
+		role_id=int(row["role_id"]),
+		expires=row["expires"],
 	)
 
 
@@ -139,6 +151,43 @@ class CaseStore:
 		rows = await self._db.fetch(query + " ORDER BY created, case_id", *params)
 		return [_case(row) for row in rows]
 
+	async def for_guild(
+		self,
+		guild_id: int,
+		user_id: int | None = None,
+		which: CaseFilter = "all",
+		case_type: int | None = None,
+		offset: int = 0,
+		limit: int = 50,
+	) -> list[CaseRecord]:
+		"""List cases in a guild, newest first.
+
+		Args:
+			guild_id: The guild.
+			user_id: Only cases about this user. ``None`` for any user.
+			which: Which cases. See `CaseFilter`.
+			case_type: Only cases of this type. ``None`` for every type.
+			offset: How many cases to skip.
+			limit: The most cases to return.
+
+		Returns:
+			The cases.
+		"""
+		query = f"SELECT {_COLUMNS} FROM cases WHERE guild_id = $1" + _FILTERS[which]
+		params: list[Any] = [guild_id]
+		if user_id is not None:
+			params.append(user_id)
+			query += f" AND user_id = ${len(params)}"
+		if case_type is not None:
+			params.append(case_type)
+			query += f" AND type = ${len(params)}"
+		params.extend((limit, offset))
+		rows = await self._db.fetch(
+			query + f" ORDER BY created DESC, case_id DESC LIMIT ${len(params) - 1} OFFSET ${len(params)}",
+			*params,
+		)
+		return [_case(row) for row in rows]
+
 	async def create(self, guild_id: int, case: CaseCreate) -> CaseRecord:
 		"""Record a new case.
 
@@ -188,6 +237,37 @@ class CaseStore:
 			changes.reason,
 			changes.expires,
 			changes.message,
+		)
+		if row is None:
+			raise ApiError(ErrorCode.NOT_FOUND, "no such case")
+		return _case(row)
+
+	async def patch(self, guild_id: int, case_id: int, changes: CasePatch) -> CaseRecord:
+		"""Update only the fields set on ``changes`` (including explicit ``None`` to clear them).
+
+		Args:
+			guild_id: The guild.
+			case_id: The case.
+			changes: The fields to update.
+
+		Returns:
+			The stored case.
+
+		Raises:
+			ApiError: ``not_found`` if the guild has no such case.
+		"""
+		fields = changes.model_dump(exclude_unset=True)
+		if not fields:
+			existing = await self.get(case_id, guild_id)
+			if existing is None:
+				raise ApiError(ErrorCode.NOT_FOUND, "no such case")
+			return existing
+		assignments = ", ".join(f"{column} = ${index}" for index, column in enumerate(fields, start=3))
+		row = await self._db.fetchrow(
+			f"UPDATE cases SET {assignments} WHERE case_id = $1 AND guild_id = $2 RETURNING {_COLUMNS}",
+			case_id,
+			guild_id,
+			*fields.values(),
 		)
 		if row is None:
 			raise ApiError(ErrorCode.NOT_FOUND, "no such case")
@@ -249,50 +329,42 @@ class CaseStore:
 		row = await self._db.fetchrow(
 			"INSERT INTO temp_roles (guild_id, user_id, role_id, expires) VALUES ($1, $2, $3, $4) "
 			"ON CONFLICT (guild_id, user_id, role_id) DO UPDATE SET expires = EXCLUDED.expires "
-			"RETURNING id, guild_id, user_id, role_id, expires",
+			f"RETURNING {_TEMP_ROLE_COLUMNS}",
 			guild_id,
 			grant.user_id,
 			grant.role_id,
 			grant.expires,
 		)
 		assert row is not None
-		return TempRole(
-			id=int(row["id"]),
-			guild_id=int(row["guild_id"]),
-			user_id=int(row["user_id"]),
-			role_id=int(row["role_id"]),
-			expires=row["expires"],
-		)
+		return _temp_role(row)
 
 	async def get_temp_role(self, temp_role_id: int) -> TempRole | None:
 		"""Get a temporary role assignment by ID, or ``None``."""
 		row = await self._db.fetchrow(
-			"SELECT id, guild_id, user_id, role_id, expires FROM temp_roles WHERE id = $1",
+			f"SELECT {_TEMP_ROLE_COLUMNS} FROM temp_roles WHERE id = $1",
 			temp_role_id,
 		)
-		if row is None:
-			return None
-		return TempRole(
-			id=int(row["id"]),
-			guild_id=int(row["guild_id"]),
-			user_id=int(row["user_id"]),
-			role_id=int(row["role_id"]),
-			expires=row["expires"],
-		)
+		return _temp_role(row) if row else None
 
 	async def pending_temp_roles(self) -> list[TempRole]:
 		"""List every active temporary role assignment."""
-		rows = await self._db.fetch("SELECT id, guild_id, user_id, role_id, expires FROM temp_roles")
-		return [
-			TempRole(
-				id=int(row["id"]),
-				guild_id=int(row["guild_id"]),
-				user_id=int(row["user_id"]),
-				role_id=int(row["role_id"]),
-				expires=row["expires"],
-			)
-			for row in rows
-		]
+		rows = await self._db.fetch(f"SELECT {_TEMP_ROLE_COLUMNS} FROM temp_roles")
+		return [_temp_role(row) for row in rows]
+
+	async def temp_roles_for_guild(self, guild_id: int) -> list[TempRole]:
+		"""List a guild's temporary role assignments, earliest expiry first.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			The temporary role assignments.
+		"""
+		rows = await self._db.fetch(
+			f"SELECT {_TEMP_ROLE_COLUMNS} FROM temp_roles WHERE guild_id = $1 ORDER BY expires, id",
+			guild_id,
+		)
+		return [_temp_role(row) for row in rows]
 
 	async def delete_temp_role(self, guild_id: int, temp_role_id: int) -> None:
 		"""Delete a temporary role assignment. Missing rows are ignored."""

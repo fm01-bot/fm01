@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
-from api import DashboardUser, ErrorCode, ManagedGuild, SessionExchange, SessionGrant
+from api import (
+	DashboardUser,
+	ErrorCode,
+	GuildChannel,
+	GuildEmoji,
+	GuildRole,
+	GuildSetupStatus,
+	ManagedGuild,
+	SessionExchange,
+	SessionGrant,
+)
 from fastapi import APIRouter, status
 
-from app.auth import AnySession, CurrentSession, State
+from app.auth import AnySession, CurrentSession, ManagedGuildId, State
 from app.dashboard.discord import REQUIRED_SCOPES
 from app.errors import ApiError
 
@@ -89,3 +99,63 @@ async def guilds(session: CurrentSession, state: State) -> list[ManagedGuild]:
 		ApiError: ``unauthorized`` if Discord rejects the user's tokens. ``discord_unavailable`` if Discord fails.
 	"""
 	return await state.access.managed_guilds(session)
+
+
+@router.get("/guilds/{guild_id}/setup")
+async def guild_setup(guild_id: ManagedGuildId, state: State) -> GuildSetupStatus:
+	"""Get a guild's six security and verification setup criteria.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+
+	Returns:
+		The setup breakdown.
+	"""
+	return await state.access.setup_status(guild_id)
+
+
+@router.get("/guilds/{guild_id}/channels")
+async def guild_channels(guild_id: ManagedGuildId, state: State) -> list[GuildChannel]:
+	"""List a guild's channels.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+
+	Returns:
+		The guild's channels.
+	"""
+	return await state.access.guild_channels(guild_id)
+
+
+@router.get("/guilds/{guild_id}/roles")
+async def guild_roles(guild_id: ManagedGuildId, state: State) -> list[GuildRole]:
+	"""List a guild's roles.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+
+	Returns:
+		The guild's roles.
+	"""
+	return await state.access.guild_roles(guild_id)
+
+
+@router.get("/guilds/{guild_id}/emojis")
+async def guild_emojis(guild_id: ManagedGuildId, state: State) -> list[GuildEmoji]:
+	"""List a guild's custom emojis.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+
+	Returns:
+		The guild's custom emojis.
+	"""
+	return await state.access.guild_emojis(guild_id)

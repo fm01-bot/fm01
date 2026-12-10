@@ -35,6 +35,8 @@ def format_role(role: discord.Role) -> dict[str, Any]:
 
 
 def format_guild(guild: discord.Guild) -> dict[str, Any]:
+	raw_mfa = guild.mfa_level
+	mfa_level = raw_mfa if isinstance(raw_mfa, int) else int(raw_mfa.value)
 	return {
 		"id": guild.id,
 		"name": guild.name,
@@ -42,6 +44,7 @@ def format_guild(guild: discord.Guild) -> dict[str, Any]:
 		"owner_id": guild.owner_id,
 		"member_count": guild.member_count,
 		"shard_id": guild.shard_id,
+		"mfa_level": mfa_level,
 	}
 
 
