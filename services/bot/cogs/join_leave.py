@@ -101,7 +101,7 @@ class JoinLeave(commands.Cog, name="JoinLeave"):
 				username=member.name,
 				member_count=member.guild.member_count if member.guild else 1,
 			)
-		except Exception as e:  # noqa: BLE001
+		except Exception as e:
 			logger.warning(f"Failed to format member event template '{template}': {e}")
 			return template
 

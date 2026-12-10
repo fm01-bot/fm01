@@ -275,7 +275,7 @@ class AutoMod(commands.Cog, name="AutoMod"):
 				await message.delete()
 			except (discord.NotFound, discord.Forbidden):
 				pass
-			except Exception as e:  # noqa: BLE001
+			except Exception as e:
 				logger.warning(f"Failed to delete automod violating message {message.id}: {e}")
 
 		case_type = action.get("case")
@@ -295,7 +295,7 @@ class AutoMod(commands.Cog, name="AutoMod"):
 					await message.channel.send(content=payload, delete_after=duration)
 			except discord.HTTPException:
 				pass
-			except Exception as e:  # noqa: BLE001
+			except Exception as e:
 				logger.warning(f"Failed to send automod notification in channel {message.channel.id}: {e}")
 
 	async def _open_case(
