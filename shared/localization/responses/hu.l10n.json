@@ -423,6 +423,13 @@
               "type": "separator"
             },
             {
+              "content": "{arguments}",
+              "type": "text_display"
+            },
+            {
+              "type": "separator"
+            },
+            {
               "content": "**Alias:** {command.aliases}",
               "type": "text_display"
             }
@@ -1921,6 +1928,11 @@
               },
               {
                 "inline": false,
+                "name": "",
+                "value": "{case.status}"
+              },
+              {
+                "inline": false,
                 "name": "Indok",
                 "value": "{case.reason}"
               },
@@ -2161,7 +2173,7 @@
               },
               {
                 "name": "Lejár",
-                "value": "{warn.date}"
+                "value": "{warn.length}"
               }
             ],
             "footer": {
@@ -2266,6 +2278,11 @@
             "inline": false,
             "name": "Bot válaszidő",
             "value": "`{latency:.3f}s`"
+          },
+          {
+            "inline": false,
+            "name": "",
+            "value": "`{proxy:.3f}s`"
           },
           {
             "inline": false,
