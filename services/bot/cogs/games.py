@@ -31,6 +31,7 @@ __all__ = (
 
 _CARD_RANKS = ("A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K")
 _CARD_SUITS = ("♠", "♥", "♦", "♣")
+
 _HANGMAN_STAGES = (
 	"```\n  +---+\n  |   |\n      |\n      |\n      |\n      |\n=========\n```",
 	"```\n  +---+\n  |   |\n  O   |\n      |\n      |\n      |\n=========\n```",
@@ -40,8 +41,10 @@ _HANGMAN_STAGES = (
 	"```\n  +---+\n  |   |\n  O   |\n /|\\  |\n /    |\n      |\n=========\n```",
 	"```\n  +---+\n  |   |\n  O   |\n /|\\  |\n / \\  |\n      |\n=========\n```",
 )
+
 _RPS_BEATS = {"rock": "scissors", "paper": "rock", "scissors": "paper"}
 _RPS_EMOJIS = {"rock": "🪨", "paper": "📄", "scissors": "✂️"}
+
 _NON_WORD_RE = re.compile(r"[^\w]", re.UNICODE)
 _HANGMAN_WORDLIST_URL = (
 	"https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/{lang}/{lang}_50k.txt"
@@ -200,8 +203,6 @@ def _apply_layout(view: discord.ui.LayoutView, payload: dict[str, Any], *action_
 
 
 class BlackjackView(discord.ui.LayoutView):
-	"""Interactive Components V2 Hit/Stand view for Blackjack."""
-
 	def __init__(
 		self,
 		bot: Bot,
@@ -321,8 +322,6 @@ class BlackjackView(discord.ui.LayoutView):
 
 
 class RpsChallengeView(discord.ui.LayoutView):
-	"""Components V2 button view for PvP Rock-Paper-Scissors. Both players pick here, so neither move is public."""
-
 	def __init__(
 		self,
 		bot: Bot,
@@ -452,8 +451,6 @@ class RpsChallengeView(discord.ui.LayoutView):
 
 
 class TicTacToeView(discord.ui.LayoutView):
-	"""3x3 interactive Components V2 Tic-Tac-Toe board with optional economy wager."""
-
 	def __init__(
 		self,
 		bot: Bot,
@@ -810,6 +807,8 @@ class Games(commands.GroupCog, name="games"):
 				else:
 					wrong.append(letter)
 
+			await guess_msg.delete()
+
 			if (
 				board_msg is not None
 				and any(ch.isalpha() and ch not in guessed for ch in word)
@@ -871,7 +870,7 @@ class Games(commands.GroupCog, name="games"):
 			await ctx.send("games.guessmovie.timeout", movie=str(title))
 			return
 
-		# Only the bettor can win the bet back: paying whoever answers would let an alt mint money.
+		# we only pay the author to avoid cash farms (alt accounts answering)
 		payout = bet * 2 if winner_msg.author.id == ctx.author.id else 0
 		await self._payout(ctx, payout)
 		await ctx.send(
@@ -884,7 +883,7 @@ class Games(commands.GroupCog, name="games"):
 		await ctx.send("games.dice.response", result=result, sides=sides)
 
 	@command(l10n_key="eightball", aliases=["8ball", "kerdes"])
-	async def eightball(self, ctx: Context, *, question: commands.Range[str, 1, 300]):
+	async def eightball(self, ctx: Context, *, question: commands.Range[str, 1, 300] | None = None):
 		await ctx.send("games.eightball.response", question=question)
 
 	@command(l10n_key="dailymessage", aliases=["napiuzi"])

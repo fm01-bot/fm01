@@ -194,6 +194,7 @@
     "basic": "⚙️ Basic",
     "config": "🔧 Config",
     "economy": "💰 Economy",
+    "games": "🎮 Games",
     "giveaway": "🎉 Giveaway",
     "information": "ℹ️ Information",
     "level": "📊 Leveling",
@@ -209,13 +210,13 @@
   },
   "convert": {
     "crypto": {
-      "content": "🪙 **{amount:,.8g} {unit}** = **{result:,.8g} {to}**"
+      "content": "🪙 **{amount:.8g} {unit}** = **{result:.8g} {to}**"
     },
     "currency": {
-      "content": "💱 **{amount:,.2f} {unit}** = **{result:,.2f} {to}**"
+      "content": "💱 **{amount:.2f} {unit}** = **{result:.2f} {to}**"
     },
     "distance": {
-      "content": "📏 **{amount:,.6g} {unit}** = **{result:,.6g} {to}**"
+      "content": "📏 **{amount:.6g} {unit}** = **{result:.6g} {to}**"
     },
     "errors": {
       "incompatible": {
@@ -229,7 +230,7 @@
       }
     },
     "weight": {
-      "content": "⚖️ **{amount:,.6g} {unit}** = **{result:,.6g} {to}**"
+      "content": "⚖️ **{amount:.6g} {unit}** = **{result:.6g} {to}**"
     }
   },
   "crime": {
@@ -545,7 +546,7 @@
           {
             "components": [
               {
-                "content": "**Blackjack**",
+                "content": "## Blackjack",
                 "type": "text_display"
               },
               {
@@ -566,7 +567,7 @@
           {
             "components": [
               {
-                "content": "**Blackjack**",
+                "content": "## Blackjack",
                 "type": "text_display"
               },
               {
@@ -588,7 +589,7 @@
           {
             "components": [
               {
-                "content": "**Blackjack**",
+                "content": "## Blackjack",
                 "type": "text_display"
               },
               {
@@ -609,7 +610,7 @@
           {
             "components": [
               {
-                "content": "**Blackjack**",
+                "content": "## Blackjack",
                 "type": "text_display"
               },
               {
@@ -630,7 +631,7 @@
           {
             "components": [
               {
-                "content": "**Blackjack**",
+                "content": "## Blackjack",
                 "type": "text_display"
               },
               {
@@ -651,7 +652,7 @@
           {
             "components": [
               {
-                "content": "**Blackjack**",
+                "content": "## Blackjack",
                 "type": "text_display"
               },
               {
@@ -672,7 +673,7 @@
           {
             "components": [
               {
-                "content": "**Blackjack**",
+                "content": "## Blackjack",
                 "type": "text_display"
               },
               {
@@ -693,7 +694,7 @@
           {
             "components": [
               {
-                "content": "**Blackjack**",
+                "content": "## Blackjack",
                 "type": "text_display"
               },
               {
@@ -715,7 +716,7 @@
           {
             "components": [
               {
-                "content": "**Blackjack**",
+                "content": "## Blackjack",
                 "type": "text_display"
               },
               {
@@ -736,7 +737,7 @@
           {
             "components": [
               {
-                "content": "**Blackjack**",
+                "content": "## Blackjack",
                 "type": "text_display"
               },
               {
@@ -757,7 +758,7 @@
           {
             "components": [
               {
-                "content": "**Blackjack**",
+                "content": "## Blackjack",
                 "type": "text_display"
               },
               {
@@ -778,7 +779,7 @@
           {
             "components": [
               {
-                "content": "**Blackjack**",
+                "content": "## Blackjack",
                 "type": "text_display"
               },
               {
@@ -797,20 +798,20 @@
     },
     "coinflip": {
       "lose": {
-        "content": "The coin landed on **{result}**. You lost."
+        "content": "🪙 **{result}**"
       },
       "lose_bet": {
-        "content": "The coin landed on **{result}**. You lost **${bet}**."
+        "content": "🪙 **{result}**\nYou lost **${bet}**."
       },
       "sides": {
         "heads": "Heads",
         "tails": "Tails"
       },
       "win": {
-        "content": "The coin landed on **{result}**! You won!"
+        "content": "🪙 **{result}**"
       },
       "win_bet": {
-        "content": "The coin landed on **{result}**! You won **${payout}**!"
+        "content": "🪙 **{result}**\nYou won **${payout}**!"
       }
     },
     "dailymessage": {
@@ -880,12 +881,12 @@
     },
     "dice": {
       "response": {
-        "content": "You rolled **{result}** (d{sides})."
+        "content": "🎲 **{result}**"
       }
     },
     "eightball": {
       "response": {
-        "content": "> {question}\n{random}",
+        "content": "🎱 {random}",
         "random": [
           "It is certain.",
           "Without a doubt.",
@@ -976,30 +977,67 @@
         "content": "{winner.mention} guessed it! The movie was **{movie}**."
       },
       "win_bet": {
-        "content": "{winner.mention} guessed it! The movie was **{movie}** (payout: **${payout}**)."
+        "content": "{winner.mention} guessed it and won **${payout}**! The movie was **{movie}**."
       }
     },
     "hangman": {
       "lose": {
-        "content": "{stage}\nYou were hanged! The word was **{word}**."
+        "embeds": [
+          {
+            "description": "{stage}\nYou lost! The word was **{word}**.",
+            "title": "Hangman"
+          }
+        ]
       },
       "lose_bet": {
-        "content": "{stage}\nYou were hanged! The word was **{word}** (lost **${bet}**)."
+        "embeds": [
+          {
+            "description": "{stage}\nYou lost **${bet}**! The word was **{word}**.",
+            "title": "Hangman"
+          }
+        ]
       },
       "timeout": {
-        "content": "Time's up! The word was **{word}**."
+        "embeds": [
+          {
+            "description": "Time's up! The word was **{word}**.",
+            "title": "Hangman"
+          }
+        ]
       },
       "turn": {
-        "content": "Type a letter or the full word.\n{word}\n{stage}\nWrong: {wrong}"
+        "embeds": [
+          {
+            "description": "Type a letter or the full word!\n\n{word}\n{stage}",
+            "fields": [
+              {
+                "inline": false,
+                "name": "Wrong Letters",
+                "value": "{wrong}"
+              }
+            ],
+            "title": "Hangman"
+          }
+        ]
       },
       "unavailable": {
         "content": "Could not load the word list right now. Try again later."
       },
       "win": {
-        "content": "{stage}\nYou guessed **{word}**!"
+        "embeds": [
+          {
+            "description": "{stage}\nYou guessed **{word}**!",
+            "title": "Hangman"
+          }
+        ]
       },
       "win_bet": {
-        "content": "{stage}\nYou guessed **{word}**! Payout: **${payout}**."
+        "embeds": [
+          {
+            "description": "{stage}\nYou guessed **{word}**! Payout: **${payout}**.",
+            "title": "Hangman"
+          }
+        ]
       }
     },
     "rps": {
@@ -1029,7 +1067,7 @@
                 "type": "text_display"
               },
               {
-                "content": "{challenger.mention} challenged {opponent.mention} (bet: **${bet}**)! Both players pick a move below.",
+                "content": "{challenger.mention} challenged {opponent.mention} for **${bet}**! Both players pick a move below.",
                 "type": "text_display"
               }
             ],
@@ -1232,7 +1270,7 @@
                 "type": "text_display"
               },
               {
-                "content": "{player.mention}'s turn (**{mark}**). Bet: **${bet}**.",
+                "content": "{player.mention}'s turn (**{mark}**)\n-# Bet: **${bet}**",
                 "type": "text_display"
               }
             ],
@@ -4711,7 +4749,7 @@
       "embeds": [
         {
           "description": "{random}",
-          "title": "Robbery Failed"
+          "title": "Robbery"
         }
       ],
       "random": [
@@ -4724,7 +4762,7 @@
       "embeds": [
         {
           "description": "{random}",
-          "title": "Robbery Successful"
+          "title": "Robbery"
         }
       ],
       "random": [
