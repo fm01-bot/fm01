@@ -56,9 +56,9 @@ class Alerts(commands.Cog, name="Alerts"):
 						account_id=row.account_id or row.channel_account,
 						account_name=row.account_name,
 					)
-				except Exception as e:  # noqa: BLE001
+				except Exception as e:
 					logger.warning(f"Error checking {row.platform} account {row.channel_account}: {e}")
-		except Exception as e:  # noqa: BLE001
+		except Exception as e:
 			logger.error(f"Unhandled error in alert polling loop: {e}")
 
 	@poll_loop.before_loop
@@ -134,7 +134,7 @@ class Alerts(commands.Cog, name="Alerts"):
 			if isinstance(localized_payload, str):
 				await channel.send(content=localized_payload)
 				return True
-		except Exception as e:  # noqa: BLE001
+		except Exception as e:
 			logger.debug(f"Failed to load localized alert message for {media.platform}: {e}")
 
 		try:
