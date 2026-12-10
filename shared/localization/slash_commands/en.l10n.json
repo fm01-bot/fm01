@@ -705,6 +705,17 @@
     "name": "mute",
     "usage": "mute [member] (duration) (reason)"
   },
+  "nameday": {
+    "args": {
+      "date": {
+        "desc": "Optional month-day date (e.g. 08-20; defaults to today)",
+        "name": "date"
+      }
+    },
+    "desc": "Show Hungarian name days (Hungarian Community servers only)",
+    "name": "nameday",
+    "usage": "nameday (MM-DD)"
+  },
   "nick": {
     "args": {
       "member": {
@@ -844,6 +855,21 @@
     "desc": "Reloads a cog (dev-only)",
     "name": "reload",
     "usage": "reload [cog]"
+  },
+  "remind": {
+    "args": {
+      "duration": {
+        "desc": "When to remind you (e.g. 10m, 2h, 3d)",
+        "name": "duration"
+      },
+      "message": {
+        "desc": "What you want to be reminded about",
+        "name": "message"
+      }
+    },
+    "desc": "Schedule a personal reminder",
+    "name": "remind",
+    "usage": "remind [duration] [message]"
   },
   "remove_item": {
     "args": {

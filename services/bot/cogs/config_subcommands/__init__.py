@@ -15,6 +15,7 @@ from .log import setup_log_subcommands
 from .mod import setup_mod_subcommands
 from .prefix import setup_prefix_subcommands
 from .reaction_roles import setup_reaction_roles_subcommands
+from .server_utils import setup_server_utils_subcommands
 from .starboard import setup_starboard_subcommands
 from .suggestions import setup_suggestions_subcommands
 from .ticket import setup_ticket_subcommands
@@ -36,4 +37,5 @@ def register_all_subcommands(root_node: CLINode) -> None:
 	setup_defense_subcommands(root_node)
 	setup_starboard_subcommands(root_node)
 	setup_reaction_roles_subcommands(root_node)
+	setup_server_utils_subcommands(root_node)
 	setup_suggestions_subcommands(root_node)
