@@ -142,6 +142,10 @@ def create_app(config: Settings | None = None, state_factory: StateFactory = bui
 	dashboard.include_router(automod_routes.dashboard)
 	dashboard.include_router(greeting_routes.dashboard)
 	dashboard.include_router(ticket_routes.dashboard)
+	dashboard.include_router(leveling_routes.dashboard)
+	dashboard.include_router(alert_routes.dashboard)
+	dashboard.include_router(shop_routes.dashboard)
+	dashboard.include_router(moderation_routes.dashboard)
 
 	public = APIRouter(prefix="/public")
 	public.include_router(status_routes.public)

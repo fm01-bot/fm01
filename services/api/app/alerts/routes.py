@@ -1,4 +1,4 @@
-"""Media alert routes for the Internal API."""
+"""Media alert routes for the Internal API and the Dashboard API."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from api import (
 	AlertCreate,
 	AlertEnabled,
 	AlertMedia,
+	DashboardAlertCreate,
 	ErrorCode,
 	MediaAlert,
 	RemovedAlerts,
@@ -17,12 +18,14 @@ from api import (
 )
 from fastapi import APIRouter, Query, Response
 
-from app.auth import State
+from app.auth import ManagedGuildId, State
+from app.dashboard.resources import require_guild_channel
 from app.errors import ApiError
 
-__all__ = ("internal",)
+__all__ = ("dashboard", "internal")
 
 internal = APIRouter(tags=["alerts"])
+dashboard = APIRouter(prefix="/guilds/{guild_id}/settings/alerts", tags=["alerts"])
 
 
 @internal.get("/alerts/accounts")
@@ -213,3 +216,90 @@ async def internal_set_alert_enabled(
 	if alert is None:
 		raise ApiError(ErrorCode.NOT_FOUND, "no such alert")
 	return alert
+
+
+@dashboard.get("/items")
+async def guild_alerts(guild_id: ManagedGuildId, state: State) -> list[MediaAlert]:
+	"""List a guild's alerts, oldest first.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+
+	Returns:
+		The alerts.
+	"""
+	return await state.alerts.for_guild(guild_id)
+
+
+@dashboard.post("/items", status_code=201)
+async def add_alert(guild_id: ManagedGuildId, body: DashboardAlertCreate, state: State) -> MediaAlert:
+	"""Add an alert, or enable it again if the guild already has it.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		body: The alert.
+		state: The app state.
+
+	Returns:
+		The stored alert.
+
+	Raises:
+		ApiError: ``invalid_channel`` if ``target_channel_id`` isn't in the guild; ``alert_limit`` if the guild
+			already has the maximum number of alerts.
+	"""
+	await require_guild_channel(state.discord, guild_id, body.target_channel_id)
+	return await state.alerts.add(
+		guild_id,
+		AlertCreate(
+			platform=body.platform,
+			channel_account=body.channel_account,
+			target_channel_id=body.target_channel_id,
+		),
+	)
+
+
+@dashboard.patch("/items/{alert_id}")
+async def set_alert_enabled(guild_id: ManagedGuildId, alert_id: int, body: AlertEnabled, state: State) -> MediaAlert:
+	"""Turn an alert on or off.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		alert_id: The alert.
+		body: Whether it is on.
+		state: The app state.
+
+	Returns:
+		The stored alert.
+
+	Raises:
+		ApiError: ``not_found`` if the guild has no such alert.
+	"""
+	alert = await state.alerts.set_enabled(guild_id, alert_id, body.enabled)
+	if alert is None:
+		raise ApiError(ErrorCode.NOT_FOUND, "no such alert")
+	return alert
+
+
+@dashboard.delete("/items/{alert_id}", status_code=204)
+async def remove_alert(guild_id: ManagedGuildId, alert_id: int, state: State) -> Response:
+	"""Remove an alert.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		alert_id: The alert.
+		state: The app state.
+
+	Returns:
+		An empty response.
+
+	Raises:
+		ApiError: ``not_found`` if the guild has no such alert.
+	"""
+	if not await state.alerts.remove(guild_id, alert_id):
+		raise ApiError(ErrorCode.NOT_FOUND, "no such alert")
+	return Response(status_code=204)
