@@ -139,6 +139,9 @@ def create_app(config: Settings | None = None, state_factory: StateFactory = bui
 	dashboard.include_router(nameday_routes.dashboard)
 	dashboard.include_router(suggestion_routes.dashboard)
 	dashboard.include_router(log_routes.dashboard)
+	dashboard.include_router(automod_routes.dashboard)
+	dashboard.include_router(greeting_routes.dashboard)
+	dashboard.include_router(ticket_routes.dashboard)
 
 	public = APIRouter(prefix="/public")
 	public.include_router(status_routes.public)
