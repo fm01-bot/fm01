@@ -173,3 +173,114 @@ async def test_on_member_join_logs_with_the_member(log_cog):
 	assert key == "log.on_member_join.join"
 	assert log_cog.custom_response.get_message.call_args.kwargs["member"] is member
 	default.send.assert_awaited_once()
+
+
+def _audit_logs_for(entries_by_action: dict[discord.AuditLogAction, list[MagicMock]]):
+	def _audit_logs(*, limit: int = 5, action: discord.AuditLogAction | None = None):
+		async def _iter():
+			for entry in entries_by_action.get(action, [])[:limit] if action is not None else []:
+				yield entry
+
+		return _iter()
+
+	return _audit_logs
+
+
+def _channel_state(
+	guild: MagicMock,
+	channel_id: int,
+	overwrites: dict[discord.Role | discord.Member | discord.Object, discord.PermissionOverwrite],
+) -> MagicMock:
+	channel = MagicMock(spec=discord.TextChannel)
+	channel.id = channel_id
+	channel.name = "general"
+	channel.mention = f"<#{channel_id}>"
+	channel.topic = None
+	channel.nsfw = False
+	channel.slowmode_delay = 0
+	channel.position = 0
+	channel.category = None
+	channel.parent_id = None
+	channel.guild = guild
+	channel.overwrites = overwrites
+	return channel
+
+
+def _actor(user_id: int, name: str) -> MagicMock:
+	member = MagicMock(spec=discord.Member)
+	member.id = user_id
+	member.name = name
+	member.display_name = name
+	member.mention = f"<@{user_id}>"
+	member.display_avatar.url = "https://example.com/a.png"
+	member.bot = False
+	member.roles = []
+	member.joined_at = None
+	member.created_at = datetime.datetime.now(tz=datetime.UTC)
+	return member
+
+
+@pytest.mark.parametrize(
+	("before_ow", "after_ow", "expected_action"),
+	[
+		(None, discord.PermissionOverwrite(view_channel=True), discord.AuditLogAction.overwrite_create),
+		(
+			discord.PermissionOverwrite(view_channel=True),
+			discord.PermissionOverwrite(view_channel=False),
+			discord.AuditLogAction.overwrite_update,
+		),
+		(discord.PermissionOverwrite(view_channel=True), None, discord.AuditLogAction.overwrite_delete),
+	],
+)
+async def test_channel_overwrite_update_resolves_actor_from_overwrite_audit_action(
+	log_cog, before_ow, after_ow, expected_action
+):
+	log_channel = _channel(1)
+	guild = _guild(log_channel)
+	actor = _actor(99, "mod")
+	role = _role(7, "Moderátor", 1)
+	role.mention = "<@&7>"
+
+	entry = MagicMock(spec=discord.AuditLogEntry)
+	entry.created_at = discord.utils.utcnow()
+	entry.target = SimpleNamespace(id=50)
+	entry.extra = None
+	entry.user = actor
+	guild.audit_logs = MagicMock(side_effect=_audit_logs_for({expected_action: [entry]}))
+
+	log_cog.config.setting.remember(GUILD, LogConfig(GUILD, is_on=True, channel_id=1))
+	before = _channel_state(guild, 50, {role: before_ow} if before_ow is not None else {})
+	after = _channel_state(guild, 50, {role: after_ow} if after_ow is not None else {})
+
+	await log_cog.on_guild_channel_update(before, after)
+
+	log_cog.custom_response.get_message.assert_awaited_once()
+	call = log_cog.custom_response.get_message.call_args
+	assert call.args[0] == "log.on_guild_channel_update.permissions"
+	assert call.kwargs["updated_by"].mention == "<@99>"
+	guild.audit_logs.assert_called_once_with(limit=5, action=expected_action)
+
+
+async def test_channel_overwrite_update_falls_back_to_channel_update_audit_action(log_cog):
+	log_channel = _channel(1)
+	guild = _guild(log_channel)
+	actor = _actor(88, "admin")
+	role = _role(7, "Moderátor", 1)
+	role.mention = "<@&7>"
+
+	entry = MagicMock(spec=discord.AuditLogEntry)
+	entry.created_at = discord.utils.utcnow()
+	entry.target = SimpleNamespace(id=50)
+	entry.extra = None
+	entry.user = actor
+	guild.audit_logs = MagicMock(side_effect=_audit_logs_for({discord.AuditLogAction.channel_update: [entry]}))
+
+	log_cog.config.setting.remember(GUILD, LogConfig(GUILD, is_on=True, channel_id=1))
+	before = _channel_state(guild, 50, {})
+	after = _channel_state(guild, 50, {role: discord.PermissionOverwrite(view_channel=True)})
+
+	await log_cog.on_guild_channel_update(before, after)
+
+	call = log_cog.custom_response.get_message.call_args
+	assert call.args[0] == "log.on_guild_channel_update.permissions"
+	assert call.kwargs["updated_by"].mention == "<@88>"

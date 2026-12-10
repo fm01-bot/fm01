@@ -244,6 +244,35 @@ async def _find_audit_entry(
 	return None
 
 
+async def _find_overwrite_audit_entry(
+	guild: discord.Guild,
+	channel: discord.abc.GuildChannel,
+	before: Mapping[discord.Role | discord.Member | discord.Object, discord.PermissionOverwrite],
+	after: Mapping[discord.Role | discord.Member | discord.Object, discord.PermissionOverwrite],
+) -> discord.AuditLogEntry | None:
+	"""Search recent overwrite audit log entries for a channel permission change."""
+	actions: list[discord.AuditLogAction] = []
+	if any(target not in before for target in after):
+		actions.append(discord.AuditLogAction.overwrite_create)
+	if any(target not in after for target in before):
+		actions.append(discord.AuditLogAction.overwrite_delete)
+	if any(target in after and before[target].pair() != after[target].pair() for target in before):
+		actions.append(discord.AuditLogAction.overwrite_update)
+	for fallback in (
+		discord.AuditLogAction.overwrite_update,
+		discord.AuditLogAction.overwrite_create,
+		discord.AuditLogAction.overwrite_delete,
+	):
+		if fallback not in actions:
+			actions.append(fallback)
+
+	for action in actions:
+		entry = await _find_audit_entry(guild, action, channel)
+		if entry and entry.user:
+			return entry
+	return None
+
+
 def _user_arg(user: discord.User | discord.Member | None) -> Member | User | _UnknownActor:
 	"""Convert a discord user/member to the appropriate args dataclass."""
 	if isinstance(user, discord.Member):
@@ -511,35 +540,53 @@ class Logging(commands.Cog, name="Logging"):
 
 	@commands.Cog.listener()
 	async def on_guild_channel_update(self, before: discord.abc.GuildChannel, after: discord.abc.GuildChannel):
-		entry = await _find_audit_entry(after.guild, discord.AuditLogAction.channel_update, after)
-		updated_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+		changed_keys = [
+			key
+			for key, changed in (
+				("log.on_guild_channel_update.name", getattr(before, "name", None) != getattr(after, "name", None)),
+				("log.on_guild_channel_update.topic", getattr(before, "topic", None) != getattr(after, "topic", None)),
+				("log.on_guild_channel_update.nsfw", getattr(before, "nsfw", None) != getattr(after, "nsfw", None)),
+				(
+					"log.on_guild_channel_update.slowmode_delay",
+					getattr(before, "slowmode_delay", None) != getattr(after, "slowmode_delay", None),
+				),
+				("log.on_guild_channel_update.position", before.position != after.position),
+			)
+			if changed
+		]
+		overwrites_changed = before.overwrites != after.overwrites
+		if not changed_keys and not overwrites_changed:
+			return
 
 		before_arg = convert_to_custom_channel(before)
 		after_arg = convert_to_custom_channel(after)
-		base_kwargs: dict[str, object] = {"before": before_arg, "after": after_arg, "updated_by": updated_by}
+		channel_entry: discord.AuditLogEntry | None = None
 
-		if getattr(before, "name", None) != getattr(after, "name", None):
-			await self._send(after.guild, "on_guild_channel_update", "log.on_guild_channel_update.name", **base_kwargs)
-		if getattr(before, "topic", None) != getattr(after, "topic", None):
-			await self._send(after.guild, "on_guild_channel_update", "log.on_guild_channel_update.topic", **base_kwargs)
-		if getattr(before, "nsfw", None) != getattr(after, "nsfw", None):
-			await self._send(after.guild, "on_guild_channel_update", "log.on_guild_channel_update.nsfw", **base_kwargs)
-		if getattr(before, "slowmode_delay", None) != getattr(after, "slowmode_delay", None):
-			await self._send(
-				after.guild, "on_guild_channel_update", "log.on_guild_channel_update.slowmode_delay", **base_kwargs
+		if changed_keys:
+			channel_entry = await _find_audit_entry(after.guild, discord.AuditLogAction.channel_update, after)
+			updated_by = _user_arg(channel_entry.user) if channel_entry and channel_entry.user else _UnknownActor()
+			base_kwargs: dict[str, object] = {"before": before_arg, "after": after_arg, "updated_by": updated_by}
+			for key in changed_keys:
+				await self._send(after.guild, "on_guild_channel_update", key, **base_kwargs)
+
+		if overwrites_changed:
+			overwrite_entry = await _find_overwrite_audit_entry(after.guild, after, before.overwrites, after.overwrites)
+			if overwrite_entry is None:
+				overwrite_entry = (
+					channel_entry
+					if changed_keys
+					else await _find_audit_entry(after.guild, discord.AuditLogAction.channel_update, after)
+				)
+			perms_updated_by = (
+				_user_arg(overwrite_entry.user) if overwrite_entry and overwrite_entry.user else _UnknownActor()
 			)
-		if before.position != after.position:
-			await self._send(
-				after.guild, "on_guild_channel_update", "log.on_guild_channel_update.position", **base_kwargs
-			)
-		if before.overwrites != after.overwrites:
 			diff = _format_overwrite_diff(before.overwrites, after.overwrites)
 			await self._send(
 				after.guild,
 				"on_guild_channel_update",
 				"log.on_guild_channel_update.permissions",
 				channel=after_arg,
-				updated_by=updated_by,
+				updated_by=perms_updated_by,
 				diff=diff,
 			)
 
