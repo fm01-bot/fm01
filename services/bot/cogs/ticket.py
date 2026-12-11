@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 import chat_exporter
 import discord
+from core.api import api_actor
 from discord.ext import commands
 
 from api import TICKET_SETTING, TicketConfig, TicketOpen
@@ -81,11 +82,12 @@ class TicketModal(discord.ui.Modal):
 		self.add_item(self.description)
 
 	async def on_submit(self, interaction: discord.Interaction):
-		await self.cog.handle_ticket_create(
-			interaction=interaction,
-			topic=self.topic.value.strip(),
-			description=self.description.value.strip(),
-		)
+		with api_actor(interaction.user.id):
+			await self.cog.handle_ticket_create(
+				interaction=interaction,
+				topic=self.topic.value.strip(),
+				description=self.description.value.strip(),
+			)
 
 	async def on_error(self, interaction: discord.Interaction, error: Exception) -> None:
 		logger.exception("Error in TicketModal on_submit", exc_info=error)
@@ -151,7 +153,8 @@ class ActiveTicketControlsView(discord.ui.View):
 	async def archive_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
 		cog = _ticket_cog(interaction)
 		if cog:
-			await cog.handle_archive_action(interaction)
+			with api_actor(interaction.user.id):
+				await cog.handle_archive_action(interaction)
 
 	@discord.ui.button(
 		label="Close",
@@ -162,7 +165,8 @@ class ActiveTicketControlsView(discord.ui.View):
 	async def close_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
 		cog = _ticket_cog(interaction)
 		if cog:
-			await cog.handle_close_action(interaction)
+			with api_actor(interaction.user.id):
+				await cog.handle_close_action(interaction)
 
 	@discord.ui.button(
 		label="Save Transcript",
@@ -173,7 +177,8 @@ class ActiveTicketControlsView(discord.ui.View):
 	async def save_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
 		cog = _ticket_cog(interaction)
 		if cog:
-			await cog.handle_save_action(interaction)
+			with api_actor(interaction.user.id):
+				await cog.handle_save_action(interaction)
 
 
 class ArchivedTicketControlsView(discord.ui.View):
@@ -198,7 +203,8 @@ class ArchivedTicketControlsView(discord.ui.View):
 	async def close_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
 		cog = _ticket_cog(interaction)
 		if cog:
-			await cog.handle_close_action(interaction)
+			with api_actor(interaction.user.id):
+				await cog.handle_close_action(interaction)
 
 	@discord.ui.button(
 		label="Reopen",
@@ -209,7 +215,8 @@ class ArchivedTicketControlsView(discord.ui.View):
 	async def reopen_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
 		cog = _ticket_cog(interaction)
 		if cog:
-			await cog.handle_reopen_action(interaction)
+			with api_actor(interaction.user.id):
+				await cog.handle_reopen_action(interaction)
 
 	@discord.ui.button(
 		label="Save Transcript",
@@ -220,7 +227,8 @@ class ArchivedTicketControlsView(discord.ui.View):
 	async def save_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
 		cog = _ticket_cog(interaction)
 		if cog:
-			await cog.handle_save_action(interaction)
+			with api_actor(interaction.user.id):
+				await cog.handle_save_action(interaction)
 
 
 class Ticket(commands.Cog, name="Ticket"):

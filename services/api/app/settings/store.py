@@ -31,11 +31,15 @@ class GuildSettingsStore:
 		Returns:
 			The prefix.
 		"""
-		row = await self._db.fetchrow(
-			"INSERT INTO guilds (guild_id) VALUES ($1) "
-			"ON CONFLICT (guild_id) DO UPDATE SET guild_id = EXCLUDED.guild_id RETURNING prefix, mention",
-			guild_id,
-		)
+		select = "SELECT prefix, mention FROM guilds WHERE guild_id = $1"
+		row = await self._db.fetchrow(select, guild_id)
+		if row is None:
+			row = await self._db.fetchrow(
+				"INSERT INTO guilds (guild_id) VALUES ($1) ON CONFLICT (guild_id) DO NOTHING RETURNING prefix, mention",
+				guild_id,
+			)
+			if row is None:
+				row = await self._db.fetchrow(select, guild_id)
 		assert row is not None
 		return Prefix(prefix=row["prefix"], mention=row["mention"])
 

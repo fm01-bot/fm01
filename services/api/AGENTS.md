@@ -8,7 +8,7 @@ Guidelines for AI agents and tools working on the fm01 backend API. Terms (Inter
 
 - The only service that talks to PostgreSQL; the bot has no database connection. Owns the schema: `services/migrations/` belongs to the API.
 - Three parts, separated by path prefix and by authentication:
-  - **Internal API** (`/internal/...`): called only by the bot, with `Authorization: Bearer $API_INTERNAL_TOKEN`. The bot sends `X-Fm01-Origin` so it can skip the change events it caused.
+  - **Internal API** (`/internal/...`): called only by the bot, with `Authorization: Bearer $API_INTERNAL_TOKEN`. The bot sends `X-Fm01-Origin` so it can skip the change events it caused, and `X-Fm01-Actor` with the acting Discord user's ID when a human triggered the request.
   - **Dashboard API** (`/dashboard/...`): called only by the dashboard's server (Next.js), with a dashboard session token. Never called from the browser.
   - **Public API** (`/public/...`): anyone, no credentials. Read-only, cached in memory, and rate limited per IP with `Depends(rate_limit(scope, per_minute))`. Never put guild data, internal identifiers or hostnames here.
 - Caddy routes only `/public/*`, at `api.fm01.bot`. Everything else is reachable on the Compose network (and on `127.0.0.1:8000` for local development). Uvicorn trusts `X-Forwarded-For` (`--forwarded-allow-ips`) so rate limits see the caller's IP.
@@ -26,7 +26,8 @@ app/
 ├── main.py           # create_app(): routers, error handlers, lifespan
 ├── config.py         # Settings.from_env()
 ├── state.py          # AppState: the stores and clients a running app holds
-├── auth.py           # require_internal, CurrentSession, AnySession, ManagedGuildId, BanManagedGuildId, RoleManagedGuildId, Origin
+├── audit.py          # ActorScopeMiddleware and ContextVar actor scope (`app.actor_id` GUC)
+├── auth.py           # require_internal, set_internal_actor, CurrentSession, AnySession, ManagedGuildId, BanManagedGuildId, RoleManagedGuildId, Origin, Actor
 ├── errors.py         # ApiError(ErrorCode) -> ErrorBody responses
 ├── events.py         # Announcer: INVALIDATE_SETTING on Redis
 ├── openapi.py        # Writes the OpenAPI schema (source of the TS types)
