@@ -17,7 +17,7 @@ from typing import Any
 
 import discord
 from core import Bot
-from core.api import ApiError, ApiUnavailable
+from core.api import ApiError, ApiUnavailable, api_actor
 from core.context import VALID_SEND_KWARGS
 from core.settings import GuildSetting
 from discord.ext import commands
@@ -157,10 +157,11 @@ class ReactionRoles(commands.Cog, name="ReactionRoles"):
 			return
 
 		async def runner() -> None:
-			try:
-				await self.reconcile(guild_id)
-			except Exception:
-				logger.exception(f"Reconciling reaction role panels in {guild_id} failed")
+			with api_actor(None):
+				try:
+					await self.reconcile(guild_id)
+				except Exception:
+					logger.exception(f"Reconciling reaction role panels in {guild_id} failed")
 
 		task = asyncio.create_task(runner())
 		self._background.add(task)

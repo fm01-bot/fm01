@@ -13,7 +13,7 @@ from typing import Any
 
 import discord
 from core import Bot, Context, command, group
-from core.api import ApiClient, SuggestionClosed, SuggestionsDisabled
+from core.api import ApiClient, SuggestionClosed, SuggestionsDisabled, api_actor
 from core.context import VALID_SEND_KWARGS
 from core.settings import GuildSetting, GuildSettings
 from discord.ext import commands
@@ -97,7 +97,8 @@ class SuggestionVoteButton(
 		client = interaction.client
 		cog = client.get_cog("Suggestions") if isinstance(client, Bot) else None
 		if isinstance(cog, Suggestions):
-			await cog.handle_vote(interaction, self.number, self.vote)
+			with api_actor(interaction.user.id):
+				await cog.handle_vote(interaction, self.number, self.vote)
 
 
 def _send_kwargs(payload: Any) -> dict[str, Any]:

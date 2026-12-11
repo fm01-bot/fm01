@@ -18,7 +18,7 @@ import discord
 from args import Giveaway as GiveawayArg
 from cogs.level import level_config_setting
 from core import Bot, Context, group
-from core.api import ApiError
+from core.api import ApiError, api_actor
 from core.context import VALID_SEND_KWARGS
 from discord.ext import commands, tasks
 from helpers import text_to_seconds
@@ -256,7 +256,8 @@ class GiveawayJoinButton(discord.ui.DynamicItem[discord.ui.Button], template=r"g
 
 	async def callback(self, interaction: discord.Interaction) -> None:
 		if isinstance(cog := _cog(interaction), Giveaway):
-			await cog.handle_join(interaction, self.giveaway_id)
+			with api_actor(interaction.user.id):
+				await cog.handle_join(interaction, self.giveaway_id)
 
 
 class GiveawayLeaveButton(discord.ui.DynamicItem[discord.ui.Button], template=r"giveaway-leave:(?P<id>\d+)"):
@@ -272,7 +273,8 @@ class GiveawayLeaveButton(discord.ui.DynamicItem[discord.ui.Button], template=r"
 
 	async def callback(self, interaction: discord.Interaction) -> None:
 		if isinstance(cog := _cog(interaction), Giveaway):
-			await cog.handle_leave(interaction, self.giveaway_id)
+			with api_actor(interaction.user.id):
+				await cog.handle_leave(interaction, self.giveaway_id)
 
 
 def _send_kwargs(payload: Any) -> dict[str, Any]:
@@ -315,10 +317,11 @@ class Giveaway(commands.Cog, name="Giveaway"):
 
 	def _spawn(self, coro: Awaitable[None]) -> None:
 		async def runner() -> None:
-			try:
-				await coro
-			except Exception:
-				logger.exception("Giveaway background task failed")
+			with api_actor(None):
+				try:
+					await coro
+				except Exception:
+					logger.exception("Giveaway background task failed")
 
 		task = asyncio.create_task(runner())
 		self._background.add(task)

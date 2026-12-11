@@ -8,7 +8,9 @@ from __future__ import annotations
 import datetime
 import logging
 import re
-from collections.abc import Awaitable, Sequence
+from collections.abc import Awaitable, Generator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any, Literal, TypeVar
 
 import aiohttp
@@ -128,6 +130,7 @@ from api import (
 )
 
 __all__ = (
+	"ACTOR_HEADER",
 	"AfkApi",
 	"AlertsApi",
 	"ApiClient",
@@ -153,6 +156,8 @@ __all__ = (
 	"SuggestionsApi",
 	"SuggestionsDisabled",
 	"TicketsApi",
+	"api_actor",
+	"current_api_actor",
 )
 
 logger = logging.getLogger(__name__)
@@ -160,6 +165,29 @@ logger = logging.getLogger(__name__)
 M = TypeVar("M")
 
 ORIGIN_HEADER = "X-Fm01-Origin"
+ACTOR_HEADER = "X-Fm01-Actor"
+
+_actor_id: ContextVar[int | None] = ContextVar("api_actor_id", default=None)
+
+
+def current_api_actor() -> int | None:
+	"""Return the Discord user ID bound to Internal API requests in this context, if any."""
+	return _actor_id.get()
+
+
+@contextmanager
+def api_actor(actor_id: int | None) -> Generator[None]:
+	"""Bind ``X-Fm01-Actor`` for Internal API requests in this block, restoring the prior value on exit.
+
+	Args:
+		actor_id: Acting Discord user ID, or ``None`` to clear an inherited actor.
+	"""
+	token = _actor_id.set(actor_id)
+	try:
+		yield
+	finally:
+		_actor_id.reset(token)
+
 
 SNAPSHOT_CODE = re.compile(r"[0-9A-Za-z-]{1,64}")
 """What a snapshot code can look like. Anything else can't be one, so it isn't sent."""
@@ -320,8 +348,12 @@ class ApiClient:
 		"""
 		session = self._open()
 		payload = body.model_dump(mode="json", exclude_unset=exclude_unset) if body is not None else None
+		actor = _actor_id.get()
+		headers = {ACTOR_HEADER: str(actor)} if actor is not None else None
 		try:
-			async with session.request(method, self._base + path, json=payload, params=params or None) as resp:
+			async with session.request(
+				method, self._base + path, json=payload, params=params or None, headers=headers
+			) as resp:
 				data = await resp.read()
 				status = resp.status
 		except (aiohttp.ClientError, TimeoutError) as exc:

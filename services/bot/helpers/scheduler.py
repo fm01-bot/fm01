@@ -10,6 +10,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Hashable, Iterable
 from typing import TYPE_CHECKING
 
+from core.api import api_actor
+
 if TYPE_CHECKING:
 	from core.bot import Bot
 
@@ -112,37 +114,38 @@ class ExpiryScheduler[K: Hashable](ABC):
 		self._wake_event.set()
 
 	async def _runner(self) -> None:
-		await self.load_pending()
+		with api_actor(None):
+			await self.load_pending()
 
-		while self._running:
-			try:
-				while self._queue and self._is_stale(self._queue[0]):
-					heapq.heappop(self._queue)
-
-				if not self._queue:
-					self._wake_event.clear()
-					await self._wake_event.wait()
-					continue
-
-				earliest_ts, key, guild_id = self._queue[0]
-				delay = earliest_ts - datetime.datetime.now(tz=datetime.UTC).timestamp()
-
-				if delay <= 0:
-					heapq.heappop(self._queue)
-					self._scheduled_ids.pop(key, None)
-					await self._safe_process(key, guild_id)
-					continue
-
-				self._wake_event.clear()
+			while self._running:
 				try:
-					await asyncio.wait_for(self._wake_event.wait(), timeout=delay)
-				except TimeoutError:
-					pass
-			except asyncio.CancelledError:
-				break
-			except Exception:
-				logger.exception(f"Error in {type(self).__name__} runner loop")
-				await asyncio.sleep(1)
+					while self._queue and self._is_stale(self._queue[0]):
+						heapq.heappop(self._queue)
+
+					if not self._queue:
+						self._wake_event.clear()
+						await self._wake_event.wait()
+						continue
+
+					earliest_ts, key, guild_id = self._queue[0]
+					delay = earliest_ts - datetime.datetime.now(tz=datetime.UTC).timestamp()
+
+					if delay <= 0:
+						heapq.heappop(self._queue)
+						self._scheduled_ids.pop(key, None)
+						await self._safe_process(key, guild_id)
+						continue
+
+					self._wake_event.clear()
+					try:
+						await asyncio.wait_for(self._wake_event.wait(), timeout=delay)
+					except TimeoutError:
+						pass
+				except asyncio.CancelledError:
+					break
+				except Exception:
+					logger.exception(f"Error in {type(self).__name__} runner loop")
+					await asyncio.sleep(1)
 
 	def start(self) -> None:
 		"""Start the background runner."""
