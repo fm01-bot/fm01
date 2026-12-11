@@ -15,7 +15,7 @@
     "@types/mdx": "^2.0.14",
     "framer-motion": "^12.43.0",
     "negotiator": "^1.1.0",
-    "next": "16.4.6",
+    "next": "16.5.1",
     "next-mdx-remote": "^6.0.0",
     "react": "19.2.7",
     "react-dom": "19.2.7"
