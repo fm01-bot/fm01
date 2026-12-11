@@ -8,7 +8,9 @@ from typing import Any, cast
 
 import asyncpg
 
-__all__ = ("create_pool", "init_connection", "snowflake", "upsert")
+from app.audit import get_actor
+
+__all__ = ("create_pool", "init_connection", "setup_connection", "snowflake", "upsert")
 
 
 async def init_connection(connection: asyncpg.Connection) -> None:
@@ -19,6 +21,17 @@ async def init_connection(connection: asyncpg.Connection) -> None:
 	"""
 	await connection.set_type_codec("jsonb", encoder=json.dumps, decoder=json.loads, schema="pg_catalog")
 	await connection.set_type_codec("json", encoder=json.dumps, decoder=json.loads, schema="pg_catalog")
+
+
+async def setup_connection(connection: asyncpg.Connection) -> None:
+	"""Propagate the current request's audit actor to the PostgreSQL session.
+
+	Args:
+		connection: The acquired connection.
+	"""
+	actor = get_actor()
+	if actor is not None:
+		await connection.execute("SELECT set_config('app.actor_id', $1, false)", str(actor))
 
 
 async def create_pool(dsn: str, *, min_size: int = 2, max_size: int = 20) -> asyncpg.Pool:
@@ -33,7 +46,12 @@ async def create_pool(dsn: str, *, min_size: int = 2, max_size: int = 20) -> asy
 		The pool.
 	"""
 	pool = await asyncpg.create_pool(
-		dsn, min_size=min_size, max_size=max_size, init=init_connection, max_inactive_connection_lifetime=120
+		dsn,
+		min_size=min_size,
+		max_size=max_size,
+		init=init_connection,
+		setup=setup_connection,
+		max_inactive_connection_lifetime=120,
 	)
 	assert pool is not None
 	return pool
@@ -67,13 +85,23 @@ async def upsert(
 	"""
 	columns = [*keys, *fields]
 	placeholders = ", ".join(f"${i}" for i in range(1, len(columns) + 1))
-	changed = fields or {next(iter(keys)): None}  # an update that changes nothing still returns the row
-	assignments = ", ".join(f"{column} = EXCLUDED.{column}" for column in changed)
-	row = await db.fetchrow(
-		f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders}) "
-		f"ON CONFLICT ({', '.join(keys)}) DO UPDATE SET {assignments} RETURNING *",
-		*keys.values(),
-		*fields.values(),
-	)
+	key_columns = ", ".join(keys)
+	if not fields:
+		row = await db.fetchrow(
+			f"INSERT INTO {table} ({key_columns}) VALUES ({placeholders}) "
+			f"ON CONFLICT ({key_columns}) DO NOTHING RETURNING *",
+			*keys.values(),
+		)
+		if row is None:
+			where = " AND ".join(f"{column} = ${i}" for i, column in enumerate(keys, 1))
+			row = await db.fetchrow(f"SELECT * FROM {table} WHERE {where}", *keys.values())
+	else:
+		assignments = ", ".join(f"{column} = EXCLUDED.{column}" for column in fields)
+		row = await db.fetchrow(
+			f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders}) "
+			f"ON CONFLICT ({key_columns}) DO UPDATE SET {assignments} RETURNING *",
+			*keys.values(),
+			*fields.values(),
+		)
 	assert row is not None
 	return cast("Mapping[str, Any]", row)

@@ -15,7 +15,8 @@ from fastapi import APIRouter, Depends, FastAPI
 
 from app.afk import routes as afk_routes
 from app.alerts import routes as alert_routes
-from app.auth import require_internal
+from app.audit import ActorScopeMiddleware
+from app.auth import require_internal, set_internal_actor
 from app.automod import routes as automod_routes
 from app.autorole import routes as autorole_routes
 from app.bear_trap import routes as bear_trap_routes
@@ -98,8 +99,9 @@ def create_app(config: Settings | None = None, state_factory: StateFactory = bui
 		generate_unique_id_function=lambda route: route.name,  # readable operation names in the generated TS
 	)
 	install_error_handlers(app)
+	app.add_middleware(ActorScopeMiddleware)
 
-	internal = APIRouter(prefix="/internal", dependencies=[Depends(require_internal)])
+	internal = APIRouter(prefix="/internal", dependencies=[Depends(require_internal), Depends(set_internal_actor)])
 	internal.include_router(economy_routes.internal)
 	internal.include_router(settings_routes.internal)
 	internal.include_router(bear_trap_routes.internal)

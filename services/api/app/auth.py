@@ -9,12 +9,15 @@ from api import ErrorCode, Snowflake
 from fastapi import Depends, Header
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.audit import set_actor
 from app.dashboard.access import BAN_MEMBERS, MANAGE_ROLES
 from app.dashboard.sessions import Session
 from app.errors import ApiError
 from app.state import AppState, get_state
 
 __all__ = (
+	"ACTOR_HEADER",
+	"Actor",
 	"AnySession",
 	"BanManagedGuildId",
 	"CurrentSession",
@@ -23,6 +26,7 @@ __all__ = (
 	"RoleManagedGuildId",
 	"State",
 	"require_internal",
+	"set_internal_actor",
 )
 
 State = Annotated[AppState, Depends(get_state)]
@@ -62,6 +66,26 @@ async def require_internal(state: State, credentials: Credentials) -> None:
 		raise ApiError(ErrorCode.UNAUTHORIZED, "invalid internal token")
 
 
+ACTOR_HEADER = "X-Fm01-Actor"
+
+Actor = Annotated[
+	Snowflake | None,
+	Header(
+		alias=ACTOR_HEADER,
+		description="The acting Discord user's ID, when a human triggered this request.",
+	),
+]
+
+
+async def set_internal_actor(actor: Actor = None) -> None:
+	"""Propagate the optional ``X-Fm01-Actor`` header to the request's audit scope.
+
+	Args:
+		actor: The acting Discord user's ID, if a human triggered this request.
+	"""
+	set_actor(actor)
+
+
 Origin = Annotated[
 	str | None,
 	Header(
@@ -87,6 +111,7 @@ async def any_session(state: State, credentials: Credentials) -> Session:
 	session = await state.sessions.get(_token(credentials))
 	if session is None:
 		raise ApiError(ErrorCode.UNAUTHORIZED, "invalid or expired session")
+	set_actor(session.user.id)
 	return session
 
 
