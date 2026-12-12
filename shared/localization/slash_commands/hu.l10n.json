@@ -1,4 +1,12 @@
 {
+  "achievement_say": {
+    "args": {
+      "message": {
+        "desc": "Az üzenet amit a bot ki fog mondani",
+        "name": "tartalom"
+      }
+    }
+  },
   "addmoney": {
     "args": {
       "account": {
