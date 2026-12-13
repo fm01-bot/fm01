@@ -1,51 +1,203 @@
 
-# A Discord-bot adatvédelmi szabályzata
+# A Discord-bot adatkezelési tájékoztatója
 
-Ez az adatvédelmi szabályzat azt ismerteti, hogyan kezeli az **fm01** az
-adatokat az fm01 Discord-bot használata során.
+_Utolsó frissítés: 2026. december 13._
 
-## 1. Kezelt adatok
+Ez a tájékoztató leírja, milyen adatokat kezel az **fm01** Discord-bot és a
+hozzá tartozó vezérlőpult (dashboard), milyen célból, mennyi ideig, és milyen
+jogaid vannak. Mindenkire vonatkozik, akinek az adatait a bot kezeli: aki a
+parancsait használja, aki szerveradminisztrátorként beállítja, és aki tagja
+egy olyan szervernek, ahol a bot működik.
 
-Az általad használt funkcióktól függően kezelhetünk Discord-felhasználói,
-szerver-, csatorna-, szerepkör- és üzenetazonosítókat, szerverbeállításokat,
-parancsbevitelt, valamint időbélyegeket, hibainformációkat és kérési adatokat
-tartalmazó technikai naplókat. Discord-jelszavakat nem kérünk és szándékosan
-nem gyűjtünk.
+## 1. Az adatkezelő
 
-## 2. Az adatkezelés célja
+A személyes adataid kezelője:
 
-Az adatokat a botfunkciók biztosítására és beállítására, a biztonság
-fenntartására, visszaélések megelőzésére, hibakeresésre és a megbízhatóság
-javítására használjuk. Csak az ezekhez ésszerűen szükséges adatokat kezeljük.
+- **[TODO: cégnév]**
+- Székhely: [TODO: székhely]
+- Cégjegyzékszám: [TODO: cégjegyzékszám]
+- E-mail: [support@fm01.bot](mailto:support@fm01.bot)
 
-## 3. Megosztás és szolgáltatók
+Adatvédelmi tisztviselőt nem neveztünk ki. Minden adatvédelmi kérdést és
+kérelmet a fenti e-mail-címre küldj.
 
-Korlátozott adatokat oszthatunk meg infrastruktúra-, felügyeleti és
-ügyféltámogatási szolgáltatókkal, akik a nevünkben dolgozzák fel azokat.
-Jogszabályi kötelezettség vagy a felhasználók, a szolgáltatás és jogaink
-védelme esetén más módon is közölhetünk adatokat. Személyes adatokat nem
-értékesítünk.
+## 2. Milyen adatokat kezelünk, és miért
 
-## 4. Megőrzés és biztonság
+A bot csak azt kapja meg, amit a Discord elküld neki. A Discord-jelszavadat,
+e-mail-címedet, telefonszámodat és fizetési adataidat soha nem kapjuk meg.
 
-A konfigurációs és működési adatokat csak az adott funkcióhoz, biztonsági vagy
-jogi célhoz szükséges ideig őrizzük meg. Ésszerű védelmi intézkedéseket
-alkalmazunk, de egyetlen online szolgáltatás sem garantálhat teljes biztonságot.
+### A bot általános használata
 
-## 5. A lehetőségeid
+- **Adatok:** Discord-felhasználói azonosítód, felhasználóneved és profilképed,
+  az érintett szerver, csatornák és szerepkörök azonosítója, valamint a
+  parancsok, amelyeket a megadott bemenettel futtatsz.
+- **Cél:** a kért parancs végrehajtása és a válasz.
+- **Jogalap:** a veled kötött szerződés, a
+  [Szolgáltatási feltételek](/legal/bot/tos) teljesítése (GDPR 6. cikk (1)
+  bekezdés b) pont).
 
-A bot szerverről való eltávolításával – ahol ez alkalmazható – megszüntetheted
-az adatkezelést. A szerveredhez vagy fiókodhoz kapcsolódó adatokról kérdést
-tehetsz fel nekünk. A kérelem teljesítése előtt azonosítást kérhetünk.
+### Üzenetek tartalma
 
-## 6. Gyermekek és módosítások
+A bot elolvassa az általa látható csatornák üzeneteit, hogy felismerje az
+előtaggal kezdődő parancsokat, és működtesse a szerveren bekapcsolt
+funkciókat (AutoMod, szintrendszer, AFK, nyereményjátékok üzenetszámlálása).
+Minden üzenetet a beérkezéskor ellenőriz, és nem tárolja, egy kivétellel: ha
+egy szerver bekapcsolja a törölt vagy szerkesztett üzenetek naplózását, a bot
+az ott küldött új üzenetekről (tartalom, a szerző azonosítója, neve és
+profilképe, a mellékletek linkjei) **12 órán át** másolatot tart, hogy az
+eredetit meg tudja mutatni a szerver naplócsatornájában.
 
-A bot nem olyan gyermekeknek szól, akik a Discord használatára nem jogosultak.
-Az adatkezelés változásakor frissíthetjük ezt a szabályzatot, és az új verziót
-ezen az oldalon tesszük közzé.
+- **Jogalap:** a mi és a szerver jogos érdeke a szerver által választott
+  funkciók működtetéséhez (GDPR 6. cikk (1) bekezdés f) pont).
 
-Adatvédelmi kérdéssel írj a
-[support@fm01.bot](mailto:support@fm01.bot) címre.
+### Amit a szerver a boton keresztül tárol
+
+Attól függően, mely funkciókat használja a szerver, a következőket tároljuk:
+
+- **Moderációs ügyek:** az érintett felhasználó, a moderátor, az intézkedés
+  típusa, az indoklás, az időpont és a lejárat.
+- **AutoMod és szervervédelem:** a szabálybeállítások, valamint a fiók kora,
+  amelyet az alt-fiókok elleni védelem ellenőriz.
+- **Szintrendszer és gazdaság:** XP, szint, az utolsó beszámított üzenet
+  ideje, valamint a készpénz- és bankegyenleg.
+- **Ticketek:** ki nyitotta a ticketet, annak címe és leírása, valamint ki és
+  mikor zárta le.
+- **Javaslatok:** a szöveg, a szerzője, a szavazatok és a moderátor döntése.
+- **Nyereményjátékok:** a szervező, a nyeremény, a résztvevők, a nyertesek és
+  a részvételi feltételekhez használt üzenetszámok.
+- **Emlékeztetők és AFK:** az emlékeztető szövege és ideje, az AFK-üzeneted
+  és a korábbi beceneved.
+- **Starboard:** mely tagok jelöltek meg csillaggal mely üzenetet.
+- **Ideiglenes, reakciós és automatikus szerepkörök:** kinek van szerepköre,
+  és mikor jár le.
+- **Szervermentések (snapshotok):** a szerver szerepkörei, csatornái és
+  jogosultság-felülírásai, amelyek egyes tagokat is megnevezhetnek.
+- **Közösségimédia-értesítések:** a szerver által követett nyilvános fiókok
+  neve.
+- **Szerverbeállítások:** előtag, nyelv, egyéni üzenetek, valamint az egyes
+  funkciók által használt csatornák és szerepkörök.
+
+- **Cél:** a szerver adminisztrátorai által bekapcsolt funkciók biztosítása.
+- **Jogalap:** a funkciókat használókkal kötött szerződés teljesítése (GDPR 6.
+  cikk (1) bekezdés b) pont). Azoknál a tagoknál, akik maguk nem használták a
+  botot (például akivel szemben moderációs ügy indul), a szerver és a mi jogos
+  érdekünk a szerver által választott közösségi eszközök működtetéséhez (GDPR
+  6. cikk (1) bekezdés f) pont).
+
+### Bejelentkezés a vezérlőpultra
+
+Amikor a Discorddal bejelentkezel a vezérlőpultra, megkapjuk a
+Discord-profilodat és azoknak a szervereknek a listáját, amelyeknek tagja vagy
+(`identify` és `guilds` hatókör), és tárolunk egy munkamenetet a Discordtól
+kapott hozzáférési tokenekkel együtt.
+
+- **Cél:** megmutatni, mely szervereket kezelheted, és minden módosításnál
+  ellenőrizni a jogosultságodat.
+- **Jogalap:** a veled kötött szerződés teljesítése (GDPR 6. cikk (1) bekezdés
+  b) pont).
+
+### Biztonság, visszaélések megelőzése és hibák
+
+- **Adatok:** tiltólista-bejegyzések (felhasználói vagy szerverazonosító, az
+  ok és aki felvette), valamint hibajelentések, amelyek tartalmazzák a
+  parancsot, a szerver és a csatorna azonosítóját és technikai adatokat.
+- **Cél:** a bot biztonsága, a visszaélések megakadályozása és a hibák
+  javítása.
+- **Jogalap:** a biztonságos és működő szolgáltatáshoz fűződő jogos érdekünk
+  (GDPR 6. cikk (1) bekezdés f) pont).
+
+A jogos érdeken alapuló adatkezelés ellen bármikor tiltakozhatsz; lásd a 6.
+pontot.
+
+Személyes adatokat nem adunk el, nem használunk reklámcélra vagy
+profilalkotásra, és nem tanítunk velük MI-modelleket.
+
+## 3. Automatikus intézkedések
+
+Az AutoMod, az alt-fiókok elleni védelem, az ellenőrzés és a csapda (bear
+trap) automatikusan némíthat, kirúghat vagy kitilthat egy tagot, a szerver
+adminisztrátorai által beállított szabályok szerint. Ezek az intézkedések csak
+az adott szerverben való tagságot érintik. Ha úgy gondolod, hogy egy ilyen
+intézkedés téves volt, fordulj a szerver moderátoraihoz: ők visszavonhatják.
+Hozzánk is fordulhatsz.
+
+## 4. Kik kapják meg az adatokat
+
+- **Discord Inc.:** a bot minden küldött és fogadott adata rajta keresztül
+  halad. A Discord ezeket önálló adatkezelőként, a saját
+  [adatvédelmi szabályzata](https://discord.com/privacy) szerint kezeli.
+- **Tárhely:** a szervereink a(z) [TODO: tárhelyszolgáltató neve és címe]
+  szolgáltatónál működnek, az Európai Unióban.
+- **Hibakövetés:** Sentry, az adatokat az Európai Unióban tárolva.
+- **A szerver vezetői:** a szerver moderátorai és adminisztrátorai látják,
+  amit a bot azon a szerveren megjelenít, például a moderációs ügyeket, a
+  naplókat és a ticketek átiratait. Azért, hogy ezeket hogyan használják, a
+  szerver adminisztrátorai felelnek.
+- **Külső lekérdezések:** egyes parancsok az általad beírt szöveget egy külső
+  szolgáltatásnak küldik el, a Discord-azonosítód nélkül: időjárás
+  (Open-Meteo), QR-kód (goQR.me), Minecraft-szerver állapota (mcsrvstat.us),
+  árfolyamok (Coinbase), zenekeresés (a keresett zeneplatform, például a
+  YouTube), valamint médialinkek és közösségimédia-értesítések (az a
+  platform, amelyhez a link vagy a fiók tartozik).
+- **Hatóságok,** ha jogszabály előírja.
+
+A szolgáltatók listája a [Szolgáltatók](/legal/providers) oldalon található.
+
+## 5. Meddig őrizzük meg az adatokat
+
+- **Ideiglenesen tárolt üzenetek:** 12 óra.
+- **Vezérlőpult-munkamenetek:** 30 nap, vagy a kijelentkezésig.
+- **Moderációs ügyek:** amíg az ügy aktív. Lezáráskor a szerver
+  megőrzési beállításától függően megmaradnak vagy törlődnek.
+- **Hibajelentések:** legfeljebb 90 nap.
+- **Tiltólista-bejegyzések:** a tiltás feloldásáig.
+- **Minden egyéb adat:** amíg a szerver használja a funkciót, amelyhez
+  tartozik. Ha a botot eltávolítják egy szerverről, ezek az adatok nem
+  törlődnek automatikusan, hogy újbóli meghíváskor megmaradjanak a
+  beállítások. Ha kéred, 30 napon belül töröljük őket.
+
+## 6. A jogaid
+
+A GDPR alapján jogod van:
+
+- hozzáférni a rólad tárolt személyes adatokhoz, és másolatot kérni róluk;
+- kérni a pontatlan adatok helyesbítését;
+- kérni az adataid törlését;
+- kérni az adatkezelés korlátozását;
+- hordozható formátumban megkapni az adataidat, ha az adatkezelés a veled
+  kötött szerződésen alapul; és
+- tiltakozni a jogos érdeken alapuló adatkezelés ellen.
+
+Ezekhez írj a [support@fm01.bot](mailto:support@fm01.bot) címre. Egy
+hónapon belül válaszolunk, és megkérhetünk, hogy igazold: a Discord-fiók a
+tiéd. Egyes adatok egy szerver nyilvántartásához tartoznak, például egy
+rólad szóló moderációs ügy; ezeket megtarthatjuk, ha a szerver érdeke
+erősebb a tiédnél, és ennek okát megírjuk neked.
+
+Ha úgy gondolod, hogy jogellenesen kezeljük az adataidat, panaszt tehetsz a
+Nemzeti Adatvédelmi és Információszabadság Hatóságnál (NAIH, 1055 Budapest,
+Falk Miksa utca 9–11.,
+[ugyfelszolgalat@naih.hu](mailto:ugyfelszolgalat@naih.hu),
+[naih.hu](https://naih.hu)), vagy a saját EU-tagállamod hatóságánál. Bírósághoz
+is fordulhatsz.
+
+## 7. Biztonság
+
+Az adatbázisunk és a belső szolgáltatásaink az internetről nem érhetők el,
+és csak az fm01 üzemeltetői férnek hozzájuk. A vezérlőpult munkamenet-tokenjeit
+csak sózott hash formájában tároljuk. Egyetlen online szolgáltatás sem
+tökéletesen biztonságos; ha egy adatvédelmi incidens veszélyezteti az
+adataidat, értesítjük a hatóságot, és ha jogszabály előírja, téged is.
+
+## 8. Gyermekek
+
+A bot használatához el kell érned azt a kort, amelytől a Discordot az
+országodban használhatod. Ennél fiatalabbak adatait tudatosan nem gyűjtjük.
+
+## 9. Változások
+
+A tájékoztató módosításait ezen az oldalon tesszük közzé, és frissítjük a
+fenti dátumot. A jelentős változásokat előre bejelentjük.
 
 ---
 
