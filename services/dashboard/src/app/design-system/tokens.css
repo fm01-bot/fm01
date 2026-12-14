@@ -1,8 +1,6 @@
-/* fm01 Dashboard: design tokens (dark only).
- * Source: "fm01 Dashboard" design system, https://claude.ai/artifact/XqWEg7gNpX3qcQ9LTmkvBw (version 1795455072-8cd7).
- * Every token is a Tailwind v4 theme value, so utilities such as bg-bg, text-text-muted,
- * bg-secondary, rounded-lg, w-sidebar and min-h-field come from here. Add a token here
- * before you use a raw value in a page. */
+/* fm01 Dashboard: design tokens (dark only), from the designer's mockups.
+ * Every token is a Tailwind v4 theme value, so utilities such as bg-bg, border-field-border and text-text-muted come
+ * from here. Sizes use Tailwind's default scale. */
 
 @font-face {
   font-family: "Allo";
@@ -34,56 +32,34 @@
 }
 
 @theme {
-  /* Colour */
-  --color-bg: #1b1c1d;
+  --color-bg: #18191a;
   --color-surface-sidebar: #0e0e0f;
-  --color-text: #f8fafc;
-  --color-text-nav: rgb(248 250 252 / 0.7);
-  --color-text-secondary: rgb(248 250 252 / 0.6);
-  --color-text-muted: rgb(248 250 252 / 0.5);
-  --color-field-fill: rgb(248 250 252 / 0.05);
-  --color-fill: rgb(248 250 252 / 0.1);
-  --color-field-border: rgb(248 250 252 / 0.1);
-  --color-primary: #6094eb;
-  --color-secondary: #3865b2;
-  --color-on-fill: #ffffff;
-  --color-on-fill-soft: #e2e3e4;
-  --color-role-sample: #f6ff78;
-  --color-role-sample-fill: rgb(246 255 120 / 0.1);
-  --color-glow-secondary: rgb(96 148 235 / 0.35);
+  --color-menu: #222325;
+  --color-bar: #0e0f10;
+  --color-tooltip-bg: #111214;
+
+  --color-field-fill: rgb(255 255 255 / 0.04);
+  --color-field-border: rgb(255 255 255 / 0.09);
+  --color-fill: rgb(255 255 255 / 0.08);
+  --color-fill-hover: rgb(255 255 255 / 0.12);
+  --color-divider: rgb(255 255 255 / 0.08);
+
+  --color-primary: #5b8def;
+  --color-btn: #4374ca;
+  --color-btn-hover: #5182d8;
+  --color-save-green: #1f8b4c;
+  --color-save-green-hover: #249e57;
   --color-warning: #ff9500;
-  --color-warning-border: rgb(255 149 0 / 0.45);
+  --color-error: #f87171;
 
-  /* Type */
+  --color-text: #f2f3f5;
+  --color-text-nav: rgb(242 243 245 / 0.68);
+  --color-text-secondary: rgb(242 243 245 / 0.56);
+  --color-text-muted: rgb(242 243 245 / 0.42);
+
   --font-sans: "Allo", system-ui, sans-serif;
-
-  /* Spacing: the default scale is already 4px per step, so gap-2 = 8px, p-4 = 16px,
-   * gap-8 = 32px, gap-10 = 40px. Only the server grid gap needs a name. */
-  --spacing-server-gap: 59px;
-
-  /* Sizes */
-  --width-sidebar: 415px;
-  --width-section: 580px;
-  --width-server-icon: 96px;
-  --width-server-grid: 884px;
-  --height-server-icon: 96px;
-  --height-field: 72px;
-  --height-search: 56px;
-  --height-chip: 40px;
-  --height-button: 48px;
-  --height-hero: 60px;
-
-  /* Radius: overrides Tailwind's defaults so rounded-lg is 12px, as in the design. */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-full: 9999px;
 }
 
 :root {
   color-scheme: dark;
-  /* Opacity tokens, used as opacity-(--opacity-not-invited). */
-  --opacity-not-invited: 0.6;
-  --opacity-disabled-icons: 0.35;
 }

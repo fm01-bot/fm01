@@ -12,6 +12,17 @@ type ErrorBody = components["schemas"]["ErrorBody"];
 
 The generated files (`shared/schemas/openapi/`, `shared/schemas/ts/`) are gitignored.
 
+## Environment
+
+| Variable | Default | |
+| --- | --- | --- |
+| `API_URL` | `http://127.0.0.1:8000` | The fm01 API |
+| `DISCORD_CLIENT_ID` | none | The Discord application, for sign-in and invites |
+| `DASHBOARD_URL` | `http://localhost:3000` | This site. `<url>/auth/callback` must be a redirect URI of the application |
+| `DASHBOARD_DEV_PREVIEW` | off | `1` serves fixture data without sign-in (ignored in production). Start at `/test` |
+
+Helper tests: `node --test src/lib/__tests__/helpers.test.ts`.
+
 ## Getting Started
 
 First, run the development server:

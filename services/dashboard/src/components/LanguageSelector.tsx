@@ -34,14 +34,14 @@ export default function LanguageSelector({ current, label, names }: Props) {
   }
 
   return (
-    <label className="inline-flex items-center gap-2 text-xl text-text-secondary">
+    <label className="inline-flex items-center gap-2 text-sm text-text-secondary">
       <span className="sr-only">{label}</span>
       <select
         value={current}
         disabled={pending}
         onChange={(event) => choose(event.target.value as Locale)}
         aria-invalid={failed || undefined}
-        className="h-chip rounded-md border border-field-border bg-field-fill px-2 text-xl text-text disabled:opacity-50 disabled:cursor-wait"
+        className="h-9 rounded-lg border border-field-border bg-menu px-2 text-sm text-text disabled:opacity-50 disabled:cursor-wait"
       >
         {locales.map((locale) => (
           <option key={locale} value={locale} lang={locale}>

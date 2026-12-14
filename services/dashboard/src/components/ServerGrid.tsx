@@ -1,44 +1,28 @@
+import type { CSSProperties } from "react";
 import ServerTile from "@/components/ServerTile";
-import { format } from "@/lib/i18n";
+import { discordInviteUrl } from "@/lib/discord";
+import { format, type Dictionary } from "@/lib/i18n";
 
-type Guild = { id: string; name: string; icon: string | null; is_in_server: boolean; is_setup: boolean };
+type Guild = { id: string; name: string; icon?: string | null; is_in_server: boolean; is_setup: boolean };
 
-export type ServerGridCopy = {
-  inviteLabel: string;
-  setupLabel: string;
-  setupHint: string;
-  unavailable: string;
-};
-
-/**
- * The server selection grid from the design: six columns on wide screens, fewer on narrow ones. Servers the bot is
- * in link to their settings page. Servers it isn't in link to the invite.
- */
-export default function ServerGrid({
-  guilds,
-  copy,
-  inviteUrl,
-}: {
-  guilds: Guild[];
-  copy: ServerGridCopy;
-  /** The link that invites fm01 to a server, for servers the bot isn't in yet. */
-  inviteUrl: (guildId: string) => string;
-}) {
+/** The server selection grid: up to six columns. Servers the bot is in open their settings, the others invite it. */
+export default function ServerGrid({ guilds, copy }: { guilds: Guild[]; copy: Dictionary["home"] }) {
   return (
-    <ul className="grid w-server-grid max-w-full grid-cols-2 justify-items-center gap-x-4 gap-y-5 px-7 py-3 max-h-[516px] overflow-y-auto sm:grid-cols-3 md:gap-x-server-gap lg:grid-cols-6">
+    <ul
+      style={{ "--columns": Math.min(guilds.length, 6) } as CSSProperties}
+      className="grid grid-cols-3 justify-center gap-x-2 gap-y-4 sm:grid-cols-[repeat(4,108px)] md:grid-cols-[repeat(var(--columns),108px)]"
+    >
       {guilds.map((guild) => (
-        <li key={guild.id} className="relative hover:z-30">
+        <li key={guild.id} className="hover:z-10 focus-within:z-10">
           <ServerTile
             id={guild.id}
             name={guild.name}
-            icon={guild.icon}
-            initials={initialsOf(guild.name)}
+            icon={guild.icon ?? null}
             inServer={guild.is_in_server}
             setup={guild.is_setup}
             label={labelFor(guild, copy)}
             setupHint={copy.setupHint}
-            href={guild.is_in_server ? `/${guild.id}` : inviteUrl(guild.id)}
-            external={!guild.is_in_server}
+            href={guild.is_in_server ? `/${guild.id}` : discordInviteUrl(guild.id)}
           />
         </li>
       ))}
@@ -46,17 +30,8 @@ export default function ServerGrid({
   );
 }
 
-function labelFor(guild: Guild, copy: ServerGridCopy): string {
+function labelFor(guild: Guild, copy: Dictionary["home"]): string {
   if (!guild.is_in_server) return format(copy.inviteLabel, { name: guild.name });
   if (!guild.is_setup) return format(copy.setupLabel, { name: guild.name });
   return guild.name;
-}
-
-/** Up to two capitals of the name, for servers without an icon. */
-export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  return words
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? "")
-    .join("");
 }

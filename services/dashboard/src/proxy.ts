@@ -3,7 +3,7 @@ import { SESSION_COOKIE, STATE_COOKIE, stateCookieOptions } from "@/lib/cookies"
 import { discordAuthorizeUrl } from "@/lib/discord";
 import { negotiate } from "@/lib/i18n";
 import { isLocale, LOCALE_COOKIE, locales, type Locale } from "@/lib/locales";
-import { devPreviewEnabled, DEV_PREVIEW_PATH } from "@/lib/dev-preview";
+import { devPreviewEnabled } from "@/lib/dev-preview";
 import { finishSignIn } from "@/lib/sign-in";
 
 /**
@@ -41,7 +41,7 @@ export function proxy(request: NextRequest) {
     return response;
   }
 
-  if (!request.cookies.get(SESSION_COOKIE)?.value && !isSignInRoute(request.nextUrl) && !isDevPreview(request.nextUrl)) {
+  if (!request.cookies.get(SESSION_COOKIE)?.value && !isSignInRoute(request.nextUrl) && !devPreviewEnabled()) {
     return startDiscordSignIn();
   }
 
@@ -56,13 +56,8 @@ export function proxy(request: NextRequest) {
   return NextResponse.rewrite(rewritten, { request: { headers } });
 }
 
-/** The dev-only preview route, so the front end can be worked on without signing in. */
 function isExpiredSession(url: URL): boolean {
   return url.pathname === "/auth/signin" && url.searchParams.get("error") === "session_expired";
-}
-
-function isDevPreview(url: URL): boolean {
-  return devPreviewEnabled() && (url.pathname === DEV_PREVIEW_PATH || url.pathname.startsWith(`${DEV_PREVIEW_PATH}/`));
 }
 
 /** Routes a signed-out visitor may reach: the page that shows a failed sign-in or an expired session. */

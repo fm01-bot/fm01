@@ -7,12 +7,13 @@ const repoRoot = path.join(__dirname, "../..");
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['100.118.108.3'],
-  // Server icons, user avatars and default avatars come from Discord's CDN, the only remote image source the dashboard uses.
+  // Server icons, user avatars, default avatars and custom emojis come from Discord's CDN, the only remote image source the dashboard uses.
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "cdn.discordapp.com", pathname: "/icons/**" },
       { protocol: "https", hostname: "cdn.discordapp.com", pathname: "/avatars/**" },
       { protocol: "https", hostname: "cdn.discordapp.com", pathname: "/embed/avatars/**" },
+      { protocol: "https", hostname: "cdn.discordapp.com", pathname: "/emojis/**" },
     ],
   },
   outputFileTracingRoot: repoRoot,

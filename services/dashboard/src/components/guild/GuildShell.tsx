@@ -1,18 +1,19 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useSelectedLayoutSegment } from "next/navigation";
 import { NAV_ICONS } from "@/components/guild/nav-icons";
-import { GUILD_MODULES } from "@/lib/guild-modules";
+import { DocsIcon, MenuIcon, PanelLeftCloseIcon, ServersIcon, UiCopyProvider, XIcon } from "@/components/ui";
+import { guildIconUrl } from "@/lib/avatar";
+import { GUILD_MODULES, type GuildSection } from "@/lib/guild-modules";
 import type { Dictionary } from "@/lib/i18n";
-
-type Copy = Dictionary["guild"];
 
 export type GuildShellProps = {
   guild: { id: string; name: string; icon: string | null };
-  copy: Copy;
+  copy: Dictionary["guild"];
+  ui: Dictionary["ui"];
   /** The server list. */
   homeHref: string;
   docsHref: string;
@@ -20,200 +21,184 @@ export type GuildShellProps = {
 };
 
 /**
- * The frame every server page shares: a sidebar fixed to the screen height on medium screens and up, and the page
- * content beside it. Its links go to `/<guildId>/<module>`. Collapsing it leaves an icon rail.
+ * The frame every server page shares: a sidebar (or an icon rail) from `md` up, a top bar with a drawer below it.
+ * Sets `--sidebar-width`, which fixed elements such as the unsaved-changes bar use.
  */
-export default function GuildShell({ guild, copy, homeHref, docsHref, children }: GuildShellProps) {
+export default function GuildShell({ children, ...props }: GuildShellProps) {
   const [collapsed, setCollapsed] = useState(false);
-  const pathname = usePathname();
-  const base = `/${guild.id}`;
+  const drawer = useRef<HTMLDialogElement>(null);
+  const { guild, copy, ui } = props;
+  const segment = useSelectedLayoutSegment() ?? "";
 
-  // The page enters from below when the sidebar item clicked is lower than the one before, and from above when higher.
-  const [entered, setEntered] = useState<{ path: string; enterClass: string }>({ path: pathname, enterClass: "" });
-  let enterClass = entered.enterClass;
-  if (entered.path !== pathname) {
-    enterClass = enterAnimation(entered.path, pathname);
-    setEntered({ path: pathname, enterClass });
-  }
-
-  const moduleLinks = GUILD_MODULES.map((module) => ({
-    href: module.slug ? `${base}/${module.slug}` : base,
-    label: copy.nav[module.index],
-    position: module.index,
-  }));
+  useEffect(() => drawer.current?.close(), [segment]);
 
   return (
-    <div className="flex min-h-screen flex-wrap bg-bg font-sans text-text">
-      {collapsed ? (
+    <UiCopyProvider value={ui}>
+      <div className="min-h-screen" style={{ "--sidebar-width": collapsed ? "64px" : "240px" } as CSSProperties}>
         <nav
           aria-label={copy.navLabel}
-          className="flex flex-col items-center bg-surface-sidebar px-3 pt-[22px] pb-8 md:fixed md:inset-y-0 md:left-0 md:z-40 md:h-dvh md:overflow-y-auto"
+          className="fixed inset-y-0 left-0 z-20 hidden w-[var(--sidebar-width)] flex-col overflow-x-hidden overflow-y-auto bg-surface-sidebar p-3 transition-[width] md:flex"
         >
-          <button
-            type="button"
-            onClick={() => setCollapsed(false)}
-            aria-label={copy.expandSidebar}
-            aria-expanded="false"
-            className="flex size-11 items-center justify-center rounded-lg text-text-nav transition-all duration-200 hover:bg-fill hover:text-text"
-          >
-            <MenuIcon size={26} />
-          </button>
-          <ul className="mt-[18px] flex flex-col gap-1">
-            {moduleLinks.map((link) => (
-              <li key={link.href}>
-                <NavLink link={link} current={pathname === link.href} rail />
-              </li>
-            ))}
-          </ul>
-          <div className="mt-auto flex flex-col items-center gap-1">
-            <a
-              href={homeHref}
-              aria-label={copy.backToServers}
-              title={copy.backToServers}
-              className="flex h-12 w-[52px] items-center justify-center rounded-xl bg-fill text-text transition-all duration-200 hover:bg-text/20"
-            >
-              <ServersIcon />
-            </a>
-            <a
-              href={docsHref}
-              aria-label={copy.docs}
-              title={copy.docs}
-              className="flex h-12 w-[52px] items-center justify-center rounded-lg text-text-nav transition-all duration-200 hover:bg-fill hover:text-text"
-            >
-              <DocsIcon />
-            </a>
-          </div>
-        </nav>
-      ) : (
-        <nav
-          aria-label={copy.navLabel}
-          className="flex flex-[1_1_351px] max-w-full flex-col gap-6 bg-surface-sidebar px-8 pt-7 pb-8 md:fixed md:inset-y-0 md:left-0 md:z-40 md:h-dvh md:w-[351px] md:max-w-none md:overflow-y-auto"
-        >
-          <div className="flex min-h-8 items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xl font-bold tracking-wide text-text-nav uppercase">
-              {guild.icon && (
-                <Image
-                  src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=64`}
-                  alt=""
-                  width={24}
-                  height={24}
-                  className="size-6 rounded-full"
-                />
-              )}
-              <span>{guild.name}</span>
-            </div>
+          <div className={`mb-2 flex h-9 items-center gap-2 ${collapsed ? "justify-center" : "pl-2"}`}>
+            {!collapsed && <GuildName guild={guild} iconSize="size-5" />}
             <button
               type="button"
-              onClick={() => setCollapsed(true)}
-              aria-label={copy.collapseSidebar}
-              aria-expanded="true"
-              className="-mr-2.5 flex size-11 items-center justify-center rounded-lg text-text-nav transition-all duration-200 hover:bg-fill hover:text-text"
+              onClick={() => setCollapsed(!collapsed)}
+              aria-label={collapsed ? copy.expandSidebar : copy.collapseSidebar}
+              aria-expanded={!collapsed}
+              className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-md text-text-nav hover:bg-fill hover:text-text first:mx-auto"
             >
-              <MenuIcon size={26} />
+              {collapsed ? <MenuIcon /> : <PanelLeftCloseIcon />}
             </button>
           </div>
-          <ul className="-mt-3 flex flex-col">
-            {moduleLinks.map((link) => (
-              <li key={link.href}>
-                <NavLink link={link} current={pathname === link.href} />
-              </li>
-            ))}
-          </ul>
-          <a
-            href={homeHref}
-            className="mt-auto flex h-12 items-center gap-2.5 rounded-xl bg-fill px-3.5 text-xl text-text transition-colors duration-200 hover:bg-text/20"
-          >
-            <ServersIcon />
-            <span>{copy.backToServers}</span>
-          </a>
-          <a href={docsHref} className="inline-flex items-center gap-3 px-4 py-2 text-xl font-bold text-text-nav hover:text-text">
-            <DocsIcon width={20} height={22} />
-            {copy.docs}
-          </a>
+          <Links {...props} segment={segment} collapsed={collapsed} />
         </nav>
-      )}
 
-      <main
-        className={`min-w-0 flex-[999_1_560px] px-8 pt-[60px] pb-12 ${collapsed ? "md:ml-[76px]" : "md:ml-[351px]"}`}
-      >
-        {/* Keyed on the path, so every change of page replays the entrance animation. */}
-        <div key={pathname} className={enterClass}>
-          {children}
-        </div>
-      </main>
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 bg-bg px-4 md:hidden">
+          <GuildName guild={guild} iconSize="size-6" />
+          <button
+            type="button"
+            onClick={() => drawer.current?.showModal()}
+            aria-label={copy.openMenu}
+            aria-haspopup="dialog"
+            className="-mr-1.5 flex size-10 shrink-0 items-center justify-center rounded-md text-text-nav hover:bg-fill"
+          >
+            <MenuIcon className="size-6" />
+          </button>
+        </header>
+
+        {/* A native modal dialog: it traps focus and closes on Escape. A click on the backdrop lands on the dialog. */}
+        <dialog
+          ref={drawer}
+          aria-label={copy.navLabel}
+          onClick={(event) => {
+            if (event.target === event.currentTarget || (event.target as HTMLElement).closest("a")) event.currentTarget.close();
+          }}
+          className="m-0 h-dvh max-h-none w-[260px] max-w-[85vw] bg-surface-sidebar p-0 text-text backdrop:bg-black/60 md:hidden"
+        >
+          <nav aria-label={copy.navLabel} className="flex h-full flex-col overflow-y-auto p-3">
+            <div className="mb-2 flex h-9 items-center justify-between gap-2 pl-2">
+              <GuildName guild={guild} iconSize="size-5" />
+              <button
+                type="button"
+                onClick={() => drawer.current?.close()}
+                aria-label={copy.closeMenu}
+                className="flex size-8 shrink-0 items-center justify-center rounded-md text-text-nav hover:bg-fill"
+              >
+                <XIcon />
+              </button>
+            </div>
+            <Links {...props} segment={segment} collapsed={false} />
+          </nav>
+        </dialog>
+
+        <main className="transition-[padding] md:pl-[var(--sidebar-width)]">
+          <div className="mx-auto w-full max-w-[600px] px-4 pt-4 pb-28 sm:px-6 md:pt-8">
+            <div key={segment} className="fm-fade-in">
+              {children}
+            </div>
+          </div>
+        </main>
+      </div>
+    </UiCopyProvider>
+  );
+}
+
+function GuildName({ guild, iconSize }: { guild: GuildShellProps["guild"]; iconSize: string }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      {guild.icon ? (
+        <Image src={guildIconUrl(guild.id, guild.icon, 64)} alt="" width={24} height={24} className={`shrink-0 rounded-full ${iconSize}`} />
+      ) : (
+        <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-btn text-[10px] font-bold ${iconSize}`}>
+          {guild.name.charAt(0).toUpperCase()}
+        </span>
+      )}
+      <span className="truncate text-sm font-bold text-text-nav uppercase">{guild.name}</span>
     </div>
   );
 }
 
-/** The entrance animation for a move between two server pages, by their order in the sidebar. */
-function enterAnimation(fromPath: string, toPath: string): string {
-  const from = moduleOrder(fromPath);
-  const to = moduleOrder(toPath);
-  if (from === null || to === null || from === to) return "";
-  return to > from ? "page-enter-from-below" : "page-enter-from-above";
-}
-
-/** The sidebar position of a server page path (`/<guildId>` is the overview). */
-function moduleOrder(path: string): number | null {
-  const slug = path.split("/").filter(Boolean)[1] ?? "";
-  const position = GUILD_MODULES.findIndex((module) => module.slug === slug);
-  return position === -1 ? null : position;
-}
-
-function NavLink({
-  link,
-  current,
-  rail,
-}: {
-  link: { href: string; label: string; position: number };
-  current: boolean;
-  rail?: boolean;
-}) {
-  const [p1, p2, p3] = NAV_ICONS[link.position] ?? ["", "", ""];
-  const className = rail
-    ? `flex h-[52px] w-[52px] items-center justify-center rounded-lg ${current ? "bg-fill text-text" : "text-text-nav hover:bg-fill hover:text-text"}`
-    : `flex h-14 items-center gap-3.5 rounded-lg px-4 text-xl transition-colors duration-200 ${current ? "bg-fill text-text" : "text-text-nav hover:bg-fill hover:text-text"}`;
-
+function Links({
+  guild,
+  copy,
+  homeHref,
+  docsHref,
+  segment,
+  collapsed,
+}: Omit<GuildShellProps, "children" | "ui"> & { segment: string; collapsed: boolean }) {
+  const row = `flex h-9 items-center gap-2.5 rounded-md text-sm transition-colors ${collapsed ? "justify-center" : "px-2.5"}`;
+  const idle = "text-text-nav hover:bg-fill hover:text-text";
   return (
-    <Link
-      href={link.href}
-      aria-current={current ? "page" : undefined}
-      aria-label={rail ? link.label : undefined}
-      title={rail ? link.label : undefined}
-      className={className}
-    >
-      <svg width="22" height="22" viewBox={`16 ${16 + 56 * link.position} 24 24`} fill="currentColor" aria-hidden="true" className="shrink-0">
-        {[p1, p2, p3].map((d, i) => (d ? <path key={i} fillRule="evenodd" d={d} /> : null))}
-      </svg>
-      {!rail && <span>{link.label}</span>}
-    </Link>
+    <>
+      <ul className="flex flex-col gap-0.5">
+        {GUILD_MODULES.map((module) => {
+          const current = segment === module.slug;
+          const label = copy.nav[module.index];
+          return (
+            <li key={module.key}>
+              <Link
+                href={module.slug ? `/${guild.id}/${module.slug}` : `/${guild.id}`}
+                aria-current={current ? "page" : undefined}
+                aria-label={collapsed ? label : undefined}
+                title={collapsed ? label : undefined}
+                className={`${row} ${current ? "bg-fill text-text" : idle}`}
+              >
+                <svg viewBox={`16 ${16 + 56 * module.index} 24 24`} fill="currentColor" aria-hidden="true" className="size-4 shrink-0">
+                  {NAV_ICONS[module.index].map((d, i) => d && <path key={i} fillRule="evenodd" d={d} />)}
+                </svg>
+                {!collapsed && <span className="truncate">{label}</span>}
+              </Link>
+              {current && !collapsed && module.sections && <SectionLinks sections={module.sections} labels={copy.sections} />}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-auto flex flex-col gap-0.5 pt-4 font-semibold">
+        <Link href={homeHref} aria-label={collapsed ? copy.backToServers : undefined} title={collapsed ? copy.backToServers : undefined} className={`${row} ${idle}`}>
+          <ServersIcon />
+          {!collapsed && copy.backToServers}
+        </Link>
+        <a href={docsHref} aria-label={collapsed ? copy.docs : undefined} title={collapsed ? copy.docs : undefined} className={`${row} ${idle}`}>
+          <DocsIcon />
+          {!collapsed && copy.docs}
+        </a>
+      </div>
+    </>
   );
 }
 
-function MenuIcon({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <path d="M3 6h18M3 12h18M3 18h18" />
-    </svg>
-  );
-}
+/** The current page's sections, marking the one being read. */
+function SectionLinks({ sections, labels }: { sections: readonly GuildSection[]; labels: Dictionary["guild"]["sections"] }) {
+  const [active, setActive] = useState(sections[0].id);
 
-function ServersIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fillOpacity="0.5" aria-hidden="true">
-      <path d="M9.5 3H4.5C3.67157 3 3 3.67157 3 4.5V9.5C3 10.3284 3.67157 11 4.5 11H9.5C10.3284 11 11 10.3284 11 9.5V4.5C11 3.67157 10.3284 3 9.5 3Z" />
-      <path d="M19.5 3H14.5C13.6716 3 13 3.67157 13 4.5V9.5C13 10.3284 13.6716 11 14.5 11H19.5C20.3284 11 21 10.3284 21 9.5V4.5C21 3.67157 20.3284 3 19.5 3Z" />
-      <path d="M9.5 13H4.5C3.67157 13 3 13.6716 3 14.5V19.5C3 20.3284 3.67157 21 4.5 21H9.5C10.3284 21 11 20.3284 11 19.5V14.5C11 13.6716 10.3284 13 9.5 13Z" />
-      <path d="M18 13H16V16H13V18H16V21H18V18H21V16H18V13Z" />
-    </svg>
-  );
-}
+  useEffect(() => {
+    // A scroll listener rather than an observer: the page streams in after the sidebar has mounted.
+    function update() {
+      const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.body.scrollHeight - 4;
+      const passed = sections.filter((section) => (document.getElementById(section.id)?.getBoundingClientRect().top ?? Infinity) <= 120);
+      setActive((atEnd ? sections.at(-1) : (passed.at(-1) ?? sections[0]))!.id);
+    }
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [sections]);
 
-function DocsIcon({ width = 20, height = 22 }: { width?: number; height?: number }) {
   return (
-    <svg width={width} height={height} viewBox="0 0 20 22" aria-hidden="true">
-      <rect x="1" y="1" width="18" height="20" rx="2.5" fill="currentColor" />
-      <rect x="12" y="1" width="4" height="9" fill="#0e0e0f" />
-    </svg>
+    <ul className="my-1 ml-3.5 border-l-2 border-divider">
+      {sections.map((section) => (
+        <li key={section.id}>
+          <a
+            href={`#${section.id}`}
+            onClick={() => setActive(section.id)}
+            aria-current={active === section.id ? "location" : undefined}
+            className={`-ml-0.5 block border-l-2 py-1 pl-4 text-[13px] ${
+              active === section.id ? "border-text text-text" : "border-transparent text-text-secondary hover:text-text"
+            }`}
+          >
+            {labels[section.labelKey]}
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
