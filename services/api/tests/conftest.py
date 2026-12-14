@@ -81,6 +81,8 @@ class FakeDiscord:
 	"""Authorization code -> access token it grants."""
 	users: dict[str, dict[str, Any]] = field(default_factory=dict)
 	"""Access token -> user object."""
+	users_by_id: dict[int, dict[str, Any]] = field(default_factory=dict)
+	"""User ID -> user object returned by ``GET /users/{user_id}``."""
 	guilds: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
 	"""Access token -> ``/users/@me/guilds`` entries."""
 	bot_guilds: set[int] = field(default_factory=set)
@@ -133,6 +135,14 @@ class FakeDiscord:
 		auth = request.headers.get("Authorization", "")
 		if path == "/users/@me" and auth.startswith("Bot "):
 			return httpx.Response(200, json={"id": str(self.bot_id), "username": "fm01"})
+		if (
+			path.startswith("/users/")
+			and path != "/users/@me"
+			and not path.startswith("/users/@me/")
+			and auth.startswith("Bot ")
+		):
+			user = self.users_by_id.get(int(path.removeprefix("/users/")))
+			return httpx.Response(200, json=user) if user else httpx.Response(404, json={})
 		if path == "/users/@me":
 			user = self.users.get(auth.removeprefix("Bearer "))
 			return httpx.Response(200, json=user) if user else httpx.Response(401, json={})

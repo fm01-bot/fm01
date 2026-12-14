@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from api.snowflake import Snowflake
 
@@ -15,6 +15,7 @@ __all__ = (
 	"ManagedGuild",
 	"SessionExchange",
 	"SessionGrant",
+	"UserLookup",
 )
 
 
@@ -27,13 +28,19 @@ class SessionExchange(BaseModel):
 
 
 class DashboardUser(BaseModel):
-	"""A signed-in user's Discord profile."""
+	"""A Discord user's profile (username and avatar)."""
 
 	id: Snowflake
 	username: str
 	global_name: str | None = None
 	avatar: str | None = None
 	"""Discord avatar hash. ``None`` for the default avatar."""
+
+
+class UserLookup(BaseModel):
+	"""Discord user IDs to resolve to usernames and avatars."""
+
+	user_ids: list[Snowflake] = Field(max_length=100)
 
 
 class SessionGrant(BaseModel):
