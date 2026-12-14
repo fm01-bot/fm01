@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { components } from "@fm01/api";
 import {
   CheckIcon,
   Divider,
+  EmojiGlyph,
   Field,
   MultiSelect,
   PageTitle,
@@ -35,7 +37,11 @@ export function channelOptions(channels: S["GuildChannel"][], types: string[]): 
 export const languageOptions: SelectOption<string>[] = BOT_LANGUAGES.map((language) => ({
   value: language.code,
   label: language.nativeName,
-  content: `${language.flag} ${language.nativeName}`,
+  content: (
+    <>
+      <EmojiGlyph emoji={language.flag} /> {language.nativeName}
+    </>
+  ),
 }));
 
 // In the order of the mockup.
@@ -47,6 +53,33 @@ const SETUP_CHECKS = [
   "single_admin_role",
   "everyone_no_external_apps",
 ] as const;
+
+/** The setup items hidden in this browser, per server. Empty until mounted, so the server render matches. */
+function useDismissedChecks(guildId: string) {
+  const key = `fm01:setup-dismissed:${guildId}`;
+  const [dismissed, setDismissed] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage only exists after mount
+      if (Array.isArray(stored)) setDismissed(SETUP_CHECKS.filter((check) => stored.includes(check)));
+    } catch {
+      // Blocked or corrupt storage shows every item.
+    }
+  }, [key]);
+
+  function update(next: string[]) {
+    setDismissed(next);
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // Still dismissed until the page is left.
+    }
+  }
+
+  return [dismissed, update] as const;
+}
 
 type Settings = {
   prefix: string;
@@ -76,6 +109,7 @@ export default function HomePage({ guildId, settings, setup, channels, roles, ti
   const { draft, saved } = form;
   const action = useAction(genericError);
   const set = (changes: Partial<Settings>) => form.setDraft((current) => ({ ...current, ...changes }));
+  const [dismissed, dismiss] = useDismissedChecks(guildId);
 
   const roleOptions = roles
     .filter((role) => role.id !== guildId && !role.managed)
@@ -143,21 +177,33 @@ export default function HomePage({ guildId, settings, setup, channels, roles, ti
       <Divider />
 
       <Section id="server-setup" title={sections.serverSetup} description={copy.serverSetupDescription}>
-        <ul className="flex flex-col gap-1.5 text-sm">
-          {SETUP_CHECKS.map((check) => {
+        <ul className="flex flex-col gap-0.5 text-sm">
+          {SETUP_CHECKS.filter((check) => !dismissed.includes(check)).map((check) => {
             const met = setup[check];
             const Icon = met ? CheckIcon : XIcon;
             return (
-              <li key={check} className={`flex items-start gap-2 ${met ? "text-text" : "text-text-muted"}`}>
-                <Icon className="mt-0.5 size-4" />
-                <span>
-                  {copy.setup[check]}
-                  <span className="sr-only">: {met ? copy.met : copy.unmet}</span>
-                </span>
+              <li key={check} className="flex flex-col">
+                <button
+                  type="button"
+                  title={copy.dismissItem}
+                  onClick={() => dismiss([...dismissed, check])}
+                  className={`-mx-2 flex items-start gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-fill/70 ${met ? "text-text" : "text-text-muted"}`}
+                >
+                  <Icon className="mt-0.5 size-4" />
+                  <span>
+                    {copy.setup[check]}
+                    <span className="sr-only">: {met ? copy.met : copy.unmet}</span>
+                  </span>
+                </button>
               </li>
             );
           })}
         </ul>
+        {dismissed.length > 0 && (
+          <button type="button" onClick={() => dismiss([])} className="self-start text-xs text-text-muted hover:text-text hover:underline">
+            {copy.restoreDismissed.replace("{count}", String(dismissed.length))}
+          </button>
+        )}
       </Section>
 
       <UnsavedChangesBar
