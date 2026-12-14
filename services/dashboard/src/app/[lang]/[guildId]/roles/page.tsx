@@ -28,12 +28,14 @@ async function Content({ params }: { params: Promise<{ lang: string; guildId: st
   ]);
   return (
     <RolesPage
+      // A client state per server: another server's drafts must not carry over.
+      key={guildId}
       guildId={guildId}
       title={dictionary.guild.nav[5]}
       copy={dictionary.pages.roles}
       common={dictionary.common}
       unsaved={dictionary.unsaved}
-      emojiError={dictionary.errors.invalid_emoji}
+      errors={dictionary.errors}
       autorole={{ role_ids: autorole.role_ids ?? [], bot_role_ids: autorole.bot_role_ids ?? [] }}
       rules={autonick.rules ?? []}
       panels={panels}
