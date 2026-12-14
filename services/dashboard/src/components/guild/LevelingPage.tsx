@@ -25,13 +25,16 @@ import {
   type UnsavedCopy,
 } from "@/components/ui";
 import type { MemberSummary } from "@/lib/dev-preview";
-import { addLevelRewardAction, deleteLevelRewardAction, saveLevelConfigAction, setLevelOverrideAction } from "@/lib/guild-actions";
+import { isEqual } from "@/lib/equal";
+import { saveLevelingPageAction } from "@/lib/guild-actions";
 import { formatNumber } from "@/lib/guilds";
 import type { Dictionary } from "@/lib/i18n";
 import { levelProgressFromTotalXp } from "@/lib/leveling";
 
 type S = components["schemas"];
 type Kind = "channel" | "role";
+type Override = { kind: Kind; id: string; ignored: boolean; multiplier: number };
+const keyOf = (o: Override) => `${o.kind}:${o.id}`;
 
 type Props = {
   guildId: string;
@@ -49,15 +52,14 @@ type Props = {
   members: MemberSummary[];
 };
 
-function RemoveRow({ name, disabled, onClick }: { name: string; disabled: boolean; onClick: () => void }) {
+function RemoveRow({ name, onClick }: { name: string; onClick: () => void }) {
   const ui = useUiCopy();
   return (
     <button
       type="button"
       aria-label={ui.remove.replace("{name}", name)}
-      disabled={disabled}
       onClick={onClick}
-      className="text-text-muted hover:text-text disabled:opacity-50"
+      className="text-text-muted hover:text-text"
     >
       <XIcon className="size-3.5" />
     </button>
@@ -67,19 +69,28 @@ function RemoveRow({ name, disabled, onClick }: { name: string; disabled: boolea
 export default function LevelingPage(props: Props) {
   const { guildId, title, copy, common, unsaved, invalid, config, rewards, overrides, leaderboard, channels, roles, members } = props;
   const save = useAction();
-  const reward = useAction();
-  const override = useAction();
 
-  const { draft, setDraft, saved, isDirty, reset, markSaved } = useDirtyState(config);
-  const set = <K extends keyof S["LevelConfig"]>(key: K, value: S["LevelConfig"][K]) => setDraft((d) => ({ ...d, [key]: value }));
+  // An override can't be deleted, only reset to the default, which is hidden unless it was saved from here.
+  const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
+  const serverOverrides = [
+    ...(overrides.channels ?? []).map((o) => ({ ...o, kind: "channel" as Kind })),
+    ...(overrides.roles ?? []).map((o) => ({ ...o, kind: "role" as Kind })),
+  ]
+    .map(({ kind, id, ignored = false, multiplier = 1 }): Override => ({ kind, id, ignored, multiplier }))
+    .filter((o) => o.ignored || o.multiplier !== 1 || kept.has(keyOf(o)));
+
+  const { draft, setDraft, saved, isDirty, reset, markSaved } = useDirtyState({ config, rewards, overrides: serverOverrides });
+  const levels = draft.config;
+  const set = <K extends keyof S["LevelConfig"]>(key: K, value: S["LevelConfig"][K]) =>
+    setDraft((d) => ({ ...d, config: { ...d.config, [key]: value } }));
   const number = (key: "min_xp" | "max_xp" | "cooldown" | "multiplier") => (value: number | null) => value !== null && set(key, value);
+  const setOverride = (row: Override, patch: Partial<Override>) =>
+    setDraft((d) => ({ ...d, overrides: d.overrides.map((o) => (keyOf(o) === keyOf(row) ? { ...o, ...patch } : o)) }));
 
   const [level, setLevel] = useState<number | null>(null);
   const [rewardRole, setRewardRole] = useState<string | null>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [multiplier, setMultiplier] = useState<number | null>(null);
-  // An override can't be deleted, only reset to the default, which is hidden unless it was touched here.
-  const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
 
   const roleById = new Map(roles.map((role) => [role.id, role]));
   const channelById = new Map(channels.map((channel) => [channel.id, channel]));
@@ -91,11 +102,7 @@ export default function LevelingPage(props: Props) {
     .filter((channel) => channel.type === "text" || channel.type === "news")
     .map((channel) => ({ value: channel.id, label: `# ${channel.name}` }));
 
-  const rows = [
-    ...(overrides.channels ?? []).map((o) => ({ ...o, kind: "channel" as Kind, key: `channel:${o.id}` })),
-    ...(overrides.roles ?? []).map((o) => ({ ...o, kind: "role" as Kind, key: `role:${o.id}` })),
-  ].filter((o) => o.ignored || o.multiplier !== 1 || kept.has(o.key));
-  const listed = new Set(rows.map((row) => row.key));
+  const listed = new Set(draft.overrides.map(keyOf));
   const targetOptions = [
     ...sortedChannels.map((channel) => ({ value: `channel:${channel.id}`, label: `# ${channel.name}` })),
     ...sortedRoles.map((role) => ({ value: `role:${role.id}`, ...roleOption(role) })),
@@ -103,48 +110,54 @@ export default function LevelingPage(props: Props) {
 
   const targetName = (kind: Kind, id: string) =>
     kind === "role" ? (roleById.get(id)?.name ?? id) : `# ${channelById.get(id)?.name ?? id}`;
-  const keep = (key: string, on: boolean) =>
-    setKept((current) => {
-      const next = new Set(current);
-      if (on) next.add(key);
-      else next.delete(key);
-      return next;
-    });
-  function setOverride(kind: Kind, id: string, patch: S["LevelOverrideUpdate"], onSuccess?: () => void) {
-    override.run(() => setLevelOverrideAction(guildId, kind, id, patch), onSuccess);
-  }
 
   function addOverride() {
     if (!target) return;
     const [kind, id] = target.split(":") as [Kind, string];
-    setOverride(kind, id, { ignored: false, multiplier: multiplier ?? 1 }, () => {
-      keep(target, true);
-      setTarget(null);
-      setMultiplier(null);
-    });
+    setDraft((d) => ({ ...d, overrides: [...d.overrides, { kind, id, ignored: false, multiplier: multiplier ?? 1 }] }));
+    setTarget(null);
+    setMultiplier(null);
   }
+
+  const hasReward = draft.rewards.some((r) => r.level === (level ?? 0) && r.role_id === rewardRole);
 
   function addReward() {
-    if (!rewardRole) return;
-    reward.run(
-      () => addLevelRewardAction(guildId, { level: level ?? 0, role_id: rewardRole }),
-      () => {
-        setLevel(null);
-        setRewardRole(null);
-      },
-    );
+    if (!rewardRole || hasReward) return;
+    const reward = { level: level ?? 0, role_id: rewardRole };
+    setDraft((d) => ({ ...d, rewards: [...d.rewards, reward].sort((a, b) => a.level - b.level) }));
+    setLevel(null);
+    setRewardRole(null);
   }
 
-  const rangeError = (draft.min_xp ?? 0) > (draft.max_xp ?? 0) ? invalid : null;
+  const rangeError = (levels.min_xp ?? 0) > (levels.max_xp ?? 0) ? invalid : null;
 
-  function saveConfig() {
+  function savePage() {
     if (rangeError) return;
+    const sent = draft;
     const changed = Object.fromEntries(
-      (Object.keys(draft) as (keyof S["LevelConfig"])[]).filter((key) => draft[key] !== saved[key]).map((key) => [key, draft[key]]),
+      (Object.keys(sent.config) as (keyof S["LevelConfig"])[])
+        .filter((key) => sent.config[key] !== saved.config[key])
+        .map((key) => [key, sent.config[key]]),
     ) as S["LevelConfigUpdate"];
+    const missingFrom = (list: S["LevelReward"][]) => (reward: S["LevelReward"]) =>
+      !list.some((other) => other.level === reward.level && other.role_id === reward.role_id);
+    const savedByKey = new Map(saved.overrides.map((o) => [keyOf(o), o]));
+    const sentKeys = new Set(sent.overrides.map(keyOf));
     save.run(
-      () => saveLevelConfigAction(guildId, changed),
-      (next) => markSaved(next, draft),
+      () =>
+        saveLevelingPageAction(guildId, {
+          ...(Object.keys(changed).length > 0 && { config: changed }),
+          deletedRewards: saved.rewards.filter(missingFrom(sent.rewards)).map((r) => ({ level: r.level, roleId: r.role_id })),
+          addedRewards: sent.rewards.filter(missingFrom(saved.rewards)),
+          overrides: [
+            ...sent.overrides.filter((o) => !isEqual(o, savedByKey.get(keyOf(o)))),
+            ...saved.overrides.filter((o) => !sentKeys.has(keyOf(o))).map((o) => ({ ...o, ignored: false, multiplier: 1 })),
+          ].map(({ kind, id, ignored, multiplier }) => ({ kind, targetId: id, patch: { ignored, multiplier } })),
+        }),
+      () => {
+        setKept(sentKeys);
+        markSaved(sent, sent);
+      },
     );
   }
 
@@ -153,48 +166,49 @@ export default function LevelingPage(props: Props) {
       <PageTitle>{title}</PageTitle>
 
       <Section
+        id="leveling"
         title={copy.leveling}
         description={copy.levelingDescription}
-        action={<Toggle aria-label={copy.leveling} checked={draft.enabled ?? true} onChange={(value) => set("enabled", value)} />}
+        action={<Toggle aria-label={copy.leveling} checked={levels.enabled ?? true} onChange={(value) => set("enabled", value)} />}
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={copy.minXp}>
-            <NumberStepper value={draft.min_xp ?? 0} onChange={number("min_xp")} min={0} max={100_000} />
+            <NumberStepper value={levels.min_xp ?? 0} onChange={number("min_xp")} min={0} max={100_000} />
           </Field>
           <Field label={copy.maxXp}>
-            <NumberStepper value={draft.max_xp ?? 0} onChange={number("max_xp")} min={0} max={100_000} />
+            <NumberStepper value={levels.max_xp ?? 0} onChange={number("max_xp")} min={0} max={100_000} />
           </Field>
           <Field label={copy.cooldown}>
-            <NumberStepper value={draft.cooldown ?? 0} onChange={number("cooldown")} min={0} max={86_400} />
+            <NumberStepper value={levels.cooldown ?? 0} onChange={number("cooldown")} min={0} max={86_400} />
           </Field>
           <Field label={copy.multiplier}>
-            <NumberStepper value={draft.multiplier ?? 1} onChange={number("multiplier")} min={0} max={100} step={0.1} precision={1} />
+            <NumberStepper value={levels.multiplier ?? 1} onChange={number("multiplier")} min={0} max={100} step={0.1} precision={1} />
           </Field>
         </div>
         {rangeError && <InlineNotice>{rangeError}</InlineNotice>}
         <ToggleRow
           title={copy.stackRoles}
           subtitle={copy.stackRolesDescription}
-          checked={draft.stack_roles ?? false}
+          checked={levels.stack_roles ?? false}
           onChange={(value) => set("stack_roles", value)}
         />
       </Section>
 
       <Divider />
 
-      <Section title={copy.levelUp} description={copy.levelUpDescription}>
+      <Section id="level-up" title={copy.levelUp} description={copy.levelUpDescription}>
         <Field label={copy.sendTo} hint={copy.sendToHint}>
           <Select
             options={(["disabled", "current", "channel"] as const).map((mode) => ({ value: mode, label: copy.modes[mode] }))}
-            value={draft.message_mode ?? "current"}
+            value={levels.message_mode ?? "current"}
             onChange={(value) => value && set("message_mode", value)}
           />
         </Field>
-        {draft.message_mode === "channel" && (
+        {levels.message_mode === "channel" && (
           <Field label={common.channel}>
             <Select
               options={textChannelOptions}
-              value={draft.message_channel_id ?? null}
+              value={levels.message_channel_id ?? null}
               onChange={(value) => set("message_channel_id", value)}
               placeholder={common.selectChannel}
               clearable
@@ -204,7 +218,7 @@ export default function LevelingPage(props: Props) {
         )}
         <Field label={common.message}>
           <TextArea
-            value={draft.levelup_message ?? ""}
+            value={levels.levelup_message ?? ""}
             onChange={(value) => set("levelup_message", value || null)}
             maxLength={2000}
             placeholder={copy.messagePlaceholder}
@@ -214,10 +228,10 @@ export default function LevelingPage(props: Props) {
 
       <Divider />
 
-      <Section title={copy.rewards} description={copy.rewardsDescription}>
+      <Section id="rewards" title={copy.rewards} description={copy.rewardsDescription}>
         <DataTable
           aria-label={copy.rewards}
-          rows={rewards}
+          rows={draft.rewards}
           rowKey={(row) => `${row.level}-${row.role_id}`}
           empty={copy.noRewards}
           columns={[
@@ -234,8 +248,9 @@ export default function LevelingPage(props: Props) {
               cell: (row) => (
                 <RemoveRow
                   name={roleById.get(row.role_id)?.name ?? row.role_id}
-                  disabled={reward.pending}
-                  onClick={() => reward.run(() => deleteLevelRewardAction(guildId, row.level, row.role_id))}
+                  onClick={() =>
+                    setDraft((d) => ({ ...d, rewards: d.rewards.filter((r) => r.level !== row.level || r.role_id !== row.role_id) }))
+                  }
                 />
               ),
             },
@@ -248,18 +263,17 @@ export default function LevelingPage(props: Props) {
           <Field label={common.role}>
             <Select options={rewardOptions} value={rewardRole} onChange={setRewardRole} placeholder={common.selectRole} searchable />
           </Field>
-          <AddButton disabled={reward.pending || !rewardRole} onClick={addReward} />
+          <AddButton disabled={!rewardRole || hasReward} onClick={addReward} />
         </div>
-        {reward.error && <InlineNotice>{reward.error}</InlineNotice>}
       </Section>
 
       <Divider />
 
-      <Section title={copy.overrides} description={copy.overridesDescription}>
+      <Section id="overrides" title={copy.overrides} description={copy.overridesDescription}>
         <DataTable
           aria-label={copy.overrides}
-          rows={rows}
-          rowKey={(row) => row.key}
+          rows={draft.overrides}
+          rowKey={keyOf}
           empty={copy.noOverrides}
           columns={[
             {
@@ -275,20 +289,31 @@ export default function LevelingPage(props: Props) {
               cell: (row) => (
                 <Toggle
                   aria-label={`${copy.ignored}: ${targetName(row.kind, row.id)}`}
-                  checked={row.ignored ?? false}
-                  disabled={override.pending}
-                  onChange={(ignored) => {
-                    keep(row.key, true);
-                    setOverride(row.kind, row.id, { ignored });
-                  }}
+                  checked={row.ignored}
+                  onChange={(ignored) => setOverride(row, { ignored })}
                 />
               ),
             },
             {
               key: "multiplier",
               header: copy.overrideMultiplier,
-              className: "w-20",
-              cell: (row) => (row.ignored ? common.none : `${(row.multiplier ?? 1).toFixed(1)}×`),
+              className: "w-36",
+              cell: (row) =>
+                row.ignored ? (
+                  common.none
+                ) : (
+                  <div className="w-32">
+                    <NumberStepper
+                      aria-label={`${copy.overrideMultiplier}: ${targetName(row.kind, row.id)}`}
+                      value={row.multiplier}
+                      onChange={(value) => value !== null && setOverride(row, { multiplier: value })}
+                      min={0}
+                      max={100}
+                      step={0.1}
+                      precision={1}
+                    />
+                  </div>
+                ),
             },
             {
               key: "delete",
@@ -297,8 +322,7 @@ export default function LevelingPage(props: Props) {
               cell: (row) => (
                 <RemoveRow
                   name={targetName(row.kind, row.id)}
-                  disabled={override.pending}
-                  onClick={() => setOverride(row.kind, row.id, { ignored: false, multiplier: 1 }, () => keep(row.key, false))}
+                  onClick={() => setDraft((d) => ({ ...d, overrides: d.overrides.filter((o) => keyOf(o) !== keyOf(row)) }))}
                 />
               ),
             },
@@ -311,14 +335,13 @@ export default function LevelingPage(props: Props) {
           <Field label={copy.overrideMultiplier}>
             <NumberStepper value={multiplier} onChange={setMultiplier} min={0} max={100} step={0.1} precision={1} nullable placeholder="1.0" />
           </Field>
-          <AddButton disabled={override.pending || !target} onClick={addOverride} />
+          <AddButton disabled={!target} onClick={addOverride} />
         </div>
-        {override.error && <InlineNotice>{override.error}</InlineNotice>}
       </Section>
 
       <Divider />
 
-      <Section title={copy.leaderboard} description={copy.leaderboardDescription}>
+      <Section id="leaderboard" title={copy.leaderboard} description={copy.leaderboardDescription}>
         <DataTable
           aria-label={copy.leaderboard}
           rows={leaderboard.map((entry, index) => ({
@@ -355,7 +378,7 @@ export default function LevelingPage(props: Props) {
           reset();
           save.setError(null);
         }}
-        onSave={saveConfig}
+        onSave={savePage}
       />
     </>
   );

@@ -7,18 +7,20 @@ import {
   DataTable,
   Divider,
   Field,
-  InlineNotice,
   PageTitle,
   Section,
   Select,
   TextInput,
   Toggle,
+  UnsavedChangesBar,
   useAction,
+  useDirtyState,
   useUiCopy,
   XIcon,
+  type UnsavedCopy,
 } from "@/components/ui";
 import type { Dictionary } from "@/lib/i18n";
-import { createAlertAction, deleteAlertAction, toggleAlertAction } from "@/lib/guild-actions";
+import { saveSocialsPageAction } from "@/lib/guild-actions";
 
 type S = components["schemas"];
 type Platform = S["DashboardAlertCreate"]["platform"];
@@ -31,6 +33,7 @@ export default function SocialsPage({
   title,
   copy,
   common,
+  unsaved,
   alerts,
   channels,
 }: {
@@ -38,38 +41,84 @@ export default function SocialsPage({
   title: string;
   copy: Dictionary["pages"]["socials"];
   common: Dictionary["common"];
+  unsaved: UnsavedCopy;
   alerts: S["MediaAlert"][];
   channels: S["GuildChannel"][];
 }) {
   const ui = useUiCopy();
-  const table = useAction();
-  const form = useAction();
+  const save = useAction();
+  // A staged alert has a negative `tempId` until the server gives it an id.
+  const { draft, setDraft, saved, isDirty, reset, markSaved } = useDirtyState({
+    alerts,
+    pendingCreates: [] as (S["DashboardAlertCreate"] & { tempId: number })[],
+  });
   const [platform, setPlatform] = useState<Platform>("youtube");
   const [channelId, setChannelId] = useState<string | null>(null);
   const [account, setAccount] = useState("");
-  const canAdd = alerts.length < MAX_ALERTS && !!channelId && !!account.trim() && !form.pending;
+  const rows: { id: number; platform: string; channel_account: string; account_name?: string | null; target_channel_id: string; enabled: boolean }[] = [
+    ...draft.alerts,
+    ...draft.pendingCreates.map(({ tempId, ...alert }) => ({ ...alert, id: tempId, enabled: true })),
+  ];
+  // Edits are locked while saving: a staged alert edited then would be created twice.
+  const canAdd = rows.length < MAX_ALERTS && !!channelId && !!account.trim() && !save.pending;
 
   const platformName = (value: string) => PLATFORMS[value as Platform] ?? value;
-  const accountName = (alert: S["MediaAlert"]) => alert.account_name ?? alert.channel_account;
+  const accountName = (alert: (typeof rows)[number]) => alert.account_name ?? alert.channel_account;
 
   function add() {
     if (!canAdd || !channelId) return;
-    form.run(
-      () => createAlertAction(guildId, { platform, channel_account: account.trim(), target_channel_id: channelId }),
-      () => {
-        setAccount("");
-        setChannelId(null);
-      },
+    setDraft((d) => ({
+      ...d,
+      pendingCreates: [
+        ...d.pendingCreates,
+        {
+          tempId: Math.min(0, ...d.pendingCreates.map((alert) => alert.tempId)) - 1,
+          platform,
+          channel_account: account.trim(),
+          target_channel_id: channelId,
+        },
+      ],
+    }));
+    setAccount("");
+    setChannelId(null);
+  }
+
+  function remove(id: number) {
+    setDraft((d) => ({
+      alerts: d.alerts.filter((alert) => alert.id !== id),
+      pendingCreates: d.pendingCreates.filter((alert) => alert.tempId !== id),
+    }));
+  }
+
+  function savePage() {
+    const sent = draft;
+    const kept = new Map(sent.alerts.map((alert) => [alert.id, alert]));
+    save.run(
+      () =>
+        saveSocialsPageAction(guildId, {
+          deleted: saved.alerts.filter((alert) => !kept.has(alert.id)).map((alert) => alert.id),
+          toggled: saved.alerts.flatMap(({ id, enabled }) => {
+            const next = kept.get(id);
+            return next && next.enabled !== enabled ? [{ id, enabled: next.enabled }] : [];
+          }),
+          created: sent.pendingCreates.map(({ platform, channel_account, target_channel_id }) => ({
+            platform,
+            channel_account,
+            target_channel_id,
+          })),
+        }),
+      // Staged alerts are dropped here: adding one that already exists may leave the server's list unchanged.
+      () => markSaved({ alerts: sent.alerts, pendingCreates: [] }, sent),
     );
   }
 
   return (
     <>
       <PageTitle>{title}</PageTitle>
-      <Section title={copy.alerts} description={copy.alertsDescription}>
+      <Section id="alerts" title={copy.alerts} description={copy.alertsDescription}>
         <DataTable
           aria-label={copy.alerts}
-          rows={alerts}
+          rows={rows}
           rowKey={(alert) => alert.id}
           empty={copy.noAlerts}
           columns={[
@@ -91,14 +140,17 @@ export default function SocialsPage({
                     <Toggle
                       aria-label={`${name}: ${common.on}`}
                       checked={alert.enabled}
-                      disabled={table.pending}
-                      onChange={(enabled) => table.run(() => toggleAlertAction(guildId, alert.id, enabled))}
+                      // A new alert has no `enabled` field to send.
+                      disabled={save.pending || alert.id < 0}
+                      onChange={(enabled) =>
+                        setDraft((d) => ({ ...d, alerts: d.alerts.map((a) => (a.id === alert.id ? { ...a, enabled } : a)) }))
+                      }
                     />
                     <button
                       type="button"
                       aria-label={ui.remove.replace("{name}", name)}
-                      disabled={table.pending}
-                      onClick={() => table.run(() => deleteAlertAction(guildId, alert.id))}
+                      disabled={save.pending}
+                      onClick={() => remove(alert.id)}
                       className="text-text-muted hover:text-text disabled:opacity-40"
                     >
                       <XIcon />
@@ -110,12 +162,11 @@ export default function SocialsPage({
           ]}
         />
         <p className="text-[11px] text-text-muted">
-          {copy.used.replace("{count}", String(alerts.length)).replace("{total}", String(MAX_ALERTS))}
+          {copy.used.replace("{count}", String(rows.length)).replace("{total}", String(MAX_ALERTS))}
         </p>
-        {table.error && <InlineNotice>{table.error}</InlineNotice>}
       </Section>
       <Divider />
-      <Section title={copy.newAlert} description={copy.newAlertDescription}>
+      <Section id="new-alert" title={copy.newAlert} description={copy.newAlertDescription}>
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {
@@ -149,9 +200,19 @@ export default function SocialsPage({
           <Button type="submit" className="self-start" disabled={!canAdd}>
             {copy.addAlert}
           </Button>
-          {form.error && <InlineNotice>{form.error}</InlineNotice>}
         </form>
       </Section>
+      <UnsavedChangesBar
+        dirty={isDirty}
+        saving={save.pending}
+        error={save.error}
+        copy={unsaved}
+        onReset={() => {
+          reset();
+          save.setError(null);
+        }}
+        onSave={savePage}
+      />
     </>
   );
 }

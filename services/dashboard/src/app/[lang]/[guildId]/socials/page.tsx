@@ -28,6 +28,7 @@ async function Content({ params }: { params: Promise<{ lang: string; guildId: st
       title={dictionary.guild.nav[6]}
       copy={dictionary.pages.socials}
       common={dictionary.common}
+      unsaved={dictionary.unsaved}
       alerts={alerts}
       channels={channels}
     />

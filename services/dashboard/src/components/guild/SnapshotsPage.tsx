@@ -33,7 +33,7 @@ export default function SnapshotsPage({ guildId, title, copy, common, snapshots,
   return (
     <>
       <PageTitle>{title}</PageTitle>
-      <Section title={copy.snapshots} description={copy.description}>
+      <Section id="snapshots" title={copy.snapshots} description={copy.description}>
         <DataTable
           aria-label={copy.snapshots}
           rows={snapshots}

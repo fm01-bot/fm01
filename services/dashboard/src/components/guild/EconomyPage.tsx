@@ -18,12 +18,16 @@ import {
   Select,
   StatCard,
   TextInput,
+  UnsavedChangesBar,
   useAction,
+  useDirtyState,
   useUiCopy,
   XIcon,
+  type UnsavedCopy,
 } from "@/components/ui";
 import type { MemberSummary } from "@/lib/dev-preview";
-import { adjustBalanceAction, createShopItemAction, deleteShopItemAction, lookupBalanceAction } from "@/lib/guild-actions";
+import { isEqual } from "@/lib/equal";
+import { adjustBalanceAction, lookupBalanceAction, saveEconomyShopAction } from "@/lib/guild-actions";
 import { formatNumber } from "@/lib/guilds";
 import type { Dictionary } from "@/lib/i18n";
 
@@ -38,7 +42,9 @@ type Props = {
   title: string;
   copy: Dictionary["pages"]["economy"];
   common: Dictionary["common"];
+  unsaved: UnsavedCopy;
   shopFull: string;
+  shopTaken: string;
   items: S["ShopItem"][];
   leaderboard: S["LeaderboardEntry"][];
   roles: S["GuildRole"][];
@@ -46,10 +52,14 @@ type Props = {
   initialAccount: Account;
 };
 
-export default function EconomyPage({ guildId, title, copy, common, shopFull, items, leaderboard, roles, members, initialAccount }: Props) {
+export default function EconomyPage({ guildId, title, copy, common, unsaved, shopFull, shopTaken, items, leaderboard, roles, members, initialAccount }: Props) {
   const ui = useUiCopy();
-  const shop = useAction();
+  const save = useAction();
   const money = useAction();
+
+  const shop = useDirtyState<S["ShopItemCreate"][]>(
+    items.map(({ name, description, price, role_id }) => ({ name, description, price, role_id })),
+  );
 
   const [name, setName] = useState("");
   const [price, setPrice] = useState(1000);
@@ -71,19 +81,32 @@ export default function EconomyPage({ guildId, title, copy, common, shopFull, it
   const memberIds = [...new Set([...memberById.keys(), ...leaderboard.map((entry) => entry.user_id)])];
   const memberOptions = memberIds.map((id) => ({ value: id, label: memberById.get(id)?.username ?? id, content: chip(id) }));
 
-  const shopIsFull = items.length >= MAX_SHOP_ITEMS;
-  const canAdd = !shop.pending && !shopIsFull && !!name.trim() && !!description.trim() && !!roleId;
+  const shopIsFull = shop.draft.length >= MAX_SHOP_ITEMS;
+  // Item names are unique ignoring case.
+  const nameTaken = shop.draft.some((item) => item.name.toLowerCase() === name.trim().toLowerCase());
+  const canAdd = !shopIsFull && !nameTaken && !!name.trim() && !!description.trim() && !!roleId;
 
   function addItem() {
     if (!roleId) return;
-    shop.run(
-      () => createShopItemAction(guildId, { name: name.trim(), description: description.trim(), price, role_id: roleId }),
-      () => {
-        setName("");
-        setPrice(1000);
-        setDescription("");
-        setRoleId(null);
-      },
+    const item = { name: name.trim(), description: description.trim(), price, role_id: roleId };
+    shop.setDraft((draft) => [...draft, item]);
+    setName("");
+    setPrice(1000);
+    setDescription("");
+    setRoleId(null);
+  }
+
+  function saveShop() {
+    const sent = shop.draft;
+    // A redefined item is in both lists, so it is deleted and created again.
+    const missingFrom = (list: typeof sent) => (item: (typeof sent)[number]) => !list.some((other) => isEqual(item, other));
+    save.run(
+      () =>
+        saveEconomyShopAction(guildId, {
+          deleted: shop.saved.filter(missingFrom(sent)).map((item) => item.name),
+          created: sent.filter(missingFrom(shop.saved)),
+        }),
+      () => shop.markSaved(sent, sent),
     );
   }
 
@@ -120,10 +143,10 @@ export default function EconomyPage({ guildId, title, copy, common, shopFull, it
     <>
       <PageTitle>{title}</PageTitle>
 
-      <Section title={copy.shop} description={copy.shopDescription}>
+      <Section id="shop" title={copy.shop} description={copy.shopDescription}>
         <DataTable
           aria-label={copy.shop}
-          rows={items}
+          rows={shop.draft}
           rowKey={(item) => item.name}
           empty={copy.noItems}
           columns={[
@@ -146,9 +169,8 @@ export default function EconomyPage({ guildId, title, copy, common, shopFull, it
                 <button
                   type="button"
                   aria-label={ui.remove.replace("{name}", item.name)}
-                  disabled={shop.pending}
-                  onClick={() => shop.run(() => deleteShopItemAction(guildId, item.name))}
-                  className="text-text-muted hover:text-text disabled:opacity-50"
+                  onClick={() => shop.setDraft((draft) => draft.filter((other) => other.name !== item.name))}
+                  className="text-text-muted hover:text-text"
                 >
                   <XIcon className="size-3.5" />
                 </button>
@@ -159,7 +181,7 @@ export default function EconomyPage({ guildId, title, copy, common, shopFull, it
         <Card>
           <h3 className="text-sm font-semibold">{copy.newItem}</h3>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={common.name}>
+            <Field label={common.name} error={nameTaken ? shopTaken : undefined}>
               <TextInput value={name} onChange={setName} maxLength={100} placeholder={copy.itemPlaceholder} />
             </Field>
             <Field label={copy.price}>
@@ -176,13 +198,12 @@ export default function EconomyPage({ guildId, title, copy, common, shopFull, it
           <Button className="self-start" disabled={!canAdd} onClick={addItem}>
             {copy.addItem}
           </Button>
-          {shop.error && <InlineNotice>{shop.error}</InlineNotice>}
         </Card>
       </Section>
 
       <Divider />
 
-      <Section title={copy.balance} description={copy.balanceDescription}>
+      <Section id="balance" title={copy.balance} description={copy.balanceDescription}>
         <Field label={common.member}>
           {/* A multi-select holding one value, because only it accepts a pasted ID. The newest pick wins. */}
           <MultiSelect
@@ -228,7 +249,7 @@ export default function EconomyPage({ guildId, title, copy, common, shopFull, it
 
       <Divider />
 
-      <Section title={copy.leaderboard} description={copy.leaderboardDescription}>
+      <Section id="leaderboard" title={copy.leaderboard} description={copy.leaderboardDescription}>
         <DataTable
           aria-label={copy.leaderboard}
           rows={leaderboard.map((entry, index) => ({ ...entry, rank: index + 1 }))}
@@ -245,6 +266,18 @@ export default function EconomyPage({ guildId, title, copy, common, shopFull, it
           ]}
         />
       </Section>
+
+      <UnsavedChangesBar
+        dirty={shop.isDirty}
+        saving={save.pending}
+        error={save.error}
+        copy={unsaved}
+        onReset={() => {
+          shop.reset();
+          save.setError(null);
+        }}
+        onSave={saveShop}
+      />
     </>
   );
 }
