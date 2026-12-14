@@ -1,4 +1,4 @@
-"""Moderation case and case retention routes for the Internal API."""
+"""Moderation case and case retention routes for the Internal API and the Dashboard API."""
 
 from __future__ import annotations
 
@@ -8,21 +8,25 @@ from api import (
 	CaseClosed,
 	CaseCreate,
 	CaseFilter,
+	CasePatch,
 	CaseRecord,
 	CaseRetention,
 	CaseUpdate,
 	ErrorCode,
 	PendingCase,
 	Snowflake,
+	TempRole,
+	TempRoleCreate,
 )
 from fastapi import APIRouter, Query, Response
 
-from app.auth import Origin, State
+from app.auth import ManagedGuildId, Origin, State
 from app.errors import ApiError
 
-__all__ = ("internal",)
+__all__ = ("dashboard", "internal")
 
 internal = APIRouter(tags=["moderation"])
+dashboard = APIRouter(prefix="/guilds/{guild_id}", tags=["moderation"])
 
 
 @internal.get("/guilds/{guild_id}/settings/case-retention")
@@ -205,3 +209,148 @@ async def internal_delete_case(guild_id: Snowflake, case_id: Snowflake, state: S
 	"""
 	await state.cases.delete(guild_id, case_id)
 	return Response(status_code=204)
+
+
+@internal.get("/temp-roles/pending")
+async def internal_pending_temp_roles(state: State) -> list[TempRole]:
+	"""List every active temporary role assignment."""
+	return await state.cases.pending_temp_roles()
+
+
+@internal.get("/temp-roles/{temp_role_id}")
+async def internal_get_temp_role(temp_role_id: int, state: State) -> TempRole:
+	"""Get a temporary role assignment by ID."""
+	record = await state.cases.get_temp_role(temp_role_id)
+	if record is None:
+		raise ApiError(ErrorCode.NOT_FOUND, "no such temp role")
+	return record
+
+
+@internal.put("/guilds/{guild_id}/temp-roles")
+async def internal_upsert_temp_role(guild_id: Snowflake, body: TempRoleCreate, state: State) -> TempRole:
+	"""Record or update a temporary role assignment."""
+	return await state.cases.upsert_temp_role(guild_id, body)
+
+
+@internal.delete("/guilds/{guild_id}/temp-roles/{temp_role_id}", status_code=204)
+async def internal_delete_temp_role(guild_id: Snowflake, temp_role_id: int, state: State) -> Response:
+	"""Delete a temporary role assignment."""
+	await state.cases.delete_temp_role(guild_id, temp_role_id)
+	return Response(status_code=204)
+
+
+@dashboard.get("/settings/case-retention/config")
+async def case_retention(guild_id: ManagedGuildId, state: State) -> CaseRetention:
+	"""Get a guild's case retention. `keep` if the guild never set one.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+
+	Returns:
+		The retention.
+	"""
+	return CaseRetention(retention=await state.cases.retention(guild_id))
+
+
+@dashboard.put("/settings/case-retention/config")
+async def set_case_retention(guild_id: ManagedGuildId, body: CaseRetention, state: State) -> CaseRetention:
+	"""Set a guild's case retention.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		body: The retention.
+		state: The app state.
+
+	Returns:
+		The stored retention.
+	"""
+	await state.cases.set_retention(guild_id, body.retention, origin=None)
+	return body
+
+
+@dashboard.get("/cases")
+async def guild_cases(
+	guild_id: ManagedGuildId,
+	state: State,
+	user_id: Annotated[Snowflake | None, Query()] = None,
+	which: CaseFilter = "all",
+	type: Annotated[int | None, Query(ge=1, le=5)] = None,
+	offset: Annotated[int, Query(ge=0)] = 0,
+	limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> list[CaseRecord]:
+	"""List a guild's moderation cases, newest first.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+		user_id: Only cases about this user.
+		which: Which cases. See `CaseFilter`.
+		type: Only cases of this type.
+		offset: How many cases to skip.
+		limit: The most cases to return.
+
+	Returns:
+		The cases.
+	"""
+	return await state.cases.for_guild(guild_id, user_id, which, type, offset, limit)
+
+
+@dashboard.get("/cases/{case_id}")
+async def guild_case(guild_id: ManagedGuildId, case_id: Snowflake, state: State) -> CaseRecord:
+	"""Get a moderation case in a guild.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		case_id: The case.
+		state: The app state.
+
+	Returns:
+		The case.
+
+	Raises:
+		ApiError: ``not_found`` if the guild has no such case.
+	"""
+	case = await state.cases.get(case_id, guild_id)
+	if case is None:
+		raise ApiError(ErrorCode.NOT_FOUND, "no such case")
+	return case
+
+
+@dashboard.patch("/cases/{case_id}")
+async def patch_case(guild_id: ManagedGuildId, case_id: Snowflake, body: CasePatch, state: State) -> CaseRecord:
+	"""Partially update a moderation case's reason or message.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		case_id: The case.
+		body: The fields to change. Fields left out keep their value; ``null`` clears them.
+		state: The app state.
+
+	Returns:
+		The stored case.
+
+	Raises:
+		ApiError: ``not_found`` if the guild has no such case.
+	"""
+	return await state.cases.patch(guild_id, case_id, body)
+
+
+@dashboard.get("/temp-roles")
+async def guild_temp_roles(guild_id: ManagedGuildId, state: State) -> list[TempRole]:
+	"""List a guild's temporary role assignments, earliest expiry first.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+
+	Returns:
+		The temporary role assignments.
+	"""
+	return await state.cases.temp_roles_for_guild(guild_id)

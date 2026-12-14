@@ -6,7 +6,14 @@ from pydantic import BaseModel, Field
 
 from api.snowflake import Snowflake
 
-__all__ = ("JOIN_SETTING", "LEAVE_SETTING", "GreetingConfig", "GreetingKind", "GreetingUpdate")
+__all__ = (
+	"JOIN_SETTING",
+	"LEAVE_SETTING",
+	"DashboardGreetingUpdate",
+	"GreetingConfig",
+	"GreetingKind",
+	"GreetingUpdate",
+)
 
 JOIN_SETTING = "join"
 """The setting key of join messages, as the bot registers it and INVALIDATE_SETTING events name it."""
@@ -34,3 +41,11 @@ class GreetingUpdate(BaseModel):
 	message: str | None = Field(default=None, min_length=1, max_length=2000)
 	fallback_channel_id: Snowflake | None = None
 	"""Used as the channel only if the configuration has none, e.g. the channel the command ran in."""
+
+
+class DashboardGreetingUpdate(BaseModel):
+	"""Changes to a join or leave configuration from the dashboard."""
+
+	enabled: bool | None = None
+	channel_id: Snowflake | None = None
+	message: str | None = Field(default=None, min_length=1, max_length=2000)

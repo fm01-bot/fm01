@@ -6,15 +6,17 @@ from collections.abc import Mapping
 from typing import Any
 
 import asyncpg
-from api import JOIN_SETTING, LEAVE_SETTING, GreetingConfig, GreetingKind, GreetingUpdate
+from api import JOIN_SETTING, LEAVE_SETTING, DashboardGreetingUpdate, GreetingConfig, GreetingKind, GreetingUpdate
 
-from app.db import snowflake
+from app.db import snowflake, upsert
 from app.events import Announcer
 
 __all__ = ("GreetingStore",)
 
 _TABLES: dict[GreetingKind, str] = {"join": "join_config", "leave": "leave_config"}
 _SETTINGS: dict[GreetingKind, str] = {"join": JOIN_SETTING, "leave": LEAVE_SETTING}
+_COLUMNS = {"enabled": "is_on", "channel_id": "channel", "message": "message"}
+_NULLABLE = frozenset({"channel_id", "message"})
 
 
 def _config(row: Mapping[str, Any]) -> GreetingConfig:
@@ -85,5 +87,21 @@ class GreetingStore:
 			changes.message,
 			changes.fallback_channel_id,
 		)
+		await self._announcer.setting_changed(_SETTINGS[kind], guild_id, origin)
+		return _config(row)
+
+	async def patch(
+		self, kind: GreetingKind, guild_id: int, changes: DashboardGreetingUpdate, origin: str | None
+	) -> GreetingConfig:
+		"""Atomically patch a guild's join or leave configuration, creating it (on) if it doesn't exist.
+
+		Omitted fields keep their existing value; explicit ``None`` clears ``channel_id`` or ``message``.
+		"""
+		fields = {
+			_COLUMNS[field]: value
+			for field, value in changes.model_dump(exclude_unset=True).items()
+			if value is not None or field in _NULLABLE
+		}
+		row = await upsert(self._db, _TABLES[kind], {"guild_id": guild_id}, fields)
 		await self._announcer.setting_changed(_SETTINGS[kind], guild_id, origin)
 		return _config(row)

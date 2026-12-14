@@ -22,6 +22,7 @@ from app.bear_trap import routes as bear_trap_routes
 from app.blacklist import routes as blacklist_routes
 from app.config import Settings
 from app.dashboard import routes as dashboard_routes
+from app.defense import routes as defense_routes
 from app.economy import routes as economy_routes
 from app.errors import ERROR_RESPONSES, install_error_handlers
 from app.giveaways import routes as giveaway_routes
@@ -29,7 +30,10 @@ from app.greetings import routes as greeting_routes
 from app.leveling import routes as leveling_routes
 from app.log import routes as log_routes
 from app.moderation import routes as moderation_routes
+from app.namedays import routes as nameday_routes
 from app.reaction_roles import routes as reaction_role_routes
+from app.reminders import routes as reminder_routes
+from app.server_stats import routes as server_stats_routes
 from app.settings import routes as settings_routes
 from app.shop import routes as shop_routes
 from app.snapshots import routes as snapshot_routes
@@ -102,6 +106,10 @@ def create_app(config: Settings | None = None, state_factory: StateFactory = bui
 	internal.include_router(starboard_routes.internal)
 	internal.include_router(reaction_role_routes.internal)
 	internal.include_router(autorole_routes.internal)
+	internal.include_router(defense_routes.internal)
+	internal.include_router(server_stats_routes.internal)
+	internal.include_router(reminder_routes.internal)
+	internal.include_router(nameday_routes.internal)
 	internal.include_router(suggestion_routes.internal)
 	for routes in (
 		greeting_routes,
@@ -126,7 +134,21 @@ def create_app(config: Settings | None = None, state_factory: StateFactory = bui
 	dashboard.include_router(starboard_routes.dashboard)
 	dashboard.include_router(reaction_role_routes.dashboard)
 	dashboard.include_router(autorole_routes.dashboard)
+	dashboard.include_router(defense_routes.dashboard)
+	dashboard.include_router(server_stats_routes.dashboard)
+	dashboard.include_router(nameday_routes.dashboard)
 	dashboard.include_router(suggestion_routes.dashboard)
+	dashboard.include_router(log_routes.dashboard)
+	dashboard.include_router(automod_routes.dashboard)
+	dashboard.include_router(greeting_routes.dashboard)
+	dashboard.include_router(ticket_routes.dashboard)
+	dashboard.include_router(leveling_routes.dashboard)
+	dashboard.include_router(alert_routes.dashboard)
+	dashboard.include_router(shop_routes.dashboard)
+	dashboard.include_router(moderation_routes.dashboard)
+	dashboard.include_router(economy_routes.dashboard)
+	dashboard.include_router(giveaway_routes.dashboard)
+	dashboard.include_router(snapshot_routes.dashboard)
 
 	public = APIRouter(prefix="/public")
 	public.include_router(status_routes.public)

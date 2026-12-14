@@ -88,11 +88,19 @@ class FakeDiscord:
 	"""Channel ID -> channel object the bot can see."""
 	emojis: dict[int, set[int]] = field(default_factory=dict)
 	"""Guild ID -> IDs of its custom emojis."""
+	emoji_objects: dict[int, list[dict[str, Any]]] = field(default_factory=dict)
+	"""Optional Guild ID -> full emoji objects returned by ``GET /guilds/{guild_id}/emojis``."""
 	bot_id: int = 999
 	roles: dict[int, list[dict[str, Any]]] = field(default_factory=dict)
 	"""Guild ID -> its role objects."""
 	owners: dict[int, int] = field(default_factory=dict)
 	"""Guild ID -> its owner's user ID."""
+	guild_locales: dict[int, str] = field(default_factory=dict)
+	"""Guild ID -> preferred_locale."""
+	guild_features: dict[int, list[str]] = field(default_factory=dict)
+	"""Guild ID -> Discord feature flags (e.g. 'COMMUNITY')."""
+	guild_mfa_levels: dict[int, int] = field(default_factory=dict)
+	"""Guild ID -> MFA level (0 = none, 1 = elevated)."""
 	members: dict[tuple[int, int], list[int]] = field(default_factory=dict)
 	"""(Guild ID, user ID) -> the member's role IDs."""
 	scope: str = "identify guilds"
@@ -134,6 +142,23 @@ class FakeDiscord:
 		if path.startswith("/channels/") and auth.startswith("Bot "):
 			channel = self.channels.get(int(path.removeprefix("/channels/")))
 			return httpx.Response(200, json=channel) if channel else httpx.Response(404, json={})
+		if path.startswith("/guilds/") and path.endswith("/channels") and auth.startswith("Bot "):
+			guild_id = int(path.removeprefix("/guilds/").removesuffix("/channels"))
+			if guild_id not in self.bot_guilds:
+				return httpx.Response(403, json={})
+			channels = [c for c in self.channels.values() if str(c.get("guild_id")) == str(guild_id)]
+			return httpx.Response(200, json=channels)
+		if path.startswith("/guilds/") and path.endswith("/emojis") and auth.startswith("Bot "):
+			guild_id = int(path.removeprefix("/guilds/").removesuffix("/emojis"))
+			if guild_id not in self.bot_guilds:
+				return httpx.Response(403, json={})
+			if guild_id in self.emoji_objects:
+				return httpx.Response(200, json=self.emoji_objects[guild_id])
+			emojis = [
+				{"id": str(eid), "name": f"emoji_{eid}", "animated": False, "available": True}
+				for eid in sorted(self.emojis.get(guild_id, set()))
+			]
+			return httpx.Response(200, json=emojis)
 		if path.startswith("/guilds/") and "/emojis/" in path and auth.startswith("Bot "):
 			guild, emoji = path.removeprefix("/guilds/").split("/emojis/")
 			if int(emoji) in self.emojis.get(int(guild), set()):
@@ -150,7 +175,15 @@ class FakeDiscord:
 			if guild_id in self.bot_guilds:
 				owner = str(self.owners.get(guild_id, 0))
 				return httpx.Response(
-					200, json={"id": str(guild_id), "owner_id": owner, "roles": self.roles.get(guild_id, [])}
+					200,
+					json={
+						"id": str(guild_id),
+						"owner_id": owner,
+						"roles": self.roles.get(guild_id, []),
+						"preferred_locale": self.guild_locales.get(guild_id, "en-US"),
+						"features": self.guild_features.get(guild_id, []),
+						"mfa_level": self.guild_mfa_levels.get(guild_id, 0),
+					},
 				)
 			return httpx.Response(403, json={})
 		return httpx.Response(404, json={})
@@ -162,6 +195,7 @@ class Api:
 	db: asyncpg.Pool
 	redis: fakeredis.FakeAsyncRedis
 	discord: FakeDiscord
+	state: AppState
 
 	@property
 	def internal(self) -> dict[str, str]:
@@ -192,7 +226,7 @@ async def api(db: asyncpg.Pool) -> AsyncIterator[Api]:
 	async with app.router.lifespan_context(app):
 		transport = httpx.ASGITransport(app=app)
 		async with httpx.AsyncClient(transport=transport, base_url="http://api") as client:
-			yield Api(client, db, redis, discord)
+			yield Api(client, db, redis, discord, app.state.fm01)
 	await redis.aclose()
 
 

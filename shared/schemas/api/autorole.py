@@ -16,12 +16,15 @@ MAX_AUTOROLES = 10
 
 
 class AutoRoles(BaseModel):
-	"""A guild's autoroles. Empty if it has none."""
+	"""A guild's autoroles for humans (``role_ids``) and bots (``bot_role_ids``)."""
 
 	role_ids: Annotated[list[Snowflake], Field(max_length=MAX_AUTOROLES)] = []
+	bot_role_ids: Annotated[list[Snowflake], Field(max_length=MAX_AUTOROLES)] = []
 
 	@model_validator(mode="after")
 	def _unique(self) -> Self:
 		if len(set(self.role_ids)) != len(self.role_ids):
 			raise ValueError("each role can be in the list only once")
+		if len(set(self.bot_role_ids)) != len(self.bot_role_ids):
+			raise ValueError("each bot role can be in the list only once")
 		return self

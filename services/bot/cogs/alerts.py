@@ -7,6 +7,7 @@ import aiohttp
 import discord
 from discord.ext import commands, tasks
 from helpers.alert_providers import get_provider
+from helpers.scheduler import is_guild_on_shard
 
 from api import MediaAlert
 
@@ -56,9 +57,9 @@ class Alerts(commands.Cog, name="Alerts"):
 						account_id=row.account_id or row.channel_account,
 						account_name=row.account_name,
 					)
-				except Exception as e:  # noqa: BLE001
+				except Exception as e:
 					logger.warning(f"Error checking {row.platform} account {row.channel_account}: {e}")
-		except Exception as e:  # noqa: BLE001
+		except Exception as e:
 			logger.error(f"Unhandled error in alert polling loop: {e}")
 
 	@poll_loop.before_loop
@@ -78,6 +79,11 @@ class Alerts(commands.Cog, name="Alerts"):
 		if not provider:
 			return
 
+		alerts = await self.client.api.alerts.subscribers(platform, channel_account, account_id)
+		owned_alerts = [row for row in alerts if is_guild_on_shard(self.client, row.guild_id)]
+		if not owned_alerts:
+			return
+
 		media = await provider.fetch_latest(
 			session=session,
 			account_id=account_id,
@@ -89,9 +95,7 @@ class Alerts(commands.Cog, name="Alerts"):
 				await self.client.api.alerts.set_baseline(platform, channel_account, account_id, OFFLINE_BASELINE)
 			return
 
-		alerts = await self.client.api.alerts.subscribers(platform, channel_account, account_id)
-
-		for alert_row in alerts:
+		for alert_row in owned_alerts:
 			last_id = alert_row.last_media_id
 			if last_id == media.id:
 				continue
@@ -134,7 +138,7 @@ class Alerts(commands.Cog, name="Alerts"):
 			if isinstance(localized_payload, str):
 				await channel.send(content=localized_payload)
 				return True
-		except Exception as e:  # noqa: BLE001
+		except Exception as e:
 			logger.debug(f"Failed to load localized alert message for {media.platform}: {e}")
 
 		try:

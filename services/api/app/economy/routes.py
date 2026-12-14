@@ -7,11 +7,12 @@ from typing import Annotated
 from api import AddMoneyRequest, Balance, LeaderboardEntry, MoveRequest, RemoveMoneyRequest, Snowflake, TransferRequest
 from fastapi import APIRouter, Query, status
 
-from app.auth import State
+from app.auth import ManagedGuildId, State
 
-__all__ = ("internal",)
+__all__ = ("dashboard", "internal")
 
 internal = APIRouter(prefix="/guilds/{guild_id}/economy", tags=["economy"])
+dashboard = APIRouter(prefix="/guilds/{guild_id}/economy", tags=["economy"])
 
 
 @internal.get("/accounts/{user_id}")
@@ -116,3 +117,72 @@ async def leaderboard(
 		Members by cash plus bank, richest first.
 	"""
 	return await state.ledger.leaderboard(guild_id, limit)
+
+
+@dashboard.get("/leaderboard")
+async def dashboard_leaderboard(
+	guild_id: ManagedGuildId, state: State, limit: Annotated[int, Query(ge=1, le=100)] = 10
+) -> list[LeaderboardEntry]:
+	"""List the guild's richest members.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+		limit: The most members to return.
+
+	Returns:
+		Members by cash plus bank, richest first.
+	"""
+	return await state.ledger.leaderboard(guild_id, limit)
+
+
+@dashboard.get("/accounts/{user_id}")
+async def dashboard_balance(guild_id: ManagedGuildId, user_id: Snowflake, state: State) -> Balance:
+	"""Get a member's balance.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		user_id: The member.
+		state: The app state.
+
+	Returns:
+		The balance. All zero if the member has no account.
+	"""
+	return await state.ledger.balance(guild_id, user_id)
+
+
+@dashboard.post("/add-money")
+async def dashboard_add_money(guild_id: ManagedGuildId, body: AddMoneyRequest, state: State) -> Balance:
+	"""Add money to a member's wallet, paying off debt first.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		body: The member, amount and wallet.
+		state: The app state.
+
+	Returns:
+		The new balance.
+	"""
+	return await state.ledger.add_money(guild_id, body.user_id, body.amount, body.wallet)
+
+
+@dashboard.post("/remove-money")
+async def dashboard_remove_money(guild_id: ManagedGuildId, body: RemoveMoneyRequest, state: State) -> Balance:
+	"""Take money from a member's wallet. The bank may go negative.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		body: The member, amount and wallet.
+		state: The app state.
+
+	Returns:
+		The new balance.
+
+	Raises:
+		ApiError: ``insufficient_funds`` if the member holds less cash than the amount.
+	"""
+	return await state.ledger.remove_money(guild_id, body.user_id, body.amount, body.wallet)

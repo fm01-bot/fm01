@@ -23,6 +23,7 @@ from app.dashboard.access import GuildAccess
 from app.dashboard.discord import DiscordClient
 from app.dashboard.sessions import SessionStore
 from app.db import create_pool
+from app.defense.store import DefenseStore
 from app.economy.store import Ledger
 from app.events import Announcer
 from app.giveaways.store import GiveawayStore
@@ -30,8 +31,11 @@ from app.greetings.store import GreetingStore
 from app.leveling.store import LevelStore
 from app.log.store import LogStore
 from app.moderation.store import CaseStore
+from app.namedays.store import NamedayStore
 from app.ratelimit import RateLimiter
 from app.reaction_roles.store import ReactionRoleStore
+from app.reminders.store import ReminderStore
+from app.server_stats.store import ServerStatsStore
 from app.settings.store import GuildSettingsStore
 from app.shop.store import ShopStore
 from app.snapshots.store import SnapshotStore
@@ -81,7 +85,11 @@ class AppState:
 	bear_traps: BearTrapStore
 	starboards: StarboardStore
 	reaction_roles: ReactionRoleStore
+	server_stats: ServerStatsStore
+	reminders: ReminderStore
+	namedays: NamedayStore
 	autoroles: AutoRoleStore
+	defense: DefenseStore
 	suggestions: SuggestionStore
 	greetings: GreetingStore
 	automod: AutoModStore
@@ -145,6 +153,7 @@ def assemble(config: Settings, pool: asyncpg.Pool, redis: aioredis.Redis, http: 
 	# Without dashboard sign-in no session can be created, so a throwaway key is as good as any.
 	announcer = Announcer(redis)
 	blacklist = BlacklistStore(pool, announcer)
+	defense = DefenseStore(pool, announcer)
 	sessions = SessionStore(pool, config.session_key or Fernet.generate_key().decode(), config.session_ttl)
 	return AppState(
 		config=config,
@@ -153,7 +162,11 @@ def assemble(config: Settings, pool: asyncpg.Pool, redis: aioredis.Redis, http: 
 		bear_traps=BearTrapStore(pool, announcer),
 		starboards=StarboardStore(pool, announcer),
 		reaction_roles=ReactionRoleStore(pool, announcer),
+		server_stats=ServerStatsStore(pool, announcer),
+		reminders=ReminderStore(pool),
+		namedays=NamedayStore(pool, announcer),
 		autoroles=AutoRoleStore(pool, announcer),
+		defense=defense,
 		suggestions=SuggestionStore(pool, announcer),
 		greetings=GreetingStore(pool, announcer),
 		automod=AutoModStore(pool, announcer),
@@ -169,7 +182,7 @@ def assemble(config: Settings, pool: asyncpg.Pool, redis: aioredis.Redis, http: 
 		blacklist=blacklist,
 		discord=discord,
 		sessions=sessions,
-		access=GuildAccess(discord, sessions, blacklist, redis, config.permission_ttl),
+		access=GuildAccess(discord, sessions, blacklist, defense, redis, config.permission_ttl),
 		status=StatusStore(pool, redis, config.status_sample_interval),
 		rate_limiter=RateLimiter(redis),
 	)

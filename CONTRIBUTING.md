@@ -181,6 +181,9 @@ contributors too). **Read the one for the service you touch.** The rules people 
 
 - Every schema change needs an Alembic revision: `uv run alembic revision -m "short_description"` in
   `services/migrations/`, with both `upgrade()` and `downgrade()`.
+- Add a `UNIQUE` constraint whenever a combination of columns should appear at most once (for example, `(guild_id,
+  user_id)` on per-member tables). Let PostgreSQL enforce uniqueness and use `ON CONFLICT` instead of checking before
+  inserting or taking advisory locks.
 - Revisions must work with the bot and API **currently running**: add tables and columns first, and drop or rename them
   only in a later release.
 - Test the round trip: `uv run alembic upgrade head`, `uv run alembic downgrade -1`, `uv run alembic upgrade head`.

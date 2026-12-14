@@ -125,6 +125,50 @@ def setup_log_subcommands(parent_node: CLINode) -> CLINode:
 
 	mod_list_node.callback = modules_list
 
+	exclude_node = log_node.create_subcommand("exclude", description="Manage channels excluded from logging.")
+
+	exc_add_node = exclude_node.create_subcommand("add", description="Exclude a channel from logging.")
+	exc_add_node.add_argument("channel", required=True, help="Channel mention, ID, or name")
+
+	async def exclude_add(ctx: Context, channel: str | None = None, **kwargs: Any):
+		assert ctx.guild is not None
+		target = resolve_channel(ctx.guild, channel)
+		if target is None:
+			raise CLIParseError(f"Channel `{channel}` was not found.", exc_add_node)
+		await LogSettings(ctx.bot).exclude_channels(ctx.guild.id, [target.id])
+		return await ctx.send(content=f"```ansi\n[+] Excluded #{target.name} from logging\n```")
+
+	exc_add_node.callback = exclude_add
+
+	exc_remove_node = exclude_node.create_subcommand("remove", description="Re-include an excluded channel.")
+	exc_remove_node.add_argument("channel", required=True, help="Channel mention, ID, or name")
+
+	async def exclude_remove(ctx: Context, channel: str | None = None, **kwargs: Any):
+		assert ctx.guild is not None and channel is not None
+		target = resolve_channel(ctx.guild, channel)
+		raw = channel.strip().removeprefix("<#").removesuffix(">")
+		channel_id = target.id if target else int(raw) if raw.isdigit() else None
+		if channel_id is None:
+			raise CLIParseError(f"Channel `{channel}` was not found.", exc_remove_node)
+		await LogSettings(ctx.bot).include_channels(ctx.guild.id, [channel_id])
+		name = f"#{target.name}" if target else str(channel_id)
+		return await ctx.send(content=f"```ansi\n[-] Removed {name} from excluded channels\n```")
+
+	exc_remove_node.callback = exclude_remove
+
+	exc_list_node = exclude_node.create_subcommand("list", description="List excluded channels.")
+
+	async def exclude_list(ctx: Context, **kwargs: Any):
+		assert ctx.guild is not None
+		cfg = await LogSettings(ctx.bot).get(ctx.guild.id)
+		excluded = sorted(cfg.excluded_channels) if cfg else []
+		if not excluded:
+			return await ctx.send(content="```ansi\nNo channels are excluded from logging.\n```")
+		lines = [f"#{ch.name}" if (ch := ctx.guild.get_channel(cid)) else f"{cid} (deleted)" for cid in excluded]
+		return await ctx.send(content="```ansi\nExcluded Channels:\n" + "\n".join(lines) + "\n```")
+
+	exc_list_node.callback = exclude_list
+
 	status_node = log_node.create_subcommand("status", description="Show server logging status.")
 
 	async def log_status(ctx: Context, **kwargs: Any):
@@ -137,12 +181,14 @@ def setup_log_subcommands(parent_node: CLINode) -> CLINode:
 		channel = ctx.guild.get_channel(cfg.channel_id) if cfg.channel_id else None
 		ch_name = f"#{channel.name}" if channel else "None"
 		active_count = len(cfg.enabled_modules)
+		excluded_count = len(cfg.excluded_channels)
 		content = (
 			f"```ansi\n"
 			f"Logging Configuration ({ctx.guild.name})\n\n"
-			f"Status:          Enabled\n"
-			f"Default Channel: {ch_name}\n"
-			f"Active Modules:  {active_count}\n"
+			f"Status:            Enabled\n"
+			f"Default Channel:   {ch_name}\n"
+			f"Active Modules:    {active_count}\n"
+			f"Excluded Channels: {excluded_count}\n"
 			f"```"
 		)
 		return await ctx.send(content=content)

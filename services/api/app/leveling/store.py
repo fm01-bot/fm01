@@ -10,6 +10,7 @@ from api import (
 	LEVEL_CONFIG_SETTING,
 	LEVEL_OVERRIDES_SETTING,
 	LEVEL_REWARDS_SETTING,
+	ErrorCode,
 	Leaderboard,
 	LevelConfig,
 	LevelConfigUpdate,
@@ -23,6 +24,7 @@ from api import (
 )
 
 from app.db import snowflake, upsert
+from app.errors import ApiError
 from app.events import Announcer
 
 __all__ = ("LevelStore",)
@@ -97,15 +99,21 @@ class LevelStore:
 
 		Returns:
 			The stored configuration.
+
+		Raises:
+			ApiError: ``invalid_request`` if ``min_xp`` would exceed ``max_xp``.
 		"""
 		fields = {
 			_CONFIG_COLUMNS[field]: value
 			for field, value in changes.model_dump(exclude_unset=True).items()
 			if value is not None or field in _NULLABLE
 		}
-		row = await upsert(self._db, "level_config", {"guild_id": guild_id}, fields)
+		async with self._db.acquire() as conn, conn.transaction():
+			config = _config(await upsert(conn, "level_config", {"guild_id": guild_id}, fields))
+			if config.min_xp > config.max_xp:
+				raise ApiError(ErrorCode.INVALID_REQUEST, "min_xp must not exceed max_xp")
 		await self._announcer.setting_changed(LEVEL_CONFIG_SETTING, guild_id, origin)
-		return _config(row)
+		return config
 
 	async def rewards(self, guild_id: int) -> list[LevelReward]:
 		"""List a guild's role rewards.

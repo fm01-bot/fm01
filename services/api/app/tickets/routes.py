@@ -1,18 +1,20 @@
-"""Support ticket and ticket configuration routes for the Internal API."""
+"""Support ticket and ticket configuration routes for the Internal API and Dashboard API."""
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from api import ErrorCode, OpenTicketCount, Snowflake, Ticket, TicketClose, TicketConfig, TicketConfigUpdate, TicketOpen
 from fastapi import APIRouter, Query, Response
 
-from app.auth import Origin, State
+from app.auth import ManagedGuildId, Origin, State
+from app.dashboard.resources import require_guild_channel, require_guild_roles
 from app.errors import ApiError
 
-__all__ = ("internal",)
+__all__ = ("dashboard", "internal")
 
 internal = APIRouter(tags=["tickets"])
+dashboard = APIRouter(prefix="/guilds/{guild_id}", tags=["tickets"])
 
 
 @internal.get("/guilds/{guild_id}/settings/tickets")
@@ -167,3 +169,33 @@ async def internal_channel_deleted(channel_id: Snowflake, state: State) -> Respo
 	"""
 	await state.tickets.channel_deleted(channel_id)
 	return Response(status_code=204)
+
+
+@dashboard.get("/settings/tickets/config")
+async def ticket_config(guild_id: ManagedGuildId, state: State) -> TicketConfig:
+	"""Get a guild's ticket configuration. Disabled defaults if unconfigured."""
+	return (await state.tickets.config(guild_id)) or TicketConfig(enabled=False)
+
+
+@dashboard.patch("/settings/tickets/config")
+async def patch_ticket_config(guild_id: ManagedGuildId, body: TicketConfigUpdate, state: State) -> TicketConfig:
+	"""Change a guild's ticket configuration."""
+	if body.category_id is not None:
+		await require_guild_channel(state.discord, guild_id, body.category_id, allowed_types={4})
+	if body.log_channel_id is not None:
+		await require_guild_channel(state.discord, guild_id, body.log_channel_id)
+	if body.support_role_id is not None:
+		await require_guild_roles(state.discord, guild_id, [body.support_role_id])
+	return await state.tickets.update_config(guild_id, body, origin=None)
+
+
+@dashboard.get("/tickets")
+async def list_tickets(
+	guild_id: ManagedGuildId,
+	state: State,
+	status: Literal["open", "closed", "all"] = "all",
+	offset: Annotated[int, Query(ge=0)] = 0,
+	limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> list[Ticket]:
+	"""List support tickets for a guild, newest first."""
+	return await state.tickets.list_for_guild(guild_id, status=status, offset=offset, limit=limit)

@@ -122,3 +122,36 @@ async def test_pending_lists_open_cases_that_expire(api):
 	pending = (await api.client.get("/internal/cases/pending", headers=api.internal)).json()
 
 	assert sorted((p["case_id"], p["guild_id"]) for p in pending) == [("1", str(GUILD)), ("4", str(OTHER_GUILD))]
+
+
+async def test_temp_roles_upsert_get_pending_and_delete(api):
+	first_exp = (NOW + datetime.timedelta(hours=1)).isoformat().replace("+00:00", "Z")
+	second_exp = (NOW + datetime.timedelta(hours=3)).isoformat().replace("+00:00", "Z")
+
+	created = await api.client.put(
+		f"/internal/guilds/{GUILD}/temp-roles",
+		json={"user_id": "10", "role_id": "20", "expires": first_exp},
+		headers=api.internal,
+	)
+	assert created.status_code == 200
+	tr_id = created.json()["id"]
+
+	updated = await api.client.put(
+		f"/internal/guilds/{GUILD}/temp-roles",
+		json={"user_id": "10", "role_id": "20", "expires": second_exp},
+		headers=api.internal,
+	)
+	assert updated.status_code == 200
+	assert updated.json()["id"] == tr_id
+	assert datetime.datetime.fromisoformat(updated.json()["expires"]) == NOW + datetime.timedelta(hours=3)
+
+	fetched = await api.client.get(f"/internal/temp-roles/{tr_id}", headers=api.internal)
+	assert fetched.status_code == 200
+	assert fetched.json()["role_id"] == "20"
+
+	pending = (await api.client.get("/internal/temp-roles/pending", headers=api.internal)).json()
+	assert [row["id"] for row in pending] == [tr_id]
+
+	deleted = await api.client.delete(f"/internal/guilds/{GUILD}/temp-roles/{tr_id}", headers=api.internal)
+	assert deleted.status_code == 204
+	assert (await api.client.get(f"/internal/temp-roles/{tr_id}", headers=api.internal)).status_code == 404

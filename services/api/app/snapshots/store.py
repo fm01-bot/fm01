@@ -78,3 +78,32 @@ class SnapshotStore:
 		"""
 		row = await self._db.fetchrow("SELECT * FROM snapshots WHERE code = $1", code.lower())
 		return _snapshot(row) if row else None
+
+	async def for_guild(self, guild_id: int) -> list[Snapshot]:
+		"""List a guild's snapshots, newest first.
+
+		Args:
+			guild_id: The guild.
+
+		Returns:
+			The guild's snapshots.
+		"""
+		rows = await self._db.fetch("SELECT * FROM snapshots WHERE guild_id = $1 ORDER BY date DESC, code", guild_id)
+		return [_snapshot(row) for row in rows]
+
+	async def delete(self, guild_id: int, code: str) -> bool:
+		"""Delete a snapshot belonging to a guild.
+
+		Args:
+			guild_id: The guild.
+			code: The snapshot's code, ignoring case.
+
+		Returns:
+			Whether a snapshot was deleted.
+		"""
+		status = await self._db.execute(
+			"DELETE FROM snapshots WHERE guild_id = $1 AND code = $2",
+			guild_id,
+			code.lower(),
+		)
+		return status != "DELETE 0"

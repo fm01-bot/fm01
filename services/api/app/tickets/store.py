@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Literal
 
 import asyncpg
 from api import TICKET_SETTING, ErrorCode, Ticket, TicketConfig, TicketConfigUpdate, TicketOpen
@@ -32,6 +32,11 @@ _NULLABLE = frozenset({"category_id", "log_channel_id", "support_role_id"})
 _TICKET_COLUMNS = (
 	"id, guild_id, channel_id, user_id, title, description, is_archived, is_closed, created_at, closed_at, closed_by"
 )
+_STATUS_CLOSED: dict[Literal["open", "closed", "all"], bool | None] = {
+	"open": False,
+	"closed": True,
+	"all": None,
+}
 
 
 def _config(row: Mapping[str, Any]) -> TicketConfig:
@@ -239,3 +244,32 @@ class TicketStore:
 			"WHERE channel_id = $1 AND is_closed = false",
 			channel_id,
 		)
+
+	async def list_for_guild(
+		self,
+		guild_id: int,
+		status: Literal["open", "closed", "all"] = "all",
+		offset: int = 0,
+		limit: int = 50,
+	) -> list[Ticket]:
+		"""List support tickets for a guild, newest first.
+
+		Args:
+			guild_id: The guild.
+			status: Filter by open, closed, or all tickets.
+			offset: Number of rows to skip.
+			limit: Maximum number of rows to return.
+
+		Returns:
+			The matching tickets ordered by ``id DESC``.
+		"""
+		rows = await self._db.fetch(
+			f"SELECT {_TICKET_COLUMNS} FROM tickets "
+			"WHERE guild_id = $1 AND ($2::boolean IS NULL OR is_closed = $2) "
+			"ORDER BY id DESC OFFSET $3 LIMIT $4",
+			guild_id,
+			_STATUS_CLOSED[status],
+			offset,
+			limit,
+		)
+		return [_ticket(row) for row in rows]

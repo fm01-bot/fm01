@@ -71,6 +71,7 @@ async def test_log_configs_are_stored_listed_and_deleted(api, events):
 		"channels": {"on_message_delete": "11"},
 		"modules": ["on_message_edit", "on_message_delete"],
 		"webhook_url": None,
+		"excluded_channels": ["20", "30"],
 	}
 
 	await api.client.put(url, json=body, headers={**api.internal, **ORIGIN})

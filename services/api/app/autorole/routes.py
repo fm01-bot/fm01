@@ -49,16 +49,24 @@ async def internal_add_autorole(
 async def internal_remove_autorole(
 	guild_id: Snowflake, role_id: Snowflake, state: State, origin: Origin = None
 ) -> AutoRoles:
-	"""Remove a role from a guild's autoroles. Removing one it doesn't have changes nothing.
-
-
-	Args:
-		guild_id: The guild.
-		role_id: The role.
-		state: The app state.
-		origin: The calling bot instance.
-	"""
+	"""Remove a role from a guild's autoroles. Removing one it doesn't have changes nothing."""
 	return await state.autoroles.remove(guild_id, role_id, origin)
+
+
+@internal.put("/bots/{role_id}")
+async def internal_add_bot_autorole(
+	guild_id: Snowflake, role_id: Snowflake, state: State, origin: Origin = None
+) -> AutoRoles:
+	"""Add a role to a guild's bot autoroles."""
+	return await state.autoroles.add(guild_id, role_id, origin, kind="bot")
+
+
+@internal.delete("/bots/{role_id}")
+async def internal_remove_bot_autorole(
+	guild_id: Snowflake, role_id: Snowflake, state: State, origin: Origin = None
+) -> AutoRoles:
+	"""Remove a role from a guild's bot autoroles."""
+	return await state.autoroles.remove(guild_id, role_id, origin, kind="bot")
 
 
 @dashboard.get("")
@@ -89,5 +97,5 @@ async def set_autoroles(
 	Raises:
 		ApiError: ``invalid_role``.
 	"""
-	await check_roles(state.discord, guild_id, session.user.id, body.role_ids)
+	await check_roles(state.discord, guild_id, session.user.id, [*body.role_ids, *body.bot_role_ids])
 	return await state.autoroles.set(guild_id, body, origin=None)

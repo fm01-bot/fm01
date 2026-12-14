@@ -93,6 +93,17 @@
     "name": "ban",
     "usage": "ban [user] (duration) (reason)"
   },
+  "blackjack": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager (default: 0)",
+        "name": "bet"
+      }
+    },
+    "desc": "Play Blackjack against the dealer",
+    "name": "blackjack",
+    "usage": "blackjack (bet)"
+  },
   "blacklist": {
     "desc": "List blacklisted users and servers (dev-only)",
     "fallback": "list",
@@ -293,6 +304,23 @@
     "desc": "Clear all tracks from the queue",
     "name": "clear"
   },
+  "coinflip": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager (default: 0)",
+        "name": "bet"
+      },
+      "choice": {
+        "desc": "Pick heads or tails",
+        "heads": "Heads",
+        "name": "choice",
+        "tails": "Tails"
+      }
+    },
+    "desc": "Flip a coin, optionally wagering cash",
+    "name": "coinflip",
+    "usage": "coinflip [heads|tails] (bet)"
+  },
   "config": {
     "args": {
       "flags_and_args": {
@@ -331,6 +359,11 @@
     "desc": "Daily allowance ($5000)",
     "name": "daily"
   },
+  "dailymessage": {
+    "desc": "Receive your daily localized message",
+    "name": "dailymessage",
+    "usage": "dailymessage"
+  },
   "deposit": {
     "args": {
       "amount": {
@@ -341,6 +374,17 @@
     "desc": "Deposit money into your bank account",
     "name": "deposit",
     "usage": "deposit [amount]"
+  },
+  "dice": {
+    "args": {
+      "sides": {
+        "desc": "Number of sides on the die (default: 6)",
+        "name": "sides"
+      }
+    },
+    "desc": "Roll a die",
+    "name": "dice",
+    "usage": "dice (sides)"
   },
   "download": {
     "args": {
@@ -388,6 +432,17 @@
     "name": "edit",
     "usage": "say edit [message] [content: 1...2000]"
   },
+  "eightball": {
+    "args": {
+      "question": {
+        "desc": "The yes/no question to ask the Magic 8-Ball",
+        "name": "question"
+      }
+    },
+    "desc": "Ask the Magic 8-Ball a question",
+    "name": "eightball",
+    "usage": "eightball [question]"
+  },
   "emoji_say": {
     "args": {
       "message": {
@@ -421,6 +476,7 @@
     "name": "emoji",
     "usage": "say emoji [message: 1...20]"
   },
+  "games": "games",
   "giveaway": {
     "desc": "Host and manage giveaways",
     "name": "giveaway"
@@ -496,6 +552,32 @@
   "global": {
     "bank": "bank",
     "cash": "cash"
+  },
+  "guessmovie": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager (default: 0)",
+        "name": "bet"
+      }
+    },
+    "desc": "Guess the movie from emoji clues",
+    "name": "guessmovie",
+    "usage": "guessmovie (bet)"
+  },
+  "hangman": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager (default: 0)",
+        "name": "bet"
+      },
+      "multiplayer": {
+        "desc": "Allow anyone in the channel to guess",
+        "name": "multiplayer"
+      }
+    },
+    "desc": "Play Hangman with localized words",
+    "name": "hangman",
+    "usage": "hangman (bet) (multiplayer)"
   },
   "info": {
     "args": {
@@ -586,6 +668,21 @@
     "name": "load",
     "usage": "load [cog]"
   },
+  "lock": {
+    "args": {
+      "channel": {
+        "desc": "The channel to lock (default: current channel)",
+        "name": "channel"
+      },
+      "role": {
+        "desc": "The role to deny sending messages (default: @everyone)",
+        "name": "role"
+      }
+    },
+    "desc": "Prevent a role from sending messages in a channel",
+    "name": "lock",
+    "usage": "lock (channel) (role)"
+  },
   "log": {
     "args": {
       "channel": {
@@ -653,6 +750,23 @@
     "name": "achievement",
     "usage": "say achievement [message: 1...50]"
   },
+  "mcstats": {
+    "args": {
+      "address": {
+        "desc": "The Minecraft server address (host or host:port)",
+        "name": "address"
+      },
+      "edition": {
+        "bedrock": "Bedrock",
+        "desc": "Server edition (Java or Bedrock)",
+        "java": "Java",
+        "name": "edition"
+      }
+    },
+    "desc": "Check the status of a Minecraft server",
+    "name": "minecraft",
+    "usage": "info minecraft [address] (edition)"
+  },
   "mod": "mod",
   "mute": {
     "args": {
@@ -672,6 +786,32 @@
     "desc": "Mute a member",
     "name": "mute",
     "usage": "mute [member] (duration) (reason)"
+  },
+  "nameday": {
+    "args": {
+      "date": {
+        "desc": "Optional month-day date (e.g. 08-20; defaults to today)",
+        "name": "date"
+      }
+    },
+    "desc": "Show Hungarian name days (Hungarian Community servers only)",
+    "name": "nameday",
+    "usage": "nameday (MM-DD)"
+  },
+  "nick": {
+    "args": {
+      "member": {
+        "desc": "The member whose nickname to change",
+        "name": "member"
+      },
+      "nickname": {
+        "desc": "The new nickname (leave empty to reset)",
+        "name": "nickname"
+      }
+    },
+    "desc": "Change or reset a member's nickname",
+    "name": "nick",
+    "usage": "nick [member] (nickname)"
   },
   "np": {
     "desc": "View the currently playing track and progress",
@@ -798,6 +938,21 @@
     "name": "reload",
     "usage": "reload [cog]"
   },
+  "remind": {
+    "args": {
+      "duration": {
+        "desc": "When to remind you (e.g. 10m, 2h, 3d)",
+        "name": "duration"
+      },
+      "message": {
+        "desc": "What you want to be reminded about",
+        "name": "message"
+      }
+    },
+    "desc": "Schedule a personal reminder",
+    "name": "remind",
+    "usage": "remind [duration] [message]"
+  },
   "remove_item": {
     "args": {
       "item_name": {
@@ -854,6 +1009,28 @@
     "name": "reverse",
     "usage": "say reverse [message: 1...2000]"
   },
+  "rob": {
+    "args": {
+      "member": {
+        "desc": "The member whose cash you want to steal",
+        "name": "member"
+      }
+    },
+    "desc": "Try to steal cash from another member",
+    "name": "rob",
+    "usage": "rob [member]"
+  },
+  "roleall": {
+    "args": {
+      "role": {
+        "desc": "The role to grant to all members",
+        "name": "role"
+      }
+    },
+    "desc": "Grant a role to every member in the server",
+    "name": "roleall",
+    "usage": "roleall [role]"
+  },
   "roleinfo": {
     "args": {
       "role": {
@@ -864,6 +1041,39 @@
     "desc": "Information about a role",
     "name": "role",
     "usage": "info role (role)"
+  },
+  "roleremovall": {
+    "args": {
+      "role": {
+        "desc": "The role to remove from all members",
+        "name": "role"
+      }
+    },
+    "desc": "Remove a role from every member in the server",
+    "name": "roleremovall",
+    "usage": "roleremovall [role]"
+  },
+  "rps": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager (default: 0)",
+        "name": "bet"
+      },
+      "choice": {
+        "desc": "Your move",
+        "name": "choice",
+        "paper": "Paper",
+        "rock": "Rock",
+        "scissors": "Scissors"
+      },
+      "opponent": {
+        "desc": "Optional member to challenge",
+        "name": "opponent"
+      }
+    },
+    "desc": "Play Rock-Paper-Scissors against the bot or another member",
+    "name": "rps",
+    "usage": "rps (rock|paper|scissors) (opponent) (bet)"
   },
   "say": {
     "args": {
@@ -1038,6 +1248,40 @@
     "name": "sync",
     "usage": "sync (guilds...) (scope[~/*/^])"
   },
+  "temprole": {
+    "args": {
+      "duration": {
+        "desc": "How long the member keeps the role (e.g. 1h, 7d)",
+        "name": "duration"
+      },
+      "member": {
+        "desc": "The member to grant the role to",
+        "name": "member"
+      },
+      "role": {
+        "desc": "The role to grant temporarily",
+        "name": "role"
+      }
+    },
+    "desc": "Grant a role to a member temporarily",
+    "name": "temprole",
+    "usage": "temprole [member] [role] [duration]"
+  },
+  "tictactoe": {
+    "args": {
+      "bet": {
+        "desc": "Optional cash wager per player (default: 0)",
+        "name": "bet"
+      },
+      "opponent": {
+        "desc": "The member you want to challenge",
+        "name": "opponent"
+      }
+    },
+    "desc": "Play Tic-Tac-Toe against another member",
+    "name": "tictactoe",
+    "usage": "tictactoe [opponent] (bet)"
+  },
   "tmplteinfo": {
     "args": {
       "template": {
@@ -1060,6 +1304,11 @@
     "name": "unban",
     "usage": "unban [user]"
   },
+  "unbanall": {
+    "desc": "Unban every banned user in the server",
+    "name": "unbanall",
+    "usage": "unbanall"
+  },
   "unload": {
     "args": {
       "cog": {
@@ -1070,6 +1319,21 @@
     "desc": "Unloads a cog (dev-only)",
     "name": "unload",
     "usage": "unload [cog]"
+  },
+  "unlock": {
+    "args": {
+      "channel": {
+        "desc": "The channel to unlock (default: current channel)",
+        "name": "channel"
+      },
+      "role": {
+        "desc": "The role to unlock (default: @everyone)",
+        "name": "role"
+      }
+    },
+    "desc": "Restore sending messages for a role in a channel",
+    "name": "unlock",
+    "usage": "unlock (channel) (role)"
   },
   "unmute": {
     "args": {
@@ -1135,6 +1399,17 @@
     "desc": "Warn a member",
     "name": "warn",
     "usage": "warn [member] (duration) (reason)"
+  },
+  "weather": {
+    "args": {
+      "location": {
+        "desc": "The city or place name to look up",
+        "name": "location"
+      }
+    },
+    "desc": "Show the current weather for a location",
+    "name": "weather",
+    "usage": "info weather [location]"
   },
   "withdraw": {
     "args": {

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from api import (
 	MAX_SUGGESTION_NUMBER,
@@ -16,7 +16,7 @@ from api import (
 	SuggestionMessage,
 	VoteResult,
 )
-from fastapi import APIRouter, Path
+from fastapi import APIRouter, Path, Query
 
 from app.auth import ManagedGuildId, Origin, State
 from app.errors import ApiError
@@ -30,7 +30,7 @@ SuggestionNumber = Annotated[int, Path(ge=1, le=MAX_SUGGESTION_NUMBER)]
 """A suggestion number in a path. Out of range it is ``invalid_request``, not a database error."""
 
 internal = APIRouter(tags=["suggestions"])
-dashboard = APIRouter(prefix="/guilds/{guild_id}/settings/suggestions", tags=["suggestions"])
+dashboard = APIRouter(prefix="/guilds/{guild_id}", tags=["suggestions"])
 
 
 def _found[T](value: T | None) -> T:
@@ -184,7 +184,7 @@ async def decide_suggestion(guild_id: Snowflake, number: SuggestionNumber, body:
 	return _found(await state.suggestions.decide(guild_id, number, body))
 
 
-@dashboard.get("")
+@dashboard.get("/settings/suggestions")
 async def suggestion_config(guild_id: ManagedGuildId, state: State) -> SuggestionConfig:
 	"""Get a guild's suggestions setting.
 
@@ -199,7 +199,7 @@ async def suggestion_config(guild_id: ManagedGuildId, state: State) -> Suggestio
 	return await state.suggestions.get_config(guild_id)
 
 
-@dashboard.put("")
+@dashboard.put("/settings/suggestions")
 async def set_suggestion_config(guild_id: ManagedGuildId, body: SuggestionConfig, state: State) -> SuggestionConfig:
 	"""Set a guild's suggestions setting. A `null` channel turns suggestions off.
 
@@ -220,3 +220,46 @@ async def set_suggestion_config(guild_id: ManagedGuildId, body: SuggestionConfig
 		if channel is None or channel.get("type") != GUILD_TEXT:
 			raise ApiError(ErrorCode.INVALID_CHANNEL, "the channel is not a text channel in this guild")
 	return await state.suggestions.set_config(guild_id, body, origin=None)
+
+
+@dashboard.get("/suggestions")
+async def dashboard_suggestions(
+	guild_id: ManagedGuildId,
+	state: State,
+	status: Literal["open", "approved", "denied", "all"] = "all",
+	offset: Annotated[int, Query(ge=0)] = 0,
+	limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> list[Suggestion]:
+	"""List a guild's suggestions, newest first.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+		status: Filter by status (``open``, ``approved``, ``denied``, or ``all``).
+		offset: Number of rows to skip.
+		limit: Maximum number of suggestions to return.
+
+	Returns:
+		The matching suggestions with their vote counts.
+	"""
+	return await state.suggestions.for_guild(guild_id, status=status, offset=offset, limit=limit)
+
+
+@dashboard.get("/suggestions/{number}")
+async def dashboard_suggestion(guild_id: ManagedGuildId, number: SuggestionNumber, state: State) -> Suggestion:
+	"""Get a suggestion.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		number: The suggestion's number in the guild.
+		state: The app state.
+
+	Returns:
+		The suggestion with its vote counts.
+
+	Raises:
+		ApiError: ``not_found`` if there is no such suggestion.
+	"""
+	return _found(await state.suggestions.get(guild_id, number))

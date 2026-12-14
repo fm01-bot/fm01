@@ -365,11 +365,13 @@ class TestSayCog:
 		cog = Say(mock_bot)
 		ctx = MagicMock()
 		ctx.author = MagicMock(spec=discord.Member)
+		ctx.send = AsyncMock()
 		channel = MagicMock(spec=discord.TextChannel)
 		channel.guild = ctx.author.guild
 		channel.send = AsyncMock()
 
 		await cog.channel_say.callback(cog, ctx, channel=channel, message="Channel message")
+		ctx.send.assert_awaited_once_with("say.channel", channel=channel)
 		channel.send.assert_called_once()
 		args, kwargs = channel.send.call_args
 		assert args[0] == "Channel message"

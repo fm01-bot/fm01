@@ -25,6 +25,7 @@ class Say(commands.Cog, name="Says"):
 	async def channel_say(self, ctx: Context, channel: discord.TextChannel, *, message: commands.Range[str, 1, 2000]):
 		require_channel_permissions(ctx.author, channel, "manage_messages", "send_messages")
 		await channel.send(message, allowed_mentions=discord.AllowedMentions.none())
+		await ctx.send("say.channel", channel=channel)
 
 	@say.command(permissions=["manage_messages"], l10n_key="editmsg", full_aliases=["editmsg", "editmessage"])
 	async def edit_message(self, ctx: Context, message_link: str, *, content: commands.Range[str, 1, 2000]):

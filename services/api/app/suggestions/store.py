@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Literal
 
 import asyncpg
 from api import (
@@ -34,6 +34,12 @@ SELECT s.number, s.author_id, s.content, s.channel_id, s.message_id, s.decision,
 FROM suggestions s
 """
 _VOTE_VALUES = {Vote.UP: 1, Vote.DOWN: -1}
+_STATUS_FILTERS: dict[Literal["open", "approved", "denied", "all"], str] = {
+	"open": " AND s.decision IS NULL",
+	"approved": " AND s.decision = 'approved'",
+	"denied": " AND s.decision = 'denied'",
+	"all": "",
+}
 
 
 def _suggestion(row: Mapping[str, Any]) -> Suggestion:
@@ -154,6 +160,32 @@ class SuggestionStore:
 		"""
 		row = await self._db.fetchrow(f"{_SELECT} WHERE s.guild_id = $1 AND s.number = $2", guild_id, number)
 		return None if row is None else _suggestion(row)
+
+	async def for_guild(
+		self,
+		guild_id: int,
+		status: Literal["open", "approved", "denied", "all"] = "all",
+		offset: int = 0,
+		limit: int = 50,
+	) -> list[Suggestion]:
+		"""List a guild's suggestions, newest first.
+
+		Args:
+			guild_id: The guild.
+			status: Which suggestions to include.
+			offset: Number of rows to skip.
+			limit: Maximum number of suggestions to return.
+
+		Returns:
+			The matching suggestions with their vote counts.
+		"""
+		rows = await self._db.fetch(
+			f"{_SELECT} WHERE s.guild_id = $1{_STATUS_FILTERS[status]} ORDER BY s.number DESC LIMIT $2 OFFSET $3",
+			guild_id,
+			limit,
+			offset,
+		)
+		return [_suggestion(row) for row in rows]
 
 	async def set_message(self, guild_id: int, number: int, message: SuggestionMessage) -> Suggestion | None:
 		"""Record the message the bot posted for a suggestion.

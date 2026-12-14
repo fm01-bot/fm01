@@ -81,7 +81,11 @@ def text_to_seconds(time: str, base: int = 0) -> int:
 	if not matches:
 		try:
 			val = int(to_parse)
-			return base - val if is_negative else base + val
+			if is_negative:
+				return base - val
+			if is_positive:
+				return base + val
+			return val
 		except ValueError:
 			raise ValueError(f"String doesn't contain time units ('{time}')")
 
@@ -100,7 +104,7 @@ def text_to_seconds(time: str, base: int = 0) -> int:
 
 	if is_negative:
 		total_seconds = base - total_seconds
-	elif is_positive or base:
+	elif is_positive:
 		total_seconds = base + total_seconds
 
 	return total_seconds

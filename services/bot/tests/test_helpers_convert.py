@@ -31,7 +31,8 @@ class TestTextToSeconds:
 	def test_base_and_prefixes(self):
 		assert text_to_seconds("+10m", base=100) == 700
 		assert text_to_seconds("-10m", base=1000) == 400
-		assert text_to_seconds("5m", base=50) == 350
+		assert text_to_seconds("5m", base=50) == 300
+		assert text_to_seconds("120", base=50) == 120
 
 	def test_raw_integer_fallback(self):
 		assert text_to_seconds("120") == 120

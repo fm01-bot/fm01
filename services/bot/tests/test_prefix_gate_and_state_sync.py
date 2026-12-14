@@ -102,6 +102,7 @@ async def test_state_sync_cog_syncs_guild():
 	mock_guild.owner_id = 1111
 	mock_guild.member_count = 100
 	mock_guild.shard_id = 0
+	mock_guild.mfa_level = discord.MFALevel.require_2fa
 
 	mock_channel = MagicMock(spec=discord.TextChannel)
 	mock_channel.id = 777
@@ -128,6 +129,7 @@ async def test_state_sync_cog_syncs_guild():
 	guild_data = await bot.state_store.get_guild(8888)
 	assert guild_data is not None
 	assert guild_data["name"] == "Sync Guild"
+	assert guild_data["mfa_level"] == 1
 
 	channels_data = await bot.state_store.get_channels(8888)
 	assert channels_data is not None

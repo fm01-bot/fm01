@@ -21,8 +21,8 @@ def role(role_id: int, position: int, *, managed: bool = False) -> dict:
 	return {"id": str(role_id), "name": f"role-{role_id}", "position": position, "managed": managed}
 
 
-def roles(*role_ids: int) -> dict:
-	return {"role_ids": [str(r) for r in role_ids]}
+def roles(*role_ids: int, bots: tuple[int, ...] = ()) -> dict:
+	return {"role_ids": [str(r) for r in role_ids], "bot_role_ids": [str(r) for r in bots]}
 
 
 @pytest.fixture
@@ -81,7 +81,7 @@ async def test_a_guild_without_autoroles_has_none(api):
 	response = await api.client.get(INTERNAL, headers=api.internal)
 
 	assert response.status_code == 200
-	assert response.json() == {"role_ids": []}
+	assert response.json() == {"role_ids": [], "bot_role_ids": []}
 
 
 async def test_added_roles_keep_their_order_and_are_announced_with_the_origin(api, events):
