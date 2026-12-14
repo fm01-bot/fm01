@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 
 /**
  * A dropdown that closes when focus leaves it, and the keyboard model of its listbox: arrows move, Enter picks,
@@ -9,6 +9,7 @@ import { useId, useLayoutEffect, useState, type FocusEvent, type KeyboardEvent }
 export function useListbox(count: number, pick: (index: number) => void) {
   const [open, setOpenState] = useState(false);
   const [active, setActive] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
 
   function setOpen(next: boolean) {
@@ -18,6 +19,15 @@ export function useListbox(count: number, pick: (index: number) => void) {
 
   // Next.js hides pages instead of unmounting them; a dropdown shouldn't still be open on the way back.
   useLayoutEffect(() => () => setOpenState(false), []);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpenState(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
 
   const current = Math.min(active, Math.max(count - 1, 0));
   const optionId = (index: number) => `${listId}-${index}`;
@@ -47,7 +57,8 @@ export function useListbox(count: number, pick: (index: number) => void) {
   }
 
   function onBlur(event: FocusEvent) {
-    if (!event.currentTarget.contains(event.relatedTarget)) setOpenState(false);
+    // Only close when focus moves to another element; outside pointerdown handles taps on non-focusable targets and touch blur.
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpenState(false);
   }
 
   return {
@@ -58,7 +69,7 @@ export function useListbox(count: number, pick: (index: number) => void) {
     listId,
     optionId,
     onKeyDown,
-    rootProps: { onBlur },
+    rootProps: { ref: rootRef, onBlur },
     activeId: open && count ? optionId(current) : undefined,
   };
 }
