@@ -6,7 +6,6 @@ import { avatarUrl } from "@/lib/avatar";
 import { sortGuilds } from "@/lib/guilds";
 import type { Dictionary, Locale } from "@/lib/i18n";
 
-/** The full-screen server selection, shared by the home page and the dev preview. */
 export default function ServerSelection({
   user,
   guilds,

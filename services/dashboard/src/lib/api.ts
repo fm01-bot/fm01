@@ -81,7 +81,6 @@ const settings = (guildId: string) => `${g(guildId)}/settings`;
 
 /** Every Dashboard API endpoint. `t` is the dashboard session token, `id` the guild ID. */
 export const dashboardApi = {
-  // Auth and account
   exchange: (body: S["SessionExchange"]) => request<S["SessionGrant"]>("POST", "/auth/exchange", { body }),
   logout: (t: string) => post<void>(t, "/auth/logout"),
   me: (t: string) => get<S["DashboardUser"]>(t, "/me"),
@@ -91,7 +90,6 @@ export const dashboardApi = {
   guildRoles: (t: string, id: string) => get<S["GuildRole"][]>(t, `${g(id)}/roles`),
   guildEmojis: (t: string, id: string) => get<S["GuildEmoji"][]>(t, `${g(id)}/emojis`),
 
-  // Configuration
   getPrefix: (t: string, id: string) => get<S["Prefix"]>(t, `${settings(id)}/prefix`),
   putPrefix: (t: string, id: string, body: S["Prefix"]) => put<S["Prefix"]>(t, `${settings(id)}/prefix`, body),
   getLocale: (t: string, id: string) => get<S["LocaleOverride"]>(t, `${settings(id)}/locale`),
@@ -129,7 +127,6 @@ export const dashboardApi = {
   getGiveaway: (t: string, id: string, giveawayId: number) =>
     get<S["GiveawayRecord"]>(t, g(id) + path`/giveaways/${giveawayId}`),
 
-  // Economy and shop
   getShopItems: (t: string, id: string) => get<S["ShopItem"][]>(t, `${settings(id)}/shop/items`),
   createShopItem: (t: string, id: string, body: S["ShopItemCreate"]) =>
     post<S["ShopItem"]>(t, `${settings(id)}/shop/items`, body),
@@ -143,7 +140,6 @@ export const dashboardApi = {
   removeMoney: (t: string, id: string, body: S["RemoveMoneyRequest"]) =>
     post<S["Balance"]>(t, `${g(id)}/economy/remove-money`, body),
 
-  // Logging
   getLogConfig: (t: string, id: string) => get<S["LogConfig"]>(t, `${settings(id)}/log/config`),
   patchLogConfig: (t: string, id: string, body: S["LogConfigUpdate"]) =>
     patch<S["LogConfig"]>(t, `${settings(id)}/log/config`, body),
@@ -153,7 +149,6 @@ export const dashboardApi = {
   putLogEventChannel: (t: string, id: string, event: string, body: S["LogEventChannelUpdate"]) =>
     put<S["LogConfig"]>(t, settings(id) + path`/log/channels/${event}`, body),
 
-  // Moderation, AutoMod and tickets
   getCaseRetention: (t: string, id: string) => get<S["CaseRetention"]>(t, `${settings(id)}/case-retention/config`),
   putCaseRetention: (t: string, id: string, body: S["CaseRetention"]) =>
     put<S["CaseRetention"]>(t, `${settings(id)}/case-retention/config`, body),
@@ -177,7 +172,6 @@ export const dashboardApi = {
   getTickets: (t: string, id: string, query?: Page & { status?: "open" | "closed" | "all" }) =>
     get<S["Ticket"][]>(t, `${g(id)}/tickets`, query),
 
-  // Roles
   getAutorole: (t: string, id: string) => get<S["AutoRoles"]>(t, `${settings(id)}/autorole`),
   putAutorole: (t: string, id: string, body: S["AutoRoles"]) => put<S["AutoRoles"]>(t, `${settings(id)}/autorole`, body),
   getAutonick: (t: string, id: string) => get<S["AutoNickConfig"]>(t, `${settings(id)}/autonick`),
@@ -190,7 +184,6 @@ export const dashboardApi = {
     put<ReactionRolePanel>(t, settings(id) + path`/reaction-roles/${name}`, body),
   deleteReactionRole: (t: string, id: string, name: string) => del(t, settings(id) + path`/reaction-roles/${name}`),
 
-  // Alerts
   getAlerts: (t: string, id: string) => get<S["MediaAlert"][]>(t, `${settings(id)}/alerts/items`),
   createAlert: (t: string, id: string, body: S["DashboardAlertCreate"]) =>
     post<S["MediaAlert"]>(t, `${settings(id)}/alerts/items`, body),
@@ -198,7 +191,6 @@ export const dashboardApi = {
     patch<S["MediaAlert"]>(t, settings(id) + path`/alerts/items/${alertId}`, body),
   deleteAlert: (t: string, id: string, alertId: number) => del(t, settings(id) + path`/alerts/items/${alertId}`),
 
-  // Protection
   getDefense: (t: string, id: string) => get<S["ServerDefenseConfig"]>(t, `${settings(id)}/defense`),
   putDefense: (t: string, id: string, body: S["ServerDefenseConfig"]) =>
     put<S["ServerDefenseConfig"]>(t, `${settings(id)}/defense`, body),
@@ -206,7 +198,6 @@ export const dashboardApi = {
   putBearTrap: (t: string, id: string, body: S["BearTrapChannel"]) =>
     put<S["BearTrap"]>(t, `${settings(id)}/bear-trap`, body),
 
-  // Leveling
   getLevelConfig: (t: string, id: string) => get<S["LevelConfig"]>(t, `${settings(id)}/levels/config`),
   patchLevelConfig: (t: string, id: string, body: S["LevelConfigUpdate"]) =>
     patch<S["LevelConfig"]>(t, `${settings(id)}/levels/config`, body),
@@ -226,7 +217,6 @@ export const dashboardApi = {
   getLevelLeaderboard: (t: string, id: string, query?: Page) =>
     get<S["Leaderboard"]>(t, `${g(id)}/levels/leaderboard`, query),
 
-  // Snapshots
   getSnapshots: (t: string, id: string) => get<S["Snapshot"][]>(t, `${g(id)}/snapshots`),
   getSnapshot: (t: string, id: string, code: string) => get<S["Snapshot"]>(t, g(id) + path`/snapshots/${code}`),
   deleteSnapshot: (t: string, id: string, code: string) => del(t, g(id) + path`/snapshots/${code}`),

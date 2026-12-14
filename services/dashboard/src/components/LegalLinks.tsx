@@ -1,7 +1,6 @@
 import { MAIN_SITE_URL } from "@/lib/config";
 import type { Dictionary } from "@/lib/i18n";
 
-/** The legal links at the foot of a full-screen state. They point at the website's legal pages. */
 export default function LegalLinks({ dictionary }: { dictionary: Dictionary }) {
   const links = [
     { page: "tos", label: dictionary.legal.terms },

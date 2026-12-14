@@ -509,7 +509,6 @@ export function devPreviewRequest(
 function route(
   method: string,
   parts: string[],
-  // The request body, already shaped by the typed client.
   body: any, // eslint-disable-line @typescript-eslint/no-explicit-any
   query: Record<string, string | number | null | undefined>,
 ): unknown {
