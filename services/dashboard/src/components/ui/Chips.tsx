@@ -213,7 +213,7 @@ export function EmojiPicker({
               maxLength={16}
               className="h-8 min-w-0 flex-1 rounded-md border border-field-border bg-field-fill px-2 text-sm outline-none focus:border-primary"
             />
-            <button type="button" disabled={!custom.trim()} onClick={() => pick(custom.trim())} className="rounded-md bg-btn px-2.5 text-xs font-semibold text-white disabled:opacity-50">
+            <button type="button" disabled={!custom.trim()} onClick={() => pick(custom.trim())} className="h-8 rounded-md bg-btn px-2.5 text-xs font-semibold text-white disabled:opacity-50">
               {copy.apply}
             </button>
           </div>
