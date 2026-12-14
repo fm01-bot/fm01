@@ -514,6 +514,12 @@ function route(
 ): unknown {
   if (parts[0] === "me") return devPreviewSession.user;
   if (parts[0] === "auth") return undefined;
+  if (parts[0] === "users" && parts[1] === "lookup") {
+    const ids = new Set<string>(Array.isArray(body?.user_ids) ? body.user_ids : []);
+    return members
+      .filter((m) => ids.has(m.id))
+      .map((m): S["DashboardUser"] => ({ id: m.id, username: m.username, global_name: m.username, avatar: m.avatar }));
+  }
   if (parts.length === 1) return guilds;
 
   const [, guildId, area, ...rest] = parts;

@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ProtectionPage from "@/components/guild/ProtectionPage";
-import { dashboardApi } from "@/lib/api";
-import { getKnownMembers } from "@/lib/dev-preview";
+import { dashboardApi, resolveMembers } from "@/lib/api";
+import { parseAutoModSettings } from "@/lib/automod";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 
@@ -26,6 +26,10 @@ async function Content({ params }: { params: Promise<{ lang: string; guildId: st
     dashboardApi.guildChannels(session.token, guildId),
     dashboardApi.guildRoles(session.token, guildId),
   ]);
+  const members = await resolveMembers(session.token, guildId, session.user, [
+    ...(defense.whitelist?.user_ids ?? []),
+    ...parseAutoModSettings(automod.settings).bypasses.global.users,
+  ]);
   return (
     <ProtectionPage
       // A client state per server: another server's drafts must not carry over.
@@ -40,7 +44,7 @@ async function Content({ params }: { params: Promise<{ lang: string; guildId: st
       automod={automod}
       channels={channels}
       roles={roles}
-      members={getKnownMembers(guildId, session.user)}
+      members={members}
     />
   );
 }

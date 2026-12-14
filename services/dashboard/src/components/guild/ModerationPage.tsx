@@ -26,6 +26,7 @@ import {
   useField,
   type UnsavedCopy,
 } from "@/components/ui";
+import { useMembers } from "@/components/guild/useMembers";
 import type { CaseQuery } from "@/lib/api";
 import type { MemberSummary } from "@/lib/dev-preview";
 import { isEqual } from "@/lib/equal";
@@ -62,7 +63,8 @@ type Props = {
 
 export default function ModerationPage(props: Props) {
   const { guildId, copy, common, roles, tickets, tempRoles } = props;
-  const members: Members = new Map(props.members.map((member) => [member.id, member]));
+  const resolved = useMembers(props.members);
+  const members: Members = resolved.byId;
   const role = (id: string) => roles.find((r) => r.id === id) ?? { name: id };
   const memberChip = (id: string) => <MemberChip id={id} member={members.get(id)} />;
 
@@ -120,6 +122,7 @@ export default function ModerationPage(props: Props) {
       <Cases
         {...props}
         byId={members}
+        onMembers={resolved.merge}
         result={result}
         setResult={setResult}
         reasonEdits={form.draft.reasonEdits}
@@ -209,12 +212,14 @@ function Cases({
   copy,
   common,
   byId,
+  onMembers,
   result,
   setResult,
   reasonEdits,
   onReason,
 }: Props & {
   byId: Members;
+  onMembers: (users: MemberSummary[]) => void;
   result: CaseResult;
   setResult: (result: CaseResult) => void;
   reasonEdits: Record<string, string>;
@@ -240,8 +245,10 @@ function Cases({
     startTransition(async () => {
       const response = await fetchCasesAction(guildId, next);
       if (request !== latest.current) return;
-      if (response.ok) setResult({ filter: next, rows: response.data });
-      else {
+      if (response.ok) {
+        onMembers(response.data.users);
+        setResult({ filter: next, rows: response.data.cases });
+      } else {
         // The filters must keep describing the rows below them.
         setFilter(result?.filter ?? { which: "open", limit: 50 });
         setError(response.error);
@@ -275,7 +282,7 @@ function Cases({
             max={1}
             allowCustomInput
             mobileChipsAbove={false}
-            options={memberIds.map((id) => ({ value: id, label: name(id) }))}
+            options={memberIds.map((id) => ({ value: id, label: name(id), content: <MemberChip id={id} member={byId.get(id)} /> }))}
             value={filter.user_id ? [filter.user_id] : []}
             onChange={([userId]) => apply({ user_id: userId })}
             renderChip={(id, onRemove) => <MemberChip id={id} member={byId.get(id)} onRemove={onRemove} />}

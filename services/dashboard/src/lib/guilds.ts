@@ -30,3 +30,10 @@ export function formatRelativeExpiry(iso: string, locale = "en", now = Date.now(
         : (["minute", 60] as const);
   return new Intl.RelativeTimeFormat(locale, { numeric: "always" }).format(Math.round(seconds / size), unit);
 }
+
+const MAX_SNOWFLAKE = (BigInt(1) << BigInt(64)) - BigInt(1);
+
+/** Matches `shared/schemas/api/snowflake.py`: unsigned 64-bit integer in decimal. */
+export function isSnowflake(value: string): boolean {
+  return /^\d{1,20}$/.test(value) && BigInt(value) <= MAX_SNOWFLAKE;
+}

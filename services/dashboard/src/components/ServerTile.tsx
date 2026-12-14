@@ -1,7 +1,18 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { PlusIcon, WarningTooltip } from "@/components/ui";
 import { guildIconUrl } from "@/lib/avatar";
+import { isSetupWarningHidden } from "@/lib/setup-dismissal";
+
+function subscribeStorage(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
+const serverHidden = () => false;
 
 type Props = {
   id: string;
@@ -19,6 +30,12 @@ type Props = {
 
 /** One server in the selection grid: open its settings, or invite the bot. */
 export default function ServerTile({ id, name, icon, inServer, setup, label, setupHint, href }: Props) {
+  const warningHidden = useSyncExternalStore(
+    subscribeStorage,
+    () => (inServer && !setup ? isSetupWarningHidden(id) : false),
+    serverHidden,
+  );
+  const showWarning = inServer && !setup && !warningHidden;
   const content = (
     <>
       <span className="relative block size-[4.5rem] overflow-hidden rounded-2xl transition-transform group-hover:-translate-y-1">
@@ -51,7 +68,7 @@ export default function ServerTile({ id, name, icon, inServer, setup, label, set
   return (
     <div className="relative">
       {inServer ? (
-        <Link href={href} aria-label={label} className={className}>
+        <Link href={href} aria-label={showWarning ? label : name} className={className}>
           {content}
         </Link>
       ) : (
@@ -59,7 +76,7 @@ export default function ServerTile({ id, name, icon, inServer, setup, label, set
           {content}
         </a>
       )}
-      {inServer && !setup && (
+      {showWarning && (
         <WarningTooltip content={setupHint} className="!absolute -top-1.5 right-3">
           <span tabIndex={0} role="img" aria-label={setupHint} className="flex size-5 items-center justify-center rounded-full bg-warning text-xs font-bold text-bg ring-2 ring-bg">
             !

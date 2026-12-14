@@ -4,7 +4,14 @@ import type { components } from "@fm01/api";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
-import { ApiError, dashboardApi, type CaseQuery, type FeatureUpdate, type ReactionRolePanel } from "@/lib/api";
+import {
+  ApiError,
+  dashboardApi,
+  lookupMemberSummaries,
+  type CaseQuery,
+  type FeatureUpdate,
+  type ReactionRolePanel,
+} from "@/lib/api";
 import { AUTOMOD_FEATURES, type AutoModFeature } from "@/lib/automod";
 import { getDictionary, negotiate } from "@/lib/i18n";
 import { isLocale, LOCALE_COOKIE } from "@/lib/locales";
@@ -55,6 +62,12 @@ const done = async (call: Promise<unknown>) => {
   await call;
   return null;
 };
+
+// Users
+
+export async function lookupUsersAction(userIds: string[]) {
+  return read((token) => lookupMemberSummaries(token, userIds));
+}
 
 // Home
 
@@ -195,7 +208,12 @@ export async function saveLoggingPageAction(
 // Moderation
 
 export async function fetchCasesAction(guildId: string, filter: CaseQuery) {
-  return read((token) => dashboardApi.getCases(token, guildId, filter));
+  return read(async (token) => {
+    const cases = await dashboardApi.getCases(token, guildId, filter);
+    const ids = [...(filter.user_id ? [filter.user_id] : []), ...cases.flatMap((c) => [c.user_id, c.moderator_id])];
+    const users = await lookupMemberSummaries(token, ids);
+    return { cases, users };
+  });
 }
 
 export async function saveModerationPageAction(

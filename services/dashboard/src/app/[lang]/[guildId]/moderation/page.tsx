@@ -2,8 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import ModerationPage from "@/components/guild/ModerationPage";
-import { dashboardApi } from "@/lib/api";
-import { getKnownMembers } from "@/lib/dev-preview";
+import { dashboardApi, resolveMembers } from "@/lib/api";
 import { formatRelativeExpiry } from "@/lib/guilds";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
@@ -32,6 +31,12 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/modera
     getDictionary(lang),
   ]);
 
+  const members = await resolveMembers(token, guildId, user, [
+    ...cases.flatMap((c) => [c.user_id, c.moderator_id]),
+    ...tickets.map((t) => t.user_id),
+    ...tempRoles.map((r) => r.user_id),
+  ]);
+
   return (
     <ModerationPage
       // A client state per server: another server's drafts must not carry over.
@@ -47,7 +52,7 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/modera
       tempRoles={tempRoles.map((row) => ({ ...row, expires: formatRelativeExpiry(row.expires, lang) }))}
       channels={channels}
       roles={roles.filter((role) => role.id !== guildId)}
-      members={getKnownMembers(guildId, user)}
+      members={members}
       copy={dictionary.pages.moderation}
       common={dictionary.common}
       unsaved={dictionary.unsaved}

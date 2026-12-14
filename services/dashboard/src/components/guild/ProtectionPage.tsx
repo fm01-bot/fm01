@@ -23,6 +23,7 @@ import {
   useDirtyState,
   type UnsavedCopy,
 } from "@/components/ui";
+import { useMembers } from "@/components/guild/useMembers";
 import {
   AUTOMOD_FEATURES,
   caseFlags,
@@ -79,6 +80,7 @@ export default function ProtectionPage({
     automod: autoModForm(automod),
   });
   const { pending, error, clearError, run } = useAction();
+  const resolved = useMembers(members);
   const { verification, antialt, whitelist } = form.draft.defense;
 
   type Sections = typeof form.draft.defense;
@@ -186,10 +188,17 @@ export default function ProtectionPage({
       >
         <MultiSelect
           aria-label={copy.whitelist}
-          options={members.map((member) => ({ value: member.id, label: member.username }))}
+          options={[...resolved.byId.values()].map((member) => ({
+            value: member.id,
+            label: member.username,
+            content: <MemberChip id={member.id} member={member} />,
+          }))}
           value={whitelist.user_ids}
-          onChange={(user_ids) => set("whitelist", { user_ids })}
-          renderChip={(id, onRemove) => <MemberChip id={id} member={members.find((member) => member.id === id)} onRemove={onRemove} />}
+          onChange={(user_ids) => {
+            set("whitelist", { user_ids });
+            void resolved.resolve(user_ids);
+          }}
+          renderChip={(id, onRemove) => <MemberChip id={id} member={resolved.byId.get(id)} onRemove={onRemove} />}
           placeholder={common.addMember}
           allowCustomInput
           mobileChipsAbove
@@ -205,7 +214,8 @@ export default function ProtectionPage({
         roles={roles.filter((role) => role.id !== guildId)}
         copy={copy}
         common={common}
-        byId={new Map(members.map((member) => [member.id, member]))}
+        byId={resolved.byId}
+        onResolveUsers={resolved.resolve}
       />
       <Divider />
       <Section id="bear-trap" title={copy.bearTrap} description={copy.bearTrapDescription}>
@@ -280,6 +290,7 @@ function AutoMod({
   copy,
   common,
   byId,
+  onResolveUsers,
 }: {
   draft: AutoModForm;
   saved: AutoModForm;
@@ -289,6 +300,7 @@ function AutoMod({
   copy: Copy;
   common: Dictionary["common"];
   byId: Map<string, MemberSummary>;
+  onResolveUsers: (ids: string[]) => Promise<void>;
 }) {
   const { settings } = draft;
   const { global } = settings.bypasses;
@@ -483,9 +495,16 @@ function AutoMod({
         <Field label={common.members}>
           <MultiSelect
             allowCustomInput
-            options={[...byId.values()].map((m) => ({ value: m.id, label: m.username }))}
+            options={[...byId.values()].map((m) => ({
+              value: m.id,
+              label: m.username,
+              content: <MemberChip id={m.id} member={m} />,
+            }))}
             value={global.users}
-            onChange={(users) => setBypass({ users })}
+            onChange={(users) => {
+              setBypass({ users });
+              void onResolveUsers(users);
+            }}
             renderChip={(id, onRemove) => <MemberChip id={id} member={byId.get(id)} onRemove={onRemove} />}
             placeholder={common.addMember}
           />

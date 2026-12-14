@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import EconomyPage from "@/components/guild/EconomyPage";
-import { dashboardApi } from "@/lib/api";
-import { getKnownMembers } from "@/lib/dev-preview";
+import { dashboardApi, resolveMembers } from "@/lib/api";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 
@@ -26,7 +25,15 @@ async function Economy({ params }: { params: Promise<{ lang: string; guildId: st
     dashboardApi.guildRoles(session.token, guildId),
   ]);
   const userId = leaderboard[0]?.user_id ?? session.user.id;
-  const balance = await dashboardApi.getBalance(session.token, guildId, userId);
+  const [balance, members] = await Promise.all([
+    dashboardApi.getBalance(session.token, guildId, userId),
+    resolveMembers(
+      session.token,
+      guildId,
+      session.user,
+      leaderboard.map((entry) => entry.user_id),
+    ),
+  ]);
 
   return (
     <EconomyPage
@@ -40,7 +47,7 @@ async function Economy({ params }: { params: Promise<{ lang: string; guildId: st
       items={items}
       leaderboard={leaderboard}
       roles={roles}
-      members={getKnownMembers(guildId, session.user)}
+      members={members}
       initialAccount={{ userId, balance }}
     />
   );

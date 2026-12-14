@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import LevelingPage from "@/components/guild/LevelingPage";
-import { dashboardApi } from "@/lib/api";
-import { getKnownMembers } from "@/lib/dev-preview";
+import { dashboardApi, resolveMembers } from "@/lib/api";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 
@@ -29,6 +28,13 @@ async function Leveling({ params }: { params: Promise<{ lang: string; guildId: s
     dashboardApi.guildRoles(session.token, guildId),
   ]);
 
+  const members = await resolveMembers(
+    session.token,
+    guildId,
+    session.user,
+    leaderboard.entries.map((entry) => entry.user_id),
+  );
+
   return (
     <LevelingPage
       guildId={guildId}
@@ -43,7 +49,7 @@ async function Leveling({ params }: { params: Promise<{ lang: string; guildId: s
       leaderboard={leaderboard.entries}
       channels={channels}
       roles={roles}
-      members={getKnownMembers(guildId, session.user)}
+      members={members}
     />
   );
 }

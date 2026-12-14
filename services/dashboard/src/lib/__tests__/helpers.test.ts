@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { caseFlags, caseFromFlags, parseAutoModSettings, quoteLargeSnowflakeInts } from "../automod.ts";
 import { isEqual } from "../equal.ts";
-import { roleColorHex, sortGuilds } from "../guilds.ts";
+import { isSnowflake, roleColorHex, sortGuilds } from "../guilds.ts";
 import { levelProgressFromTotalXp, totalXpForLevel } from "../leveling.ts";
 import { ALL_LOG_EVENTS, computeModulesDiff, expandEnabledModules, logEventLabel } from "../log-events.ts";
+import { allUndoneChecksDismissed } from "../setup-dismissal.ts";
 
 test("quoteLargeSnowflakeInts keeps 19-digit IDs exact and leaves strings and small numbers alone", () => {
   const raw =
@@ -90,4 +91,34 @@ test("isEqual compares drafts structurally", () => {
   assert.ok(!isEqual([1, 2], [2, 1]));
   assert.ok(!isEqual(new Set(["x"]), new Set(["y"])));
   assert.ok(!isEqual(null, {}));
+});
+
+test("isSnowflake matches the API's unsigned 64-bit snowflake rules", () => {
+  assert.ok(isSnowflake("0"));
+  assert.ok(isSnowflake("1234567890123456789"));
+  assert.ok(isSnowflake("18446744073709551615"));
+  assert.ok(!isSnowflake("18446744073709551616"));
+  assert.ok(!isSnowflake(""));
+  assert.ok(!isSnowflake("abc"));
+  assert.ok(!isSnowflake("-1"));
+});
+
+test("allUndoneChecksDismissed only hides the badge when every unmet check is dismissed", () => {
+  const unmet = {
+    is_setup: false,
+    mfa_required: true,
+    verification_enabled: true,
+    everyone_no_mod_perms: true,
+    everyone_read_history: true,
+    single_admin_role: false,
+    everyone_no_external_apps: false,
+  };
+  assert.equal(allUndoneChecksDismissed(unmet, []), false);
+  assert.equal(allUndoneChecksDismissed(unmet, ["single_admin_role"]), false);
+  assert.equal(allUndoneChecksDismissed(unmet, ["single_admin_role", "everyone_no_external_apps"]), true);
+  assert.equal(allUndoneChecksDismissed(unmet, ["mfa_required", "single_admin_role", "everyone_no_external_apps"]), true);
+  assert.equal(
+    allUndoneChecksDismissed({ ...unmet, is_setup: true, single_admin_role: true, everyone_no_external_apps: true }, []),
+    false,
+  );
 });

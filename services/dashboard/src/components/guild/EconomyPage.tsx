@@ -25,6 +25,7 @@ import {
   XIcon,
   type UnsavedCopy,
 } from "@/components/ui";
+import { useMembers } from "@/components/guild/useMembers";
 import type { MemberSummary } from "@/lib/dev-preview";
 import { isEqual } from "@/lib/equal";
 import { adjustBalanceAction, lookupBalanceAction, saveEconomyShopAction } from "@/lib/guild-actions";
@@ -76,7 +77,8 @@ export default function EconomyPage({ guildId, title, copy, common, unsaved, sho
     .sort((a, b) => b.position - a.position)
     .map((role) => ({ value: role.id, label: role.name, content: <RolePill role={role} /> }));
 
-  const memberById = new Map(members.map((member) => [member.id, member]));
+  const resolved = useMembers(members);
+  const memberById = resolved.byId;
   const chip = (id: string) => <MemberChip id={id} member={memberById.get(id)} />;
   const memberIds = [...new Set([...memberById.keys(), ...leaderboard.map((entry) => entry.user_id)])];
   const memberOptions = memberIds.map((id) => ({ value: id, label: memberById.get(id)?.username ?? id, content: chip(id) }));
@@ -114,6 +116,7 @@ export default function EconomyPage({ guildId, title, copy, common, unsaved, sho
     money.setError(null);
     setAccount(userId ? { userId, balance: null } : null);
     if (!userId) return;
+    void resolved.resolve([userId]);
     const result = await lookupBalanceAction(guildId, userId);
     // Another member may have been picked while this one loaded.
     setAccount((current) =>

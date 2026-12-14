@@ -24,6 +24,13 @@ import { isEqual } from "@/lib/equal";
 import { saveQuickSettingsAction } from "@/lib/guild-actions";
 import type { Dictionary } from "@/lib/i18n";
 import { BOT_LANGUAGES } from "@/lib/locales";
+import {
+  readDismissedChecks,
+  SETUP_CHECKS,
+  syncSetupWarningHidden,
+  writeDismissedChecks,
+  type SetupCheck,
+} from "@/lib/setup-dismissal";
 
 type S = components["schemas"];
 
@@ -44,38 +51,21 @@ export const languageOptions: SelectOption<string>[] = BOT_LANGUAGES.map((langua
   ),
 }));
 
-// In the order of the mockup.
-const SETUP_CHECKS = [
-  "mfa_required",
-  "verification_enabled",
-  "everyone_no_mod_perms",
-  "everyone_read_history",
-  "single_admin_role",
-  "everyone_no_external_apps",
-] as const;
-
 /** The setup items hidden in this browser, per server. Empty until mounted, so the server render matches. */
-function useDismissedChecks(guildId: string) {
-  const key = `fm01:setup-dismissed:${guildId}`;
-  const [dismissed, setDismissed] = useState<string[]>([]);
+function useDismissedChecks(guildId: string, setup: S["GuildSetupStatus"]) {
+  const [dismissed, setDismissed] = useState<SetupCheck[]>([]);
 
   useEffect(() => {
-    try {
-      const stored: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage only exists after mount
-      if (Array.isArray(stored)) setDismissed(SETUP_CHECKS.filter((check) => stored.includes(check)));
-    } catch {
-      // Blocked or corrupt storage shows every item.
-    }
-  }, [key]);
+    const stored = readDismissedChecks(guildId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage only exists after mount
+    setDismissed(stored);
+    syncSetupWarningHidden(guildId, setup, stored);
+  }, [guildId, setup]);
 
-  function update(next: string[]) {
+  function update(next: SetupCheck[]) {
     setDismissed(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      // Still dismissed until the page is left.
-    }
+    writeDismissedChecks(guildId, next);
+    syncSetupWarningHidden(guildId, setup, next);
   }
 
   return [dismissed, update] as const;
@@ -109,7 +99,7 @@ export default function HomePage({ guildId, settings, setup, channels, roles, ti
   const { draft, saved } = form;
   const action = useAction(genericError);
   const set = (changes: Partial<Settings>) => form.setDraft((current) => ({ ...current, ...changes }));
-  const [dismissed, dismiss] = useDismissedChecks(guildId);
+  const [dismissed, dismiss] = useDismissedChecks(guildId, setup);
 
   const roleOptions = roles
     .filter((role) => role.id !== guildId && !role.managed)

@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import SnapshotsPage from "@/components/guild/SnapshotsPage";
-import { dashboardApi } from "@/lib/api";
-import { getKnownMembers } from "@/lib/dev-preview";
+import { dashboardApi, resolveMembers } from "@/lib/api";
 import { formatShortDate } from "@/lib/guilds";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
@@ -21,6 +20,12 @@ async function Snapshots({ params }: { params: Promise<{ lang: string; guildId: 
   const session = await requireSession();
 
   const [dictionary, snapshots] = await Promise.all([getDictionary(lang), dashboardApi.getSnapshots(session.token, guildId)]);
+  const members = await resolveMembers(
+    session.token,
+    guildId,
+    session.user,
+    snapshots.map((s) => s.author_id),
+  );
 
   return (
     <SnapshotsPage
@@ -29,7 +34,7 @@ async function Snapshots({ params }: { params: Promise<{ lang: string; guildId: 
       copy={dictionary.pages.snapshots}
       common={dictionary.common}
       snapshots={snapshots.map((s) => ({ code: s.code, name: s.name, authorId: s.author_id, created: formatShortDate(s.date, lang) }))}
-      members={getKnownMembers(guildId, session.user)}
+      members={members}
     />
   );
 }

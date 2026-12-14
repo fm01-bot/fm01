@@ -2,8 +2,9 @@ import "server-only";
 import type { components } from "@fm01/api";
 import { quoteLargeSnowflakeInts, type AutoModFeature } from "@/lib/automod";
 import { API_URL } from "@/lib/config";
-import { devPreviewRequest, isDevPreviewSession } from "@/lib/dev-preview";
+import { devPreviewRequest, getKnownMembers, isDevPreviewSession, type MemberSummary } from "@/lib/dev-preview";
 import { ApiError } from "@/lib/errors";
+import { isSnowflake } from "@/lib/guilds";
 
 export { ApiError };
 
@@ -84,6 +85,8 @@ export const dashboardApi = {
   exchange: (body: S["SessionExchange"]) => request<S["SessionGrant"]>("POST", "/auth/exchange", { body }),
   logout: (t: string) => post<void>(t, "/auth/logout"),
   me: (t: string) => get<S["DashboardUser"]>(t, "/me"),
+  lookupUsers: (t: string, userIds: string[]) =>
+    post<S["DashboardUser"][]>(t, "/users/lookup", { user_ids: userIds } satisfies S["UserLookup"]),
   guilds: (t: string) => get<S["ManagedGuild"][]>(t, "/guilds"),
   guildSetup: (t: string, id: string) => get<S["GuildSetupStatus"]>(t, `${g(id)}/setup`),
   guildChannels: (t: string, id: string) => get<S["GuildChannel"][]>(t, `${g(id)}/channels`),
@@ -221,3 +224,39 @@ export const dashboardApi = {
   getSnapshot: (t: string, id: string, code: string) => get<S["Snapshot"]>(t, g(id) + path`/snapshots/${code}`),
   deleteSnapshot: (t: string, id: string, code: string) => del(t, g(id) + path`/snapshots/${code}`),
 };
+
+const toMemberSummary = (user: S["DashboardUser"]): MemberSummary => ({
+  id: user.id,
+  username: user.username,
+  avatar: user.avatar ?? null,
+});
+
+const USER_LOOKUP_BATCH = 100;
+
+/** Looks up user profiles in batches of 100; swallows errors so callers fall back to raw IDs. */
+export async function lookupMemberSummaries(token: string, userIds: Iterable<string>): Promise<MemberSummary[]> {
+  const unique = [...new Set(userIds)].filter(isSnowflake);
+  if (!unique.length) return [];
+  const chunks: string[][] = [];
+  for (let i = 0; i < unique.length; i += USER_LOOKUP_BATCH) {
+    chunks.push(unique.slice(i, i + USER_LOOKUP_BATCH));
+  }
+  const results = await Promise.all(
+    chunks.map((chunk) => dashboardApi.lookupUsers(token, chunk).catch(() => [] as S["DashboardUser"][])),
+  );
+  return results.flat().map(toMemberSummary);
+}
+
+/** Resolves displayed Discord user IDs for a guild page, seeded with the signed-in user or preview fixtures. */
+export async function resolveMembers(
+  token: string,
+  guildId: string,
+  sessionUser: S["DashboardUser"],
+  userIds: Iterable<string>,
+): Promise<MemberSummary[]> {
+  if (isDevPreviewSession(token)) return getKnownMembers(guildId, sessionUser);
+  const byId = new Map<string, MemberSummary>([[sessionUser.id, toMemberSummary(sessionUser)]]);
+  const missing = [...userIds].filter((id) => !byId.has(id));
+  for (const member of await lookupMemberSummaries(token, missing)) byId.set(member.id, member);
+  return [...byId.values()];
+}
