@@ -46,6 +46,7 @@
     "alert_limit": "A szerver elérte az értesítések maximális számát.",
     "suggestions_disabled": "Az ötletek ki vannak kapcsolva.",
     "suggestion_closed": "Erről az ötletről már döntöttek.",
+    "namedays_unavailable": "A névnapok csak magyar nyelvű közösségi szervereken kapcsolhatók be.",
     "rate_limited": "Túl sok kérés. Várj egy kicsit, és próbáld újra.",
     "discord_unavailable": "A Discord jelenleg nem érhető el. Próbáld újra kicsit később.",
     "api_unavailable": "A vezérlőpult most nem éri el az fm01-et. Próbáld újra kicsit később."
@@ -188,7 +189,7 @@
       "joinPlaceholder": "Üdv a(z) {server} szerveren, {user}!",
       "leavePlaceholder": "{user} kilépett.",
       "namedays": "Névnapok",
-      "namedaysDescription": "Minden reggel közzéteszi a mai magyar névnapokat. Legfeljebb 500 karakter.",
+      "namedaysDescription": "Minden reggel közzéteszi a mai magyar névnapokat. Csak magyar nyelvű közösségi szervereken érhető el. Legfeljebb 500 karakter.",
       "namedayPlaceholder": "Boldog névnapot, {names}!",
       "serverStats": "Szerverstatisztika",
       "serverStatsDescription": "Hangcsatornák, amelyek neve élő számlálót mutat. A sablonban használd a {count} jelölést.",

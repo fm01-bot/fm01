@@ -46,6 +46,7 @@
     "alert_limit": "This server already has the most alerts it can.",
     "suggestions_disabled": "Suggestions are turned off.",
     "suggestion_closed": "That suggestion is already decided.",
+    "namedays_unavailable": "Namedays can only be enabled on Hungarian Community servers.",
     "rate_limited": "Too many requests. Wait a moment and try again.",
     "discord_unavailable": "Discord is unavailable right now. Try again in a moment.",
     "api_unavailable": "The dashboard can't reach fm01 right now. Try again in a moment."
@@ -188,7 +189,7 @@
       "joinPlaceholder": "Welcome {user} to {server}!",
       "leavePlaceholder": "{user} has left.",
       "namedays": "Namedays",
-      "namedaysDescription": "Posts today's Hungarian namedays every morning. Up to 500 characters.",
+      "namedaysDescription": "Posts today's Hungarian namedays every morning. Only available on Hungarian Community servers. Up to 500 characters.",
       "namedayPlaceholder": "Happy nameday, {names}!",
       "serverStats": "Server stats",
       "serverStatsDescription": "Voice channels whose names show a live count. Use {count} in the template.",

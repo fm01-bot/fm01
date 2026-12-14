@@ -31,7 +31,14 @@ async function read<T>(call: (token: string) => Promise<T>): Promise<ActionResul
     return { ok: true, data: await call(session.token) };
   } catch (error) {
     unstable_rethrow(error);
-    if (error instanceof ApiError) return failure(error.code);
+    if (error instanceof ApiError) {
+      // The API returns `forbidden` when enabling namedays on a non-Hungarian or non-Community guild.
+      const code =
+        error.code === "forbidden" && error.message.toLowerCase().includes("name days")
+          ? "namedays_unavailable"
+          : error.code;
+      return failure(code);
+    }
     console.error(error);
     return failure("generic");
   }
