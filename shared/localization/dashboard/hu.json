@@ -73,7 +73,39 @@
     "closeMenu": "Menü bezárása",
     "sections": {
       "quickSettings": "Gyorsbeállítások",
-      "serverSetup": "Szerver beállítása"
+      "serverSetup": "Szerver beállítása",
+      "prefix": "Prefix",
+      "language": "Nyelv",
+      "greetings": "Üdvözlések",
+      "namedays": "Névnapok",
+      "serverStats": "Szerverstatisztika",
+      "suggestions": "Ötletek",
+      "starboards": "Starboardok",
+      "shop": "Bolt",
+      "balance": "Tag egyenlege",
+      "leaderboard": "Ranglista",
+      "logging": "Naplózás",
+      "events": "Események",
+      "perEvent": "Eseményenkénti csatornák",
+      "cases": "Esetek",
+      "retention": "Esetek megőrzése",
+      "tickets": "Hibajegyek",
+      "tempRoles": "Ideiglenes rangok",
+      "autorole": "Automatikus rang",
+      "autonick": "Automatikus becenév",
+      "reactionRoles": "Reakciórangok",
+      "alerts": "Értesítések",
+      "newAlert": "Új értesítés",
+      "verification": "Hitelesítés",
+      "antiAlt": "Alt fiók szűrő",
+      "whitelist": "Engedélyezőlista",
+      "automod": "AutoMod",
+      "bearTrap": "Medvecsapda",
+      "leveling": "Szintrendszer",
+      "levelUp": "Szintlépési üzenet",
+      "rewards": "Jutalmak",
+      "overrides": "Kivételek",
+      "snapshots": "Mentések"
     }
   },
   "home": {
@@ -129,7 +161,7 @@
       "automodDescription": "Kifejezések, linkek, meghívók, spam, említések és hosszú üzenetek szűrése.",
       "whitelist": "Engedélyezőlista",
       "whitelistDescription": "Aki nincs az engedélyezőlistán, azt csatlakozáskor kirúgja a szerverről.",
-      "serverSetupDescription": "Egy jó közösségi szerver",
+      "serverSetupDescription": "Ajánlott beállítások egy biztonságos, jól beállított közösségi szerverhez. Kattints bármelyik elemre az elrejtéséhez.",
       "setup": {
         "mfa_required": "A moderátoroknak kétlépcsős azonosítás kell",
         "verification_enabled": "Az fm01 hitelesítés beállítva",
@@ -139,7 +171,9 @@
         "everyone_no_external_apps": "Az @everyone nem használhat külső alkalmazásokat"
       },
       "met": "Teljesítve",
-      "unmet": "Nincs teljesítve"
+      "unmet": "Nincs teljesítve",
+      "dismissItem": "Elrejtés",
+      "restoreDismissed": "{count} elrejtett elem megjelenítése"
     },
     "config": {
       "prefix": "Prefix",
@@ -188,7 +222,8 @@
       "blocklist": "Tiltólista",
       "allowlist": "Engedélyezőlista",
       "blocked": "Eltávolított üzenetek",
-      "unblock": "Újra engedélyezés"
+      "unblock": "Újra engedélyezés",
+      "templateCountError": "A sablonnak tartalmaznia kell a {count} helyőrzőt."
     },
     "economy": {
       "shop": "Bolt",
@@ -383,7 +418,7 @@
     },
     "protection": {
       "verification": "Hitelesítés",
-      "verificationDescription": "Az új tagok captchát oldanak meg, mielőtt látnák a szervert.",
+      "verificationDescription": "Az új tagoknak igazolniuk kell magukat, mielőtt látnák a szervert.",
       "verifiedRole": "Hitelesített rang",
       "type": "Típus",
       "modes": {
@@ -396,10 +431,46 @@
       "antiAltDescription": "A minimális kornál újabb fiókok kirúgása.",
       "minAge": "Minimális fiókkor (nap)",
       "whitelist": "Engedélyezőlista",
-      "whitelistDescription": "A listán lévő tagok kihagyják a hitelesítést és az alt szűrőt.",
+      "whitelistDescription": "Csak az engedélyezőlistán szereplő tagok csatlakozhatnak a szerverhez. Mindenki mást kirúg belépéskor.",
       "bearTrap": "Medvecsapda",
       "bearTrapDescription": "Egy csatorna, ahová valódi tag nem ír. Aki mégis, azt kitiltja. Az fm01-nek Tagok kitiltása jogosultság kell.",
-      "caught": "Eddig elkapott"
+      "caught": "Eddig elkapott",
+      "automod": "AutoMod",
+      "automodDescription": "Az üzenetekre automatikusan reagáló szűrők. Kapcsold be vagy ki őket, és válaszd ki, mit tegyenek.",
+      "features": {
+        "phrase": "Tiltott kifejezések",
+        "link": "Linkek",
+        "invite": "Meghívók",
+        "spam": "Spam",
+        "mention": "Említések",
+        "lines": "Hosszú üzenetek"
+      },
+      "addPhrase": "Kifejezés hozzáadása…",
+      "allowedDomains": "Engedélyezett domainek",
+      "addDomain": "Domain hozzáadása…",
+      "allowedServers": "Engedélyezett szerverek",
+      "addServer": "Szerver hozzáadása…",
+      "maxMessages": "Max. üzenetszám",
+      "within": "Időablak (másodperc)",
+      "maxMentions": "Max. említés üzenetenként",
+      "maxLines": "Max. sor üzenetenként",
+      "deleteMessage": "Üzenet törlése",
+      "notifyMember": "Tag értesítése",
+      "createCase": "Eset létrehozása",
+      "mute": "Némítás",
+      "muteFor": "Némítás hossza",
+      "durations": {
+        "1m": "1 perc",
+        "5m": "5 perc",
+        "10m": "10 perc",
+        "30m": "30 perc",
+        "1h": "1 óra",
+        "6h": "6 óra",
+        "1d": "1 nap"
+      },
+      "bypass": "Kivételek",
+      "bypassDescription": "Minden szűrő figyelmen kívül hagyja őket. Az egyes szűrőknek saját kivétellistája is lehet.",
+      "channelsAndCategories": "Csatornák és kategóriák"
     },
     "levels": {
       "leveling": "Szintrendszer",

@@ -79,7 +79,7 @@ export function TagInput({
   }
 
   return (
-    <div className={`flex min-h-[38px] flex-wrap items-center gap-1.5 px-1.5 py-[5px] ${fieldBox} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+    <div className={`flex min-h-[38px] flex-wrap items-center gap-1.5 p-1.5 ${fieldBox} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
       {value.map((tag) => (
         <TagChip key={tag} onRemove={() => onChange(value.filter((other) => other !== tag))}>
           {tag}
@@ -110,7 +110,12 @@ type CustomEmoji = { id: string; name: string; animated?: boolean; available?: b
 
 /** A stored emoji: a unicode character, or the ID of one of the server's emojis. */
 export function EmojiGlyph({ emoji, emojis = [] }: { emoji: string; emojis?: CustomEmoji[] }) {
-  if (!/^\d{15,21}$/.test(emoji)) return <span>{emoji}</span>;
+  if (!/^\d{15,21}$/.test(emoji))
+    return (
+      <span style={{ fontFamily: "var(--font-emoji)" }} className="inline-block leading-none">
+        {emoji}
+      </span>
+    );
   const custom = emojis.find((item) => item.id === emoji);
   return (
     <Image
@@ -189,11 +194,12 @@ export function EmojiPicker({
               ))}
             {COMMON_EMOJIS.map((emoji) => (
               <button key={emoji} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(emoji)} className={cell}>
-                {emoji}
+                <EmojiGlyph emoji={emoji} />
               </button>
             ))}
           </div>
-          <div className="mt-2 flex gap-1.5">
+          <div className="mt-2 flex items-center gap-1.5">
+            {custom.trim() && <EmojiGlyph emoji={custom.trim()} emojis={emojis} />}
             <input
               value={custom}
               onChange={(event) => setCustom(event.target.value)}

@@ -51,10 +51,15 @@ export function UnsavedChangesBar({
   onReset: () => void;
   onSave: () => void;
 }) {
-  if (!dirty) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-3 md:pl-[var(--sidebar-width,0px)]">
-      <div className="fm-fade-in pointer-events-auto flex w-full max-w-[640px] items-center justify-between gap-4 rounded-xl border border-white/10 bg-bar px-4 py-2.5 shadow-2xl sm:gap-6">
+      <div
+        aria-hidden={!dirty}
+        inert={!dirty}
+        className={`flex w-full max-w-[640px] items-center justify-between gap-4 rounded-xl border border-white/10 bg-bar px-4 py-2.5 shadow-2xl transition-[opacity,translate,scale] duration-200 ease-out sm:gap-6 ${
+          dirty ? "pointer-events-auto translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-4 scale-[0.98] opacity-0"
+        }`}
+      >
         <div className="min-w-0 text-[13px] font-semibold">
           <p>{copy.message}</p>
           {error && (

@@ -31,6 +31,12 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Twemoji";
+  src: url("/fonts/Twemoji.Mozilla.woff2") format("woff2");
+  font-display: swap;
+}
+
 @theme {
   --color-bg: #18191a;
   --color-surface-sidebar: #0e0e0f;
@@ -57,7 +63,8 @@
   --color-text-secondary: rgb(242 243 245 / 0.56);
   --color-text-muted: rgb(242 243 245 / 0.42);
 
-  --font-sans: "Allo", system-ui, sans-serif;
+  --font-sans: "Allo", "Twemoji", system-ui, sans-serif;
+  --font-emoji: "Twemoji", system-ui, sans-serif;
 }
 
 :root {

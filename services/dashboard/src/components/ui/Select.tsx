@@ -214,7 +214,7 @@ export function MultiSelect<T extends string | number>(props: MultiSelectProps<T
   return (
     <div className="relative flex min-w-0 flex-col gap-2" {...listbox.rootProps}>
       {mobileChipsAbove && value.length > 0 && <div className="flex flex-wrap gap-1.5 sm:hidden">{chips}</div>}
-      <div className={`flex min-h-[38px] items-center gap-2 py-[5px] pr-3 pl-1.5 ${fieldBox} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+      <div className={`flex min-h-[38px] items-center gap-2 py-1.5 pr-3 pl-1.5 ${fieldBox} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           <span className={mobileChipsAbove ? "hidden sm:contents" : "contents"}>{chips}</span>
           <input

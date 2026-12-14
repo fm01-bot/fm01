@@ -89,28 +89,46 @@ export async function saveQuickSettingsAction(
 
 // Configuration
 
-export async function saveConfigSettingsAction(
+type ConfigPatch = {
+  prefix?: S["Prefix"];
+  locale?: string | null;
+  join?: S["DashboardGreetingUpdate"];
+  leave?: S["DashboardGreetingUpdate"];
+  namedays?: Pick<S["NamedayConfig"], "enabled" | "channel_id" | "message">;
+  suggestions?: S["SuggestionConfig"];
+};
+
+async function writeConfig(token: string, guildId: string, patch: ConfigPatch) {
+  const { prefix, locale, join, leave, namedays, suggestions } = patch;
+  if (prefix) await dashboardApi.putPrefix(token, guildId, prefix);
+  if (locale !== undefined) await dashboardApi.putLocale(token, guildId, { locale });
+  if (join) await dashboardApi.patchGreeting(token, guildId, "join", join);
+  if (leave) await dashboardApi.patchGreeting(token, guildId, "leave", leave);
+  if (namedays) {
+    const current = await dashboardApi.getNamedays(token, guildId);
+    await dashboardApi.putNamedays(token, guildId, { ...current, ...namedays });
+  }
+  if (suggestions) await dashboardApi.putSuggestionsConfig(token, guildId, suggestions);
+}
+
+export async function saveConfigSettingsAction(guildId: string, patch: ConfigPatch): Promise<ActionResult> {
+  return write((token) => done(writeConfig(token, guildId, patch)));
+}
+
+/** The whole Configuration page. Starboards are deleted first, which frees their names, tiers and slots. */
+export async function saveConfigPageAction(
   guildId: string,
-  patch: {
-    prefix?: S["Prefix"];
-    locale?: string | null;
-    join?: S["DashboardGreetingUpdate"];
-    leave?: S["DashboardGreetingUpdate"];
-    namedays?: Pick<S["NamedayConfig"], "enabled" | "channel_id" | "message">;
-    suggestions?: S["SuggestionConfig"];
+  ops: ConfigPatch & {
+    serverStats?: S["StatsChannel"][];
+    starboards?: { created?: S["Starboard"][]; updated?: { name: string; patch: S["StarboardUpdate"] }[]; deleted?: string[] };
   },
 ): Promise<ActionResult> {
   return write(async (token) => {
-    const { prefix, locale, join, leave, namedays, suggestions } = patch;
-    if (prefix) await dashboardApi.putPrefix(token, guildId, prefix);
-    if (locale !== undefined) await dashboardApi.putLocale(token, guildId, { locale });
-    if (join) await dashboardApi.patchGreeting(token, guildId, "join", join);
-    if (leave) await dashboardApi.patchGreeting(token, guildId, "leave", leave);
-    if (namedays) {
-      const current = await dashboardApi.getNamedays(token, guildId);
-      await dashboardApi.putNamedays(token, guildId, { ...current, ...namedays });
-    }
-    if (suggestions) await dashboardApi.putSuggestionsConfig(token, guildId, suggestions);
+    await writeConfig(token, guildId, ops);
+    if (ops.serverStats) await dashboardApi.putServerStats(token, guildId, { channels: ops.serverStats });
+    for (const name of ops.starboards?.deleted ?? []) await dashboardApi.deleteStarboard(token, guildId, name);
+    for (const { name, patch } of ops.starboards?.updated ?? []) await dashboardApi.patchStarboard(token, guildId, name, patch);
+    for (const board of ops.starboards?.created ?? []) await dashboardApi.createStarboard(token, guildId, board);
     return null;
   });
 }
@@ -149,6 +167,18 @@ export async function deleteShopItemAction(guildId: string, name: string) {
   return write((token) => done(dashboardApi.deleteShopItem(token, guildId, name)));
 }
 
+export async function saveEconomyShopAction(
+  guildId: string,
+  ops: { deleted?: string[]; created?: S["ShopItemCreate"][] },
+): Promise<ActionResult> {
+  return write(async (token) => {
+    // Deletes first, so an item can be replaced by one with the same name.
+    for (const name of ops.deleted ?? []) await dashboardApi.deleteShopItem(token, guildId, name);
+    for (const item of ops.created ?? []) await dashboardApi.createShopItem(token, guildId, item);
+    return null;
+  });
+}
+
 export async function lookupBalanceAction(guildId: string, userId: string) {
   return read((token) => dashboardApi.getBalance(token, guildId, userId));
 }
@@ -177,6 +207,24 @@ export async function setLogEventChannelAction(guildId: string, event: string, c
   return write((token) => dashboardApi.putLogEventChannel(token, guildId, event, { channel_id: channelId }));
 }
 
+export async function saveLoggingPageAction(
+  guildId: string,
+  ops: {
+    config?: S["LogConfigUpdate"];
+    modules?: S["LogModulesUpdate"];
+    eventChannels?: { event: string; channelId: string | null }[];
+  },
+): Promise<ActionResult> {
+  return write(async (token) => {
+    if (ops.config) await dashboardApi.patchLogConfig(token, guildId, ops.config);
+    if (ops.modules) await dashboardApi.patchLogModules(token, guildId, ops.modules);
+    for (const { event, channelId } of ops.eventChannels ?? []) {
+      await dashboardApi.putLogEventChannel(token, guildId, event, { channel_id: channelId });
+    }
+    return null;
+  });
+}
+
 // Moderation
 
 export async function fetchCasesAction(guildId: string, filter: CaseQuery) {
@@ -192,29 +240,47 @@ export async function saveCaseRetentionAction(guildId: string, retention: S["Cas
 }
 
 /** Only what changed. `actions` and `bypasses` carry their own `scope`. */
-export async function saveAutoModAction(
-  guildId: string,
-  ops: {
-    enabled?: boolean;
-    features?: Partial<Record<AutoModFeature, FeatureUpdate>>;
-    actions?: Partial<S["AutoModActionsPatch"]>[];
-    bypasses?: S["AutoModBypassesPatch"][];
-  },
-) {
-  return write(async (token) => {
-    if (ops.enabled !== undefined) await dashboardApi.patchAutoModEnabled(token, guildId, ops.enabled);
-    for (const feature of AUTOMOD_FEATURES) {
-      const update = ops.features?.[feature];
-      if (update) await dashboardApi.patchAutoModFeature(token, guildId, feature, update);
-    }
-    for (const action of ops.actions ?? []) await dashboardApi.patchAutoModActions(token, guildId, action);
-    for (const bypass of ops.bypasses ?? []) await dashboardApi.patchAutoModBypasses(token, guildId, bypass);
-    return dashboardApi.getAutoMod(token, guildId);
-  });
+type AutoModOps = {
+  enabled?: boolean;
+  features?: Partial<Record<AutoModFeature, FeatureUpdate>>;
+  actions?: Partial<S["AutoModActionsPatch"]>[];
+  bypasses?: S["AutoModBypassesPatch"][];
+};
+
+async function writeAutoMod(token: string, guildId: string, ops: AutoModOps) {
+  if (ops.enabled !== undefined) await dashboardApi.patchAutoModEnabled(token, guildId, ops.enabled);
+  for (const feature of AUTOMOD_FEATURES) {
+    const update = ops.features?.[feature];
+    if (update) await dashboardApi.patchAutoModFeature(token, guildId, feature, update);
+  }
+  for (const action of ops.actions ?? []) await dashboardApi.patchAutoModActions(token, guildId, action);
+  for (const bypass of ops.bypasses ?? []) await dashboardApi.patchAutoModBypasses(token, guildId, bypass);
+  return dashboardApi.getAutoMod(token, guildId);
+}
+
+export async function saveAutoModAction(guildId: string, ops: AutoModOps) {
+  return write((token) => writeAutoMod(token, guildId, ops));
 }
 
 export async function saveTicketConfigAction(guildId: string, patch: S["TicketConfigUpdate"]) {
   return write((token) => dashboardApi.patchTicketConfig(token, guildId, patch));
+}
+
+export async function saveModerationPageAction(
+  guildId: string,
+  ops: {
+    caseReasons?: { caseId: string; reason: string }[];
+    retention?: S["CaseRetention"]["retention"];
+    tickets?: S["TicketConfigUpdate"];
+  },
+): Promise<ActionResult> {
+  return write(async (token) => {
+    // Reasons before retention, which decides what happens to closed cases.
+    for (const { caseId, reason } of ops.caseReasons ?? []) await dashboardApi.patchCase(token, guildId, caseId, { reason });
+    if (ops.retention !== undefined) await dashboardApi.putCaseRetention(token, guildId, { retention: ops.retention });
+    if (ops.tickets) await dashboardApi.patchTicketConfig(token, guildId, ops.tickets);
+    return null;
+  });
 }
 
 // Roles
@@ -239,6 +305,25 @@ export async function deleteReactionRoleAction(guildId: string, name: string) {
   return write((token) => done(dashboardApi.deleteReactionRole(token, guildId, name)));
 }
 
+export async function saveRolesPageAction(
+  guildId: string,
+  ops: {
+    autorole?: S["AutoRoles"];
+    autonick?: S["AutoNickRule"][];
+    panels?: { deleted?: string[]; created?: ReactionRolePanel[]; updated?: { name: string; panel: ReactionRolePanel }[] };
+  },
+): Promise<ActionResult> {
+  return write(async (token) => {
+    if (ops.autorole) await dashboardApi.putAutorole(token, guildId, ops.autorole);
+    if (ops.autonick) await dashboardApi.putAutonick(token, guildId, { rules: ops.autonick });
+    // Deletes first, which frees names and slots.
+    for (const name of ops.panels?.deleted ?? []) await dashboardApi.deleteReactionRole(token, guildId, name);
+    for (const { name, panel } of ops.panels?.updated ?? []) await dashboardApi.putReactionRole(token, guildId, name, panel);
+    for (const panel of ops.panels?.created ?? []) await dashboardApi.createReactionRole(token, guildId, panel);
+    return null;
+  });
+}
+
 // Social notifications
 
 export async function createAlertAction(guildId: string, alert: S["DashboardAlertCreate"]) {
@@ -253,34 +338,54 @@ export async function deleteAlertAction(guildId: string, alertId: number) {
   return write((token) => done(dashboardApi.deleteAlert(token, guildId, alertId)));
 }
 
-// Protection
-
-export async function saveProtectionAction(
+/** Deletes first, so an alert can be replaced at the alert limit. */
+export async function saveSocialsPageAction(
   guildId: string,
-  patch: { defense?: S["ServerDefenseConfig"]; bearTrapChannelId?: string | null },
+  ops: { deleted?: number[]; toggled?: { id: number; enabled: boolean }[]; created?: S["DashboardAlertCreate"][] },
 ): Promise<ActionResult> {
   return write(async (token) => {
-    const { defense, bearTrapChannelId } = patch;
-    if (defense) {
-      // The bot records the verification panel's message here; the form doesn't know it.
-      const current = await dashboardApi.getDefense(token, guildId);
-      await dashboardApi.putDefense(token, guildId, {
-        ...current,
-        ...defense,
-        verification: {
-          enabled: false,
-          mode: "code",
-          max_attempts: 3,
-          ...current.verification,
-          ...defense.verification,
-          message_id: current.verification?.message_id,
-        },
-      });
-    }
-    if (bearTrapChannelId !== undefined) {
-      await dashboardApi.putBearTrap(token, guildId, { channel_id: bearTrapChannelId });
-    }
+    for (const id of ops.deleted ?? []) await dashboardApi.deleteAlert(token, guildId, id);
+    for (const { id, enabled } of ops.toggled ?? []) await dashboardApi.patchAlert(token, guildId, id, { enabled });
+    for (const alert of ops.created ?? []) await dashboardApi.createAlert(token, guildId, alert);
     return null;
+  });
+}
+
+// Protection
+
+type DefensePatch = { defense?: S["ServerDefenseConfig"]; bearTrapChannelId?: string | null };
+
+async function writeDefense(token: string, guildId: string, { defense, bearTrapChannelId }: DefensePatch) {
+  if (defense) {
+    // The bot records the verification panel's message here; the form doesn't know it.
+    const current = await dashboardApi.getDefense(token, guildId);
+    await dashboardApi.putDefense(token, guildId, {
+      ...current,
+      ...defense,
+      verification: {
+        enabled: false,
+        mode: "code",
+        max_attempts: 3,
+        ...current.verification,
+        ...defense.verification,
+        message_id: current.verification?.message_id,
+      },
+    });
+  }
+  if (bearTrapChannelId !== undefined) {
+    await dashboardApi.putBearTrap(token, guildId, { channel_id: bearTrapChannelId });
+  }
+}
+
+export async function saveProtectionAction(guildId: string, patch: DefensePatch): Promise<ActionResult> {
+  return write((token) => done(writeDefense(token, guildId, patch)));
+}
+
+/** `data.automod` is the saved AutoMod configuration when `ops.automod` was sent. */
+export async function saveProtectionPageAction(guildId: string, ops: DefensePatch & { automod?: AutoModOps }) {
+  return write(async (token) => {
+    await writeDefense(token, guildId, ops);
+    return { automod: ops.automod ? await writeAutoMod(token, guildId, ops.automod) : null };
   });
 }
 
@@ -305,6 +410,26 @@ export async function setLevelOverrideAction(
   patch: S["LevelOverrideUpdate"],
 ) {
   return write((token) => dashboardApi.patchLevelOverride(token, guildId, kind, targetId, patch));
+}
+
+export async function saveLevelingPageAction(
+  guildId: string,
+  ops: {
+    config?: S["LevelConfigUpdate"];
+    deletedRewards?: { level: number; roleId: string }[];
+    addedRewards?: S["LevelReward"][];
+    overrides?: { kind: "channel" | "role"; targetId: string; patch: S["LevelOverrideUpdate"] }[];
+  },
+): Promise<ActionResult> {
+  return write(async (token) => {
+    if (ops.config) await dashboardApi.patchLevelConfig(token, guildId, ops.config);
+    for (const { level, roleId } of ops.deletedRewards ?? []) await dashboardApi.deleteLevelReward(token, guildId, level, roleId);
+    for (const reward of ops.addedRewards ?? []) await dashboardApi.createLevelReward(token, guildId, reward);
+    for (const { kind, targetId, patch } of ops.overrides ?? []) {
+      await dashboardApi.patchLevelOverride(token, guildId, kind, targetId, patch);
+    }
+    return null;
+  });
 }
 
 // Snapshots

@@ -2,6 +2,10 @@
 @import "./design-system/tokens.css";
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply bg-bg text-text font-sans antialiased;
     /* The dashboard reads like an app: only content worth copying is selectable. */
@@ -83,6 +87,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
