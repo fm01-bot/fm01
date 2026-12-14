@@ -5,11 +5,12 @@ from __future__ import annotations
 import asyncio
 import json
 import weakref
+from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import redis.asyncio as aioredis
-from api import ErrorCode, GuildChannel, GuildEmoji, GuildRole, GuildSetupStatus, ManagedGuild
+from api import DashboardUser, ErrorCode, GuildChannel, GuildEmoji, GuildRole, GuildSetupStatus, ManagedGuild
 
 from app.blacklist.store import BlacklistStore
 from app.dashboard.discord import DiscordClient, OAuthTokenSet
@@ -18,6 +19,7 @@ from app.dashboard.resources import (
 	list_guild_channels,
 	list_guild_emojis,
 	list_guild_roles,
+	resolve_users,
 )
 from app.dashboard.sessions import Session, SessionStore
 from app.dashboard.setup import decode_state_sync, evaluate_guild_setup
@@ -222,6 +224,17 @@ class GuildAccess:
 			ApiError: ``not_found`` if the bot is not in the guild.
 		"""
 		return await list_guild_emojis(self._redis, self._discord, guild_id, self._ttl)
+
+	async def resolve_users(self, user_ids: Iterable[int]) -> list[DashboardUser]:
+		"""Resolve Discord user IDs to usernames and avatars, backed by Redis cache.
+
+		Args:
+			user_ids: The Discord user IDs to look up.
+
+		Returns:
+			The resolved Discord user profiles in requested order.
+		"""
+		return await resolve_users(self._redis, self._discord, user_ids)
 
 	async def _managed(self, session: Session) -> list[dict[str, Any]]:
 		"""Get the user's managed guilds, as Discord lists them (with ``owner`` and ``permissions``), with caching.

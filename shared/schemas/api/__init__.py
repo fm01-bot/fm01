@@ -65,6 +65,7 @@ from api.dashboard import (
 	ManagedGuild,
 	SessionExchange,
 	SessionGrant,
+	UserLookup,
 )
 from api.defense import (
 	AUTONICK_SETTING,
@@ -486,6 +487,7 @@ __all__ = (
 	"TicketOpen",
 	"TransferRequest",
 	"UserIds",
+	"UserLookup",
 	"VerificationConfig",
 	"VerificationMessage",
 	"VerificationMode",

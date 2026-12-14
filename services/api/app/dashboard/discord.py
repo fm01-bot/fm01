@@ -217,6 +217,20 @@ class DiscordClient:
 		"""
 		return await self._bot_get(f"/guilds/{guild_id}/members/{user_id}")
 
+	async def user(self, user_id: int) -> dict[str, Any] | None:
+		"""Look up a Discord user by ID as the bot.
+
+		Args:
+			user_id: The user's ID.
+
+		Returns:
+			Discord's user object, or ``None`` if the user does not exist.
+
+		Raises:
+			ApiError: ``discord_unavailable`` if Discord fails.
+		"""
+		return await self._bot_get(f"/users/{user_id}")
+
 	async def bot_user_id(self) -> int:
 		"""Get the bot's own user ID, fetched once.
 

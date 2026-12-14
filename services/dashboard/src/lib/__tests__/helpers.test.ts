@@ -1,0 +1,124 @@
+// Run with `node --test src/lib/__tests__/helpers.test.ts`.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { caseFlags, caseFromFlags, parseAutoModSettings, quoteLargeSnowflakeInts } from "../automod.ts";
+import { isEqual } from "../equal.ts";
+import { isSnowflake, roleColorHex, sortGuilds } from "../guilds.ts";
+import { levelProgressFromTotalXp, totalXpForLevel } from "../leveling.ts";
+import { ALL_LOG_EVENTS, computeModulesDiff, expandEnabledModules, logEventLabel } from "../log-events.ts";
+import { allUndoneChecksDismissed } from "../setup-dismissal.ts";
+
+test("quoteLargeSnowflakeInts keeps 19-digit IDs exact and leaves strings and small numbers alone", () => {
+  const raw =
+    '{"bypasses":{"global":{"users":[1234567890123456789, 987654321098765432]}},"limit":5,"window":6.5,"text":"id 1234567890123456789 \\" 1234567890123456789"}';
+  const parsed = JSON.parse(quoteLargeSnowflakeInts(raw));
+  assert.deepEqual(parsed.bypasses.global.users, ["1234567890123456789", "987654321098765432"]);
+  assert.equal(parsed.limit, 5);
+  assert.equal(parsed.window, 6.5);
+  assert.equal(parsed.text, 'id 1234567890123456789 " 1234567890123456789');
+});
+
+test("parseAutoModSettings fills defaults and keeps what is set", () => {
+  const empty = parseAutoModSettings(undefined);
+  assert.equal(empty.rules.spam.max_messages, 5);
+  assert.equal(empty.actions.default.mute_duration, "5m");
+  assert.deepEqual(empty.bypasses.features.lines.roles, []);
+
+  const set = parseAutoModSettings({
+    rules: { phrase: { enabled: true, phrases: ["a"] }, mention: { limit: "x" } },
+    actions: { default: { case: "warn" }, features: { spam: { case: null, notify: false } } },
+  });
+  assert.deepEqual(set.rules.phrase, { enabled: true, phrases: ["a"] });
+  assert.equal(set.rules.mention.limit, 5);
+  assert.equal(set.actions.default.case, "warn");
+  assert.deepEqual(set.actions.features, { spam: { case: null, notify: false } });
+});
+
+test("a mute is also a case, and non-mute actions survive toggling mute", () => {
+  assert.deepEqual(caseFlags("mute"), { createCase: true, mute: true });
+  assert.equal(caseFromFlags(false, true), "mute");
+  assert.equal(caseFromFlags(true, false), "warn");
+  assert.equal(caseFromFlags(true, false, "kick"), "kick");
+  assert.equal(caseFromFlags(true, false, "ban"), "ban");
+  assert.equal(caseFromFlags(false, false, "ban"), null);
+});
+
+test("level progress matches shared/schemas/api/leveling.py", () => {
+  assert.deepEqual(levelProgressFromTotalXp(0), { level: 0, currentXp: 0, neededXp: 100, totalXp: 0 });
+  assert.equal(levelProgressFromTotalXp(99).level, 0);
+  assert.equal(levelProgressFromTotalXp(100).level, 1);
+  assert.deepEqual(levelProgressFromTotalXp(255), { level: 2, currentXp: 0, neededXp: 220, totalXp: 255 });
+  assert.equal(levelProgressFromTotalXp(475).level, 3);
+  assert.equal(totalXpForLevel(10), 4675);
+});
+
+test("log modules: wildcard, diff and labels", () => {
+  assert.equal(ALL_LOG_EVENTS.length, 50);
+  assert.equal(expandEnabledModules(["*"]).size, 50);
+  const some = expandEnabledModules(["on_member_join", "on_member_ban"]);
+  assert.deepEqual(computeModulesDiff(some, new Set(["on_member_join", "on_thread_create"])), {
+    enable: ["on_thread_create"],
+    disable: ["on_member_ban"],
+  });
+  assert.deepEqual(computeModulesDiff(some, new Set(ALL_LOG_EVENTS)), { enable: ["*"], disable: [] });
+  assert.deepEqual(computeModulesDiff(expandEnabledModules(["*"]), expandEnabledModules(["*"])), { enable: [], disable: [] });
+  assert.equal(logEventLabel("on_raw_integration_delete"), "Integration delete");
+  assert.equal(logEventLabel("on_automod_action"), "AutoMod action");
+});
+
+test("log events match LOG_MODULES in the schema", async () => {
+  const { readFileSync } = await import("node:fs");
+  const python = readFileSync(new URL("../../../../../shared/schemas/api/log.py", import.meta.url), "utf8");
+  const block = python.slice(python.indexOf("LOG_MODULES: frozenset"), python.indexOf("_WEBHOOK_URL_RE"));
+  const modules = [...block.matchAll(/"(on_\w+)"/g)].map((match) => match[1]);
+  assert.deepEqual([...ALL_LOG_EVENTS].sort(), modules.sort());
+});
+
+test("sortGuilds and roleColorHex", () => {
+  const guilds = [
+    { name: "Zeta", is_in_server: false },
+    { name: "beta", is_in_server: true },
+    { name: "Alpha", is_in_server: false },
+    { name: "Árpád", is_in_server: true },
+  ];
+  assert.deepEqual(sortGuilds(guilds, "hu").map((g) => g.name), ["Árpád", "beta", "Alpha", "Zeta"]);
+  assert.equal(roleColorHex(0), "#99aab5");
+  assert.equal(roleColorHex(0x00ff00), "#00ff00");
+});
+
+test("isEqual compares drafts structurally", () => {
+  assert.ok(isEqual({ a: [1, 2], s: new Set(["x"]) }, { a: [1, 2], s: new Set(["x"]), b: undefined }));
+  assert.ok(!isEqual([1, 2], [2, 1]));
+  assert.ok(!isEqual(new Set(["x"]), new Set(["y"])));
+  assert.ok(!isEqual(null, {}));
+});
+
+test("isSnowflake matches the API's unsigned 64-bit snowflake rules", () => {
+  assert.ok(isSnowflake("0"));
+  assert.ok(isSnowflake("1234567890123456789"));
+  assert.ok(isSnowflake("18446744073709551615"));
+  assert.ok(!isSnowflake("18446744073709551616"));
+  assert.ok(!isSnowflake(""));
+  assert.ok(!isSnowflake("abc"));
+  assert.ok(!isSnowflake("-1"));
+});
+
+test("allUndoneChecksDismissed only hides the badge when every unmet check is dismissed", () => {
+  const unmet = {
+    is_setup: false,
+    mfa_required: true,
+    verification_enabled: true,
+    everyone_no_mod_perms: true,
+    everyone_read_history: true,
+    single_admin_role: false,
+    everyone_no_external_apps: false,
+  };
+  assert.equal(allUndoneChecksDismissed(unmet, []), false);
+  assert.equal(allUndoneChecksDismissed(unmet, ["single_admin_role"]), false);
+  assert.equal(allUndoneChecksDismissed(unmet, ["single_admin_role", "everyone_no_external_apps"]), true);
+  assert.equal(allUndoneChecksDismissed(unmet, ["mfa_required", "single_admin_role", "everyone_no_external_apps"]), true);
+  assert.equal(
+    allUndoneChecksDismissed({ ...unmet, is_setup: true, single_admin_role: true, everyone_no_external_apps: true }, []),
+    false,
+  );
+});

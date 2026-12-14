@@ -1,26 +1,106 @@
 @import "tailwindcss";
+@import "./design-system/tokens.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  body {
+    @apply bg-bg text-text font-sans antialiased;
+    /* The dashboard reads like an app: only content worth copying is selectable. */
+    user-select: none;
+    -webkit-user-select: none;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  input,
+  textarea,
+  code,
+  pre,
+  table {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  button:not(:disabled),
+  [role="switch"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.16) transparent;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .fm-check {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    border: 1.5px solid rgb(255 255 255 / 0.35);
+    border-radius: 0.25rem;
+    transition:
+      background-color 150ms,
+      border-color 150ms;
+    cursor: pointer;
+  }
+  .fm-check:hover {
+    border-color: rgb(255 255 255 / 0.6);
+  }
+  .fm-check:checked {
+    background: var(--color-btn);
+    border-color: var(--color-primary);
+  }
+  .fm-check:checked::after {
+    content: "";
+    width: 0.25rem;
+    height: 0.5rem;
+    margin-top: -0.125rem;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .fm-check:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .fm-fade-in {
+    animation: fm-fade-in 180ms ease-out;
+  }
+}
+
+@keyframes fm-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (min-width: 1280px) {
+  html {
+    font-size: 120%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }

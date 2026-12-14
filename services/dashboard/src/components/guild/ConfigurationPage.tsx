@@ -1,0 +1,600 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { components } from "@fm01/api";
+import { channelOptions, languageOptions } from "@/components/guild/HomePage";
+import {
+  AddButton,
+  Button,
+  Card,
+  DataTable,
+  Divider,
+  EmojiGlyph,
+  EmojiPicker,
+  Field,
+  InlineNotice,
+  MultiSelect,
+  NumberStepper,
+  PageTitle,
+  Section,
+  Select,
+  SubSection,
+  TextArea,
+  TextInput,
+  Toggle,
+  ToggleRow,
+  UnsavedChangesBar,
+  useAction,
+  useDirtyState,
+  useUiCopy,
+  VolumeIcon,
+  XIcon,
+  type SelectOption,
+} from "@/components/ui";
+import { isEqual } from "@/lib/equal";
+import { getStarboardBlocksAction, saveConfigPageAction, unblockStarboardAction } from "@/lib/guild-actions";
+import type { Dictionary } from "@/lib/i18n";
+
+type S = components["schemas"];
+type Copy = Dictionary["pages"]["config"];
+type Common = Dictionary["common"];
+
+type Greeting = { enabled: boolean; channel_id: string | null; message: string };
+type Settings = {
+  prefix: { prefix: string; mention: boolean };
+  locale: string | null;
+  join: Greeting;
+  leave: Greeting;
+  namedays: Greeting;
+  suggestions: { channel_id: string | null; threads: boolean };
+};
+type Draft = Settings & { serverStats: S["StatsChannel"][]; starboards: S["Starboard"][] };
+
+const METRICS = ["members", "humans", "bots", "online", "roles", "channels", "boosts"] as const;
+const MAX_STATS_CHANNELS = 5;
+const MAX_STARBOARDS = 5;
+const BOARD_NAME = /^[a-z0-9_-]{1,32}$/;
+
+type Props = {
+  guildId: string;
+  settings: Settings;
+  stats: S["StatsChannel"][];
+  starboards: S["Starboard"][];
+  channels: S["GuildChannel"][];
+  emojis: S["GuildEmoji"][];
+  title: string;
+  copy: Copy;
+  common: Common;
+  unsaved: Dictionary["unsaved"];
+  genericError: string;
+};
+
+export default function ConfigurationPage(props: Props) {
+  const { guildId, settings, stats, starboards, channels, title, copy, common, unsaved, genericError } = props;
+  const form = useDirtyState<Draft>({ ...settings, serverStats: stats, starboards });
+  const { draft, saved } = form;
+  const action = useAction(genericError);
+
+  // Boards deleted here. A board that appeared on the server while the form was dirty is not in the draft either,
+  // and must survive the save.
+  const removedBoards = useRef(new Set<string>());
+
+  function set<K extends keyof Draft>(key: K, value: Draft[K]) {
+    form.setDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  const messageChannels = channelOptions(channels, ["text", "news"]);
+  // An empty box clears the stored message.
+  const greeting = (value: Greeting) => ({ ...value, message: value.message || null });
+
+  function save() {
+    const sent = draft;
+    const changed = <K extends keyof Draft>(key: K) => !isEqual(sent[key], saved[key]);
+    action.run(
+      () =>
+        saveConfigPageAction(guildId, {
+          ...(changed("prefix") && { prefix: sent.prefix }),
+          ...(changed("locale") && { locale: sent.locale }),
+          ...(changed("join") && { join: greeting(sent.join) }),
+          ...(changed("leave") && { leave: greeting(sent.leave) }),
+          ...(changed("namedays") && { namedays: greeting(sent.namedays) }),
+          ...(changed("suggestions") && { suggestions: sent.suggestions }),
+          ...(changed("serverStats") && { serverStats: sent.serverStats }),
+          ...(changed("starboards") && { starboards: diffStarboards(saved.starboards, sent.starboards, removedBoards.current) }),
+        }),
+      () => {
+        removedBoards.current.clear();
+        form.markSaved(sent, sent);
+      },
+    );
+  }
+
+  function greetingFields(key: "join" | "leave" | "namedays", maxLength: number, placeholder: string) {
+    const value = draft[key];
+    return (
+      <>
+        <Field label={common.channel}>
+          <Select
+            options={messageChannels}
+            value={value.channel_id}
+            onChange={(channel_id) => set(key, { ...value, channel_id })}
+            placeholder={common.selectChannel}
+          />
+        </Field>
+        <Field label={common.message}>
+          <TextArea value={value.message} onChange={(message) => set(key, { ...value, message })} maxLength={maxLength} placeholder={placeholder} />
+        </Field>
+      </>
+    );
+  }
+
+  const greetingToggle = (key: "join" | "leave" | "namedays", label: string) => (
+    <Toggle aria-label={label} checked={draft[key].enabled} onChange={(enabled) => set(key, { ...draft[key], enabled })} />
+  );
+
+  return (
+    <>
+      <PageTitle>{title}</PageTitle>
+
+      <Section id="prefix" title={copy.prefix} description={copy.prefixDescription}>
+        <TextInput
+          aria-label={copy.prefix}
+          value={draft.prefix.prefix}
+          onChange={(prefix) => set("prefix", { ...draft.prefix, prefix })}
+          minLength={1}
+          maxLength={10}
+        />
+        <ToggleRow
+          title={copy.mention}
+          subtitle={copy.mentionDescription}
+          checked={draft.prefix.mention}
+          onChange={(mention) => set("prefix", { ...draft.prefix, mention })}
+        />
+      </Section>
+
+      <Divider />
+
+      <Section id="language" title={copy.language} description={copy.languageDescription}>
+        <Select
+          aria-label={copy.language}
+          options={languageOptions}
+          value={draft.locale}
+          onChange={(locale) => set("locale", locale)}
+          placeholder={common.select}
+          clearable
+        />
+      </Section>
+
+      <Divider />
+
+      <Section id="greetings" title={copy.greetings} description={copy.greetingsDescription}>
+        <SubSection title={copy.joinMessage} action={greetingToggle("join", copy.joinMessage)}>
+          {greetingFields("join", 2000, copy.joinPlaceholder)}
+        </SubSection>
+        <SubSection title={copy.leaveMessage} action={greetingToggle("leave", copy.leaveMessage)}>
+          {greetingFields("leave", 2000, copy.leavePlaceholder)}
+        </SubSection>
+      </Section>
+
+      <Divider />
+
+      <Section id="namedays" title={copy.namedays} description={copy.namedaysDescription} action={greetingToggle("namedays", copy.namedays)}>
+        {greetingFields("namedays", 500, copy.namedayPlaceholder)}
+      </Section>
+
+      <Divider />
+
+      <ServerStats {...props} stats={draft.serverStats} onChange={(serverStats) => set("serverStats", serverStats)} />
+
+      <Divider />
+
+      <Section id="suggestions" title={copy.suggestions} description={copy.suggestionsDescription}>
+        <Field label={common.channel}>
+          <Select
+            options={channelOptions(channels, ["text"])}
+            value={draft.suggestions.channel_id}
+            onChange={(channel_id) => set("suggestions", { ...draft.suggestions, channel_id })}
+            placeholder={common.selectChannel}
+            clearable
+          />
+        </Field>
+        <ToggleRow
+          title={copy.threads}
+          checked={draft.suggestions.threads}
+          onChange={(threads) => set("suggestions", { ...draft.suggestions, threads })}
+        />
+      </Section>
+
+      <Divider />
+
+      <Starboards
+        {...props}
+        starboards={draft.starboards}
+        savedNames={saved.starboards.map((board) => board.name)}
+        onChange={(starboards) => set("starboards", starboards)}
+        onDelete={(name) => {
+          removedBoards.current.add(name);
+          set("starboards", draft.starboards.filter((board) => board.name !== name));
+        }}
+      />
+
+      <UnsavedChangesBar
+        dirty={form.isDirty}
+        saving={action.pending}
+        error={action.error}
+        copy={unsaved}
+        onReset={() => {
+          removedBoards.current.clear();
+          form.reset();
+          action.clearError();
+        }}
+        onSave={save}
+      />
+    </>
+  );
+}
+
+function diffStarboards(saved: S["Starboard"][], draft: S["Starboard"][], removed: Set<string>) {
+  const before = new Map(saved.map((board) => [board.name, board]));
+  return {
+    deleted: saved.filter((board) => removed.has(board.name) && !draft.some((other) => other.name === board.name)).map((board) => board.name),
+    created: draft.filter((board) => !before.has(board.name)),
+    updated: draft.flatMap((board) => {
+      const old = before.get(board.name);
+      if (!old || isEqual(board, old)) return [];
+      const patch: S["StarboardUpdate"] = Object.fromEntries(
+        Object.entries(board).filter(([key, value]) => !isEqual(value, old[key as keyof S["Starboard"]])),
+      );
+      return [{ name: board.name, patch }];
+    }),
+  };
+}
+
+function ServerStats({ stats, onChange, channels, copy, common }: Props & { onChange: (stats: S["StatsChannel"][]) => void }) {
+  const ui = useUiCopy();
+  const [channelId, setChannelId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<S["StatsChannel"]["metric"] | null>(null);
+  const [template, setTemplate] = useState("");
+
+  const metric = picked ?? METRICS.find((item) => !stats.some((stat) => stat.metric === item)) ?? "members";
+  const full = stats.length >= MAX_STATS_CHANNELS;
+  const channelName = (id: string) => channels.find((channel) => channel.id === id)?.name ?? id;
+  const voiceOptions = channels
+    .filter((channel) => channel.type === "voice" && !stats.some((stat) => stat.channel_id === channel.id))
+    .sort((a, b) => a.position - b.position)
+    .map((channel) => ({ value: channel.id, label: channel.name }));
+  const trimmedTemplate = template.trim();
+  const missingCount = trimmedTemplate.length > 0 && !trimmedTemplate.includes("{count}");
+  // A reset can bring back the picked channel's counter, so the pick is checked against the free channels.
+  const free = voiceOptions.some((option) => option.value === channelId);
+  const canAdd = !full && free && trimmedTemplate.includes("{count}");
+
+  function add() {
+    if (!canAdd || !channelId) return;
+    onChange([...stats, { channel_id: channelId, metric, template: trimmedTemplate }]);
+    setChannelId(null);
+    setPicked(null);
+    setTemplate("");
+  }
+
+  return (
+    <Section id="server-stats" title={copy.serverStats} description={copy.serverStatsDescription}>
+      {stats.length > 0 && (
+        <DataTable
+          aria-label={copy.serverStats}
+          rows={stats}
+          rowKey={(stat) => stat.channel_id}
+          columns={[
+            {
+              key: "channel",
+              header: common.channel,
+              cell: (stat) => (
+                <span className="flex items-center gap-1.5">
+                  <VolumeIcon className="size-3.5 text-text-muted" />
+                  {channelName(stat.channel_id)}
+                </span>
+              ),
+            },
+            { key: "metric", header: copy.metric, cell: (stat) => copy.metrics[stat.metric] },
+            { key: "template", header: copy.template, cell: (stat) => stat.template },
+            {
+              key: "remove",
+              header: <span className="sr-only">{common.delete}</span>,
+              className: "w-10 text-right",
+              cell: (stat) => (
+                <button
+                  type="button"
+                  aria-label={ui.remove.replace("{name}", channelName(stat.channel_id))}
+                  onClick={() => onChange(stats.filter((other) => other !== stat))}
+                  className="text-text-muted hover:text-text"
+                >
+                  <XIcon />
+                </button>
+              ),
+            },
+          ]}
+        />
+      )}
+      <Card>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <Field label={common.channel}>
+            <Select options={voiceOptions} value={channelId} onChange={setChannelId} placeholder={common.selectChannel} disabled={full} />
+          </Field>
+          <Field label={copy.metric}>
+            <Select
+              options={METRICS.map((item) => ({ value: item, label: copy.metrics[item] }))}
+              value={metric}
+              onChange={setPicked}
+              disabled={full}
+            />
+          </Field>
+        </div>
+        <Field label={copy.template} error={missingCount ? copy.templateCountError : undefined}>
+          {/* The button sits in the input's row, so an error below doesn't move it. */}
+          <div className="flex gap-2">
+            <TextInput
+              className="min-w-0 flex-1"
+              value={template}
+              onChange={setTemplate}
+              onKeyDown={(event) => event.key === "Enter" && add()}
+              maxLength={100}
+              placeholder={`${copy.metrics[metric]}: {count}`}
+              disabled={full}
+            />
+            <AddButton onClick={add} disabled={!canAdd} />
+          </div>
+        </Field>
+      </Card>
+      <p className="text-[0.6875rem] text-text-muted">{copy.metricsHint}</p>
+    </Section>
+  );
+}
+
+type StarboardsProps = Props & {
+  savedNames: string[];
+  onChange: (starboards: S["Starboard"][]) => void;
+  onDelete: (name: string) => void;
+};
+
+function Starboards(props: StarboardsProps) {
+  const { starboards, onChange, channels, emojis, copy, common } = props;
+  // `undefined` opens the first board, `null` the form for a new one.
+  const [selected, setSelected] = useState<string | null | undefined>(undefined);
+  const board = selected === null ? null : (starboards.find((item) => item.name === selected) ?? starboards[0]);
+  const channelLabel = (id: string) => `# ${channels.find((channel) => channel.id === id)?.name ?? id}`;
+  const replace = (next: S["Starboard"]) => onChange(starboards.map((item) => (item.name === next.name ? next : item)));
+
+  return (
+    <Section id="starboards" title={copy.starboards} description={copy.starboardsDescription}>
+      <DataTable
+        aria-label={copy.starboards}
+        rows={starboards}
+        rowKey={(item) => item.name}
+        selectedKey={board?.name}
+        onRowClick={(item) => setSelected(item.name)}
+        empty={copy.noStarboards}
+        columns={[
+          { key: "name", header: common.name, cell: (item) => item.name },
+          { key: "channel", header: common.channel, cell: (item) => channelLabel(item.channel_id) },
+          { key: "emoji", header: common.emoji, cell: (item) => <EmojiGlyph emoji={item.emoji} emojis={emojis} /> },
+          { key: "minimum", header: copy.minimum, cell: (item) => item.threshold },
+          {
+            key: "age",
+            header: copy.maxAge,
+            className: "whitespace-nowrap",
+            cell: (item) => (item.max_age_days ? copy.days.replace("{count}", String(item.max_age_days)) : common.none),
+          },
+          {
+            key: "on",
+            header: common.on,
+            cell: (item) => (
+              <Toggle aria-label={`${item.name}: ${common.on}`} checked={item.enabled} onChange={(enabled) => replace({ ...item, enabled })} />
+            ),
+          },
+        ]}
+      />
+      {starboards.length < MAX_STARBOARDS && board !== null && (
+        <Button variant="outline" size="sm" className="self-start" onClick={() => setSelected(null)}>
+          {copy.newStarboard}
+        </Button>
+      )}
+      {board === null ? (
+        <NewStarboard
+          {...props}
+          onAdd={(added) => {
+            onChange([...starboards, added]);
+            setSelected(added.name);
+          }}
+          onCancel={() => setSelected(undefined)}
+        />
+      ) : (
+        board && (
+          <StarboardEditor
+            key={board.name}
+            {...props}
+            board={board}
+            onEdit={replace}
+            onRemove={() => {
+              props.onDelete(board.name);
+              setSelected(undefined);
+            }}
+          />
+        )
+      )}
+    </Section>
+  );
+}
+
+const newBoard: S["Starboard"] = {
+  name: "",
+  channel_id: "",
+  emoji: "⭐",
+  threshold: 3,
+  enabled: true,
+  channel_mode: "blocklist",
+  channel_ids: [],
+  max_age_days: null,
+};
+
+/** A board being written, staged into the page's draft once it is complete. */
+function NewStarboard({ onAdd, onCancel, ...props }: StarboardsProps & { onAdd: (board: S["Starboard"]) => void; onCancel: () => void }) {
+  const { starboards, common } = props;
+  const [value, setValue] = useState(newBoard);
+  const valid =
+    BOARD_NAME.test(value.name) &&
+    !!value.channel_id &&
+    starboards.length < MAX_STARBOARDS &&
+    !starboards.some((item) => item.name === value.name);
+
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <Field label={common.name} hint="a-z 0-9 _ - (1–32)">
+            <TextInput value={value.name} onChange={(name) => setValue((current) => ({ ...current, name }))} maxLength={32} />
+          </Field>
+        </div>
+        <Toggle aria-label={common.on} checked={value.enabled} onChange={(enabled) => setValue((current) => ({ ...current, enabled }))} />
+      </div>
+      <StarboardFields {...props} value={value} onEdit={setValue} />
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => onAdd(value)} disabled={!valid}>
+          {common.add}
+        </Button>
+        <Button variant="ghost" onClick={onCancel}>
+          {common.cancel}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+/** One board of the draft. */
+function StarboardEditor({
+  board,
+  onEdit,
+  onRemove,
+  ...props
+}: StarboardsProps & { board: S["Starboard"]; onEdit: (board: S["Starboard"]) => void; onRemove: () => void }) {
+  const { guildId, savedNames, copy, common, genericError } = props;
+
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="min-w-0 truncate text-sm font-semibold">{board.name}</h3>
+        <Toggle aria-label={common.on} checked={board.enabled} onChange={(enabled) => onEdit({ ...board, enabled })} />
+      </div>
+      <StarboardFields {...props} value={board} onEdit={onEdit} />
+      {savedNames.includes(board.name) && <BlockedMessages guildId={guildId} name={board.name} copy={copy} genericError={genericError} />}
+      <Button variant="outline" className="self-start" onClick={onRemove}>
+        {common.delete}
+      </Button>
+    </Card>
+  );
+}
+
+function StarboardFields({
+  value,
+  onEdit,
+  channels,
+  emojis,
+  copy,
+  common,
+}: Props & { value: S["Starboard"]; onEdit: (board: S["Starboard"]) => void }) {
+  const edit = (changes: Partial<S["Starboard"]>) => onEdit({ ...value, ...changes });
+  const filterOptions: SelectOption<string>[] = channelOptions(channels, ["text", "news", "forum"]);
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label={common.channel}>
+          <Select
+            options={channelOptions(channels, ["text"])}
+            value={value.channel_id || null}
+            onChange={(channel_id) => channel_id && edit({ channel_id })}
+            placeholder={common.selectChannel}
+          />
+        </Field>
+        <Field label={common.emoji}>
+          <EmojiPicker value={value.emoji} onChange={(emoji) => emoji && edit({ emoji })} emojis={emojis} placeholder={common.pickEmoji} />
+        </Field>
+        <Field label={copy.threshold}>
+          <NumberStepper value={value.threshold} onChange={(threshold) => threshold !== null && edit({ threshold })} min={1} max={100} />
+        </Field>
+        <Field label={copy.maxAgeDays}>
+          <NumberStepper
+            value={value.max_age_days ?? null}
+            onChange={(max_age_days) => edit({ max_age_days })}
+            min={1}
+            max={3650}
+            nullable
+            placeholder={copy.anyAge}
+          />
+        </Field>
+      </div>
+      <Field label={copy.channels}>
+        <Select
+          options={[
+            { value: "blocklist" as const, label: copy.blocklist },
+            { value: "allowlist" as const, label: copy.allowlist },
+          ]}
+          value={value.channel_mode}
+          onChange={(channel_mode) => channel_mode && edit({ channel_mode })}
+        />
+      </Field>
+      <MultiSelect
+        aria-label={copy.channels}
+        options={filterOptions}
+        value={value.channel_ids ?? []}
+        onChange={(channel_ids) => edit({ channel_ids })}
+        placeholder={common.addChannel}
+        max={100}
+      />
+    </>
+  );
+}
+
+/** Messages whose starboard post was removed, which the board won't post again until allowed. */
+function BlockedMessages({ guildId, name, copy, genericError }: { guildId: string; name: string; copy: Copy; genericError: string }) {
+  const action = useAction(genericError);
+  const [blocks, setBlocks] = useState<S["StarboardBlock"][]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getStarboardBlocksAction(guildId, name).then(
+      (result) => (result.ok ? setBlocks(result.data) : setLoadError(result.error)),
+      () => setLoadError(genericError),
+    );
+  }, [guildId, name, genericError]);
+
+  const error = loadError ?? action.error;
+  if (!blocks.length && !error) return null;
+  return (
+    <details>
+      <summary className="cursor-pointer text-xs font-semibold text-text-nav">
+        {copy.blocked} ({blocks.length})
+      </summary>
+      <ul className="mt-2 flex flex-col gap-1.5">
+        {blocks.map(({ message_id }) => (
+          <li key={message_id} className="flex items-center justify-between gap-3 text-xs">
+            <code className="truncate select-text">{message_id}</code>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={action.pending}
+              onClick={() =>
+                action.run(
+                  () => unblockStarboardAction(guildId, name, message_id),
+                  () => setBlocks((current) => current.filter((block) => block.message_id !== message_id)),
+                )
+              }
+            >
+              {copy.unblock}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {error && <InlineNotice>{error}</InlineNotice>}
+    </details>
+  );
+}
