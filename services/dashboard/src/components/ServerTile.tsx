@@ -21,7 +21,7 @@ type Props = {
 export default function ServerTile({ id, name, icon, inServer, setup, label, setupHint, href }: Props) {
   const content = (
     <>
-      <span className="relative block size-[72px] overflow-hidden rounded-2xl transition-transform group-hover:-translate-y-1">
+      <span className="relative block size-[4.5rem] overflow-hidden rounded-2xl transition-transform group-hover:-translate-y-1">
         {icon ? (
           <Image
             src={guildIconUrl(id, icon)}

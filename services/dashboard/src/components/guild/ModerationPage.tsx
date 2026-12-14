@@ -317,7 +317,7 @@ function Cases({
             <h3 className="text-sm font-semibold break-words">
               {format(copy.caseTitle, { id: current.case_id, type: typeName(current.type) })}
             </h3>
-            <p className="text-[11px] text-text-muted">
+            <p className="text-[0.6875rem] text-text-muted">
               {format(copy.moderatedBy, {
                 member: name(current.user_id),
                 moderator: name(current.moderator_id),
@@ -469,7 +469,7 @@ function LengthRange({
 }) {
   const field = useField();
   return (
-    <div className={`flex h-[38px] items-center gap-1.5 px-3 ${fieldBox}`}>
+    <div className={`flex h-[2.375rem] items-center gap-1.5 px-3 ${fieldBox}`}>
       <LengthInput id={field?.id} label={copy.minLength} value={min} lowest={0} onChange={onMin} />
       <span className="text-text-muted">–</span>
       <LengthInput label={copy.maxLength} value={max} lowest={1} onChange={onMax} />

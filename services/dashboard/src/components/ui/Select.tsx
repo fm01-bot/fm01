@@ -69,7 +69,7 @@ function OptionList<T extends string | number>({
           {selected(option.value) && <CheckIcon className="mr-1 size-3.5 shrink-0 text-primary" />}
         </li>
       ))}
-      {options.length === 0 && <li className="px-2.5 py-2 text-[13px] text-text-muted">{copy.noResults}</li>}
+      {options.length === 0 && <li className="px-2.5 py-2 text-[0.8125rem] text-text-muted">{copy.noResults}</li>}
     </ul>
   );
 }
@@ -113,7 +113,7 @@ export function Select<T extends string | number>(props: SelectProps<T>) {
 
   return (
     <div className="relative min-w-0" {...listbox.rootProps} onKeyDown={listbox.onKeyDown}>
-      <div className={`flex h-[38px] items-center gap-2 pr-3 ${fieldBox} ${disabled ? "opacity-50" : ""}`}>
+      <div className={`flex h-[2.375rem] items-center gap-2 pr-3 ${fieldBox} ${disabled ? "opacity-50" : ""}`}>
         <button
           type="button"
           id={field?.id ?? `${listbox.listId}-trigger`}
@@ -130,7 +130,7 @@ export function Select<T extends string | number>(props: SelectProps<T>) {
             event.currentTarget.focus();
             toggle();
           }}
-          className="flex h-full min-w-0 flex-1 items-center pl-3 text-left outline-none has-[[data-chip]]:pl-[5px] disabled:cursor-not-allowed"
+          className="flex h-full min-w-0 flex-1 items-center pl-3 text-left outline-none has-[[data-chip]]:pl-[0.3125rem] disabled:cursor-not-allowed"
         >
           <span id={valueId} className={`truncate has-[[data-chip]]:flex ${selected ? "" : "text-text-muted"}`}>
             {selected ? (selected.content ?? selected.label) : (props.placeholder ?? copy.select)}
@@ -216,7 +216,7 @@ export function MultiSelect<T extends string | number>(props: MultiSelectProps<T
         {props.renderChip ? (
           props.renderChip(item, remove)
         ) : (
-          <span className="inline-flex h-[26px] items-center gap-1.5 rounded-md bg-fill px-2 text-[13px]">
+          <span data-chip="" className="inline-flex h-[1.625rem] items-center gap-1.5 rounded-md bg-fill px-2 text-[0.8125rem]">
             <span className="truncate">{label}</span>
             <button type="button" onClick={remove} aria-label={copy.remove.replace("{name}", label)} className="text-text-muted hover:text-text">
               <XIcon className="size-3" />
@@ -230,7 +230,7 @@ export function MultiSelect<T extends string | number>(props: MultiSelectProps<T
   return (
     <div className="relative flex min-w-0 flex-col gap-2" {...listbox.rootProps}>
       {mobileChipsAbove && value.length > 0 && <div className="flex flex-wrap gap-1.5 sm:hidden">{chips}</div>}
-      <div className={`flex min-h-[38px] items-center gap-2 py-[5px] pr-3 pl-[5px] ${fieldBox} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+      <div className={`flex min-h-[2.375rem] items-center gap-2 py-[0.3125rem] pr-3 pl-[0.3125rem] ${fieldBox} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           <span className={mobileChipsAbove ? "hidden sm:contents" : "contents"}>{chips}</span>
           <input
@@ -254,7 +254,7 @@ export function MultiSelect<T extends string | number>(props: MultiSelectProps<T
               if (event.key === "Backspace" && !query && value.length) onChange(value.slice(0, -1));
               else listbox.onKeyDown(event);
             }}
-            className="h-[26px] min-w-24 flex-1 bg-transparent pl-1.5 outline-none placeholder:text-text-muted"
+            className="h-[1.625rem] min-w-24 flex-1 bg-transparent pl-1.5 outline-none placeholder:text-text-muted"
           />
         </div>
         {value.length > 0 && !disabled && (

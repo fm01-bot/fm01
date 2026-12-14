@@ -175,7 +175,7 @@ export default function SocialsPage({
             },
           ]}
         />
-        <p className="text-[11px] text-text-muted">
+        <p className="text-[0.6875rem] text-text-muted">
           {copy.used.replace("{count}", String(rows.length)).replace("{total}", String(MAX_ALERTS))}
         </p>
       </Section>

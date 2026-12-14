@@ -4,7 +4,7 @@ import { createContext, useContext, useId, type ReactNode } from "react";
 import { AlertCircleIcon, CheckIcon } from "./Icons";
 
 export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className="mb-6 text-[26px] font-bold leading-tight">{children}</h1>;
+  return <h1 className="mb-6 text-[1.625rem] font-bold leading-tight">{children}</h1>;
 }
 
 type SectionProps = {
@@ -25,7 +25,7 @@ export function Section({ id, title, description, action, children }: SectionPro
           <h2 className="text-lg font-semibold">{title}</h2>
           {action}
         </div>
-        {description && <p className="text-[13px] leading-snug text-text-secondary">{description}</p>}
+        {description && <p className="text-[0.8125rem] leading-snug text-text-secondary">{description}</p>}
       </div>
       {children}
     </section>
@@ -65,7 +65,7 @@ export function Field({ label, hint, error, children }: { label: ReactNode; hint
         </label>
         {children}
         {note && (
-          <p id={noteId} className={`text-[11px] ${error ? "text-error" : "text-text-muted"}`}>
+          <p id={noteId} className={`text-[0.6875rem] ${error ? "text-error" : "text-text-muted"}`}>
             {note}
           </p>
         )}
@@ -85,7 +85,7 @@ export function Card({ className = "", children }: { className?: string; childre
 export function StatCard({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div className="min-w-0 flex-1 rounded-lg border border-field-border bg-field-fill px-3 py-2.5">
-      <div className="text-[11px] text-text-muted">{label}</div>
+      <div className="text-[0.6875rem] text-text-muted">{label}</div>
       <div className="truncate text-lg font-bold">{value}</div>
     </div>
   );
@@ -96,7 +96,7 @@ export function InlineNotice({ kind = "error", children }: { kind?: "error" | "s
   return (
     <p
       role={kind === "error" ? "alert" : "status"}
-      className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-[13px] ${
+      className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-[0.8125rem] ${
         kind === "error" ? "border-error/40 bg-error/10 text-error" : "border-save-green/50 bg-save-green/15 text-text"
       }`}
     >

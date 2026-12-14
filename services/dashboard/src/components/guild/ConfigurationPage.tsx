@@ -345,7 +345,7 @@ function ServerStats({ stats, onChange, channels, copy, common }: Props & { onCh
           </div>
         </Field>
       </Card>
-      <p className="text-[11px] text-text-muted">{copy.metricsHint}</p>
+      <p className="text-[0.6875rem] text-text-muted">{copy.metricsHint}</p>
     </Section>
   );
 }

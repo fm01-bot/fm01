@@ -216,10 +216,10 @@ export default function LoggingPage(props: Props) {
             aria-label={copy.searchEvents}
             suffix={<SearchIcon />}
           />
-          <div className="mt-2 flex max-h-[380px] flex-col gap-2 overflow-y-auto">
+          <div className="mt-2 flex max-h-[23.75rem] flex-col gap-2 overflow-y-auto">
             {shown.map((category) => (
               <fieldset key={category.key} className="flex flex-col items-start gap-1.5">
-                <legend className="mb-1.5 flex w-full justify-between pr-1 text-[11px] font-semibold text-text-muted">
+                <legend className="mb-1.5 flex w-full justify-between pr-1 text-[0.6875rem] font-semibold text-text-muted">
                   <span>{copy.categories[category.key]}</span>
                   <span>
                     {category.events.filter((event) => form.draft.modules.has(event)).length} / {category.events.length}

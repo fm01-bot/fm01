@@ -11,7 +11,7 @@ import { useField } from "./Field";
 import { ChevronDownIcon, XIcon } from "./Icons";
 import { useListbox } from "./popover";
 
-const chip = "inline-flex h-[26px] max-w-full items-center gap-1.5 rounded-md px-2 text-[13px]";
+const chip = "inline-flex h-[1.625rem] max-w-full items-center gap-1.5 rounded-md px-2 text-[0.8125rem]";
 
 function RemoveButton({ name, onRemove }: { name: string; onRemove: () => void }) {
   const copy = useUiCopy();
@@ -79,7 +79,7 @@ export function TagInput({
   }
 
   return (
-    <div className={`flex min-h-[38px] flex-wrap items-center gap-1.5 p-[5px] ${fieldBox} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+    <div className={`flex min-h-[2.375rem] flex-wrap items-center gap-1.5 p-[0.3125rem] ${fieldBox} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
       {value.map((tag) => (
         <TagChip key={tag} onRemove={() => onChange(value.filter((other) => other !== tag))}>
           {tag}
@@ -100,7 +100,7 @@ export function TagInput({
             add();
           } else if (event.key === "Backspace" && !text && value.length) onChange(value.slice(0, -1));
         }}
-        className="h-[26px] min-w-28 flex-1 bg-transparent pl-1.5 outline-none placeholder:text-text-muted"
+        className="h-[1.625rem] min-w-28 flex-1 bg-transparent pl-1.5 outline-none placeholder:text-text-muted"
       />
     </div>
   );
@@ -124,7 +124,7 @@ export function EmojiGlyph({ emoji, emojis = [] }: { emoji: string; emojis?: Cus
       width={18}
       height={18}
       unoptimized={custom?.animated}
-      className="inline-block size-[18px]"
+      className="inline-block size-[1.125rem]"
     />
   );
 }
@@ -177,7 +177,7 @@ export function EmojiPicker({
           event.currentTarget.focus();
           listbox.setOpen(!listbox.open);
         }}
-        className={`flex h-[38px] w-full items-center justify-between gap-2 px-3 disabled:opacity-50 ${fieldBox}`}
+        className={`flex h-[2.375rem] w-full items-center justify-between gap-2 px-3 disabled:opacity-50 ${fieldBox}`}
       >
         {value ? <EmojiGlyph emoji={value} emojis={emojis} /> : <span className="truncate text-text-muted">{placeholder ?? copy.select}</span>}
         <ChevronDownIcon className="size-4 text-text-muted" />

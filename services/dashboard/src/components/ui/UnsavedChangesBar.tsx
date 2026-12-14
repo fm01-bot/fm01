@@ -56,11 +56,11 @@ export function UnsavedChangesBar({
       <div
         aria-hidden={!dirty}
         inert={!dirty}
-        className={`flex w-full max-w-[640px] items-center justify-between gap-4 rounded-xl border border-white/10 bg-bar px-4 py-2.5 shadow-2xl transition-[opacity,translate,scale] duration-200 ease-out sm:gap-6 ${
+        className={`flex w-full max-w-[40rem] items-center justify-between gap-4 rounded-xl border border-white/10 bg-bar px-4 py-2.5 shadow-2xl transition-[opacity,translate,scale] duration-200 ease-out sm:gap-6 ${
           dirty ? "pointer-events-auto translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-4 scale-[0.98] opacity-0"
         }`}
       >
-        <div className="min-w-0 text-[13px] font-semibold">
+        <div className="min-w-0 text-[0.8125rem] font-semibold">
           <p>{copy.message}</p>
           {error && (
             <p role="alert" className="font-normal text-error">
@@ -69,14 +69,14 @@ export function UnsavedChangesBar({
           )}
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <button type="button" onClick={onReset} disabled={saving} className="text-[13px] text-primary hover:underline disabled:opacity-50">
+          <button type="button" onClick={onReset} disabled={saving} className="text-[0.8125rem] text-primary hover:underline disabled:opacity-50">
             {copy.reset}
           </button>
           <button
             type="button"
             onClick={onSave}
             disabled={saving}
-            className="h-[32px] rounded-lg bg-save-green px-3.5 text-[13px] font-semibold text-white hover:bg-save-green-hover disabled:opacity-60"
+            className="h-8 rounded-lg bg-save-green px-3.5 text-[0.8125rem] font-semibold text-white hover:bg-save-green-hover disabled:opacity-60"
           >
             {saving ? copy.saving : copy.save}
           </button>

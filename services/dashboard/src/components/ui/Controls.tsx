@@ -23,7 +23,7 @@ export function TextInput({ value, onChange, prefix, suffix, onClear, id, classN
   const field = useField();
   const copy = useUiCopy();
   return (
-    <div className={`flex h-[38px] items-center gap-2 px-3 ${fieldBox} ${props.disabled ? "opacity-50" : ""} ${className}`}>
+    <div className={`flex h-[2.375rem] items-center gap-2 px-3 ${fieldBox} ${props.disabled ? "opacity-50" : ""} ${className}`}>
       {prefix && <span className="text-text-muted">{prefix}</span>}
       <input
         id={id ?? field?.id}
@@ -60,7 +60,7 @@ export function TextArea({ value, onChange, id, className = "", ...props }: Text
       rows={1}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className={`field-sizing-content min-h-[38px] w-full resize-none px-3 py-[8px] outline-none placeholder:text-text-muted ${fieldBox} focus:border-primary disabled:opacity-50 ${className}`}
+      className={`field-sizing-content min-h-[2.375rem] w-full resize-none px-3 py-2 outline-none placeholder:text-text-muted ${fieldBox} focus:border-primary disabled:opacity-50 ${className}`}
       {...props}
     />
   );
@@ -111,9 +111,9 @@ export function NumberStepper(props: NumberStepperProps) {
   }
 
   const button =
-    "flex size-[26px] items-center justify-center rounded-md bg-fill hover:bg-fill-hover disabled:opacity-40 disabled:cursor-not-allowed";
+    "flex size-[1.625rem] items-center justify-center rounded-md bg-fill hover:bg-fill-hover disabled:opacity-40 disabled:cursor-not-allowed";
   return (
-    <div className={`flex h-[38px] items-center gap-1.5 pr-1.5 pl-3 ${fieldBox} ${disabled ? "opacity-50" : ""}`}>
+    <div className={`flex h-[2.375rem] items-center gap-1.5 pr-1.5 pl-3 ${fieldBox} ${disabled ? "opacity-50" : ""}`}>
       <input
         id={props.id ?? field?.id}
         aria-label={props["aria-label"]}
@@ -197,7 +197,7 @@ export function Checkbox({
   children: ReactNode;
 }) {
   return (
-    <label className="inline-flex items-center gap-2 text-[13px]">
+    <label className="inline-flex items-center gap-2 text-[0.8125rem]">
       <input type="checkbox" className="fm-check" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
       {children}
     </label>
@@ -222,7 +222,7 @@ export function Button({
     <button
       type="button"
       className={`inline-flex items-center justify-center gap-1.5 rounded-lg border font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-        size === "sm" ? "h-[28px] px-2.5 text-xs" : "h-[32px] px-3.5 text-[13px]"
+        size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3.5 text-[0.8125rem]"
       } ${variants[variant]} ${className}`}
       {...props}
     />
@@ -236,7 +236,7 @@ export function AddButton({ label, ...props }: ButtonHTMLAttributes<HTMLButtonEl
     <button
       type="button"
       aria-label={label ?? copy.add}
-      className="flex size-[38px] shrink-0 items-center justify-center rounded-lg bg-btn text-white hover:bg-btn-hover disabled:opacity-50 disabled:cursor-not-allowed"
+      className="flex size-[2.375rem] shrink-0 items-center justify-center rounded-lg bg-btn text-white hover:bg-btn-hover disabled:opacity-50 disabled:cursor-not-allowed"
       {...props}
     >
       <PlusIcon />

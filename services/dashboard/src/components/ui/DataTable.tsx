@@ -33,7 +33,7 @@ export function DataTable<Row>({
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column.key} scope="col" className={`px-3 pt-2.5 pb-1.5 text-[11px] font-semibold whitespace-nowrap text-text-muted ${column.className ?? ""}`}>
+              <th key={column.key} scope="col" className={`px-3 pt-2.5 pb-1.5 text-[0.6875rem] font-semibold whitespace-nowrap text-text-muted ${column.className ?? ""}`}>
                 {column.header}
               </th>
             ))}

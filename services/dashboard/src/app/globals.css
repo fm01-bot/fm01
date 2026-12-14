@@ -43,11 +43,11 @@
     appearance: none;
     display: inline-grid;
     place-content: center;
-    width: 16px;
-    height: 16px;
+    width: 1rem;
+    height: 1rem;
     flex-shrink: 0;
     border: 1.5px solid rgb(255 255 255 / 0.35);
-    border-radius: 4px;
+    border-radius: 0.25rem;
     transition:
       background-color 150ms,
       border-color 150ms;
@@ -62,9 +62,9 @@
   }
   .fm-check:checked::after {
     content: "";
-    width: 4px;
-    height: 8px;
-    margin-top: -2px;
+    width: 0.25rem;
+    height: 0.5rem;
+    margin-top: -0.125rem;
     border: solid #fff;
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
@@ -83,6 +83,12 @@
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+@media (min-width: 1280px) {
+  html {
+    font-size: 120%;
   }
 }
 

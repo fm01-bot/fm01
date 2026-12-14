@@ -305,7 +305,7 @@ function Autonick({
         </div>
         <AddButton onClick={add} disabled={!roleId || !template.trim() || rules.length >= MAX_RULES} />
       </div>
-      <p className="text-[11px] text-text-muted">{copy.placeholders}</p>
+      <p className="text-[0.6875rem] text-text-muted">{copy.placeholders}</p>
     </Section>
   );
 }
