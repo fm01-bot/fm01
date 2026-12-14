@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
@@ -20,40 +20,75 @@ export type GuildShellProps = {
   children: ReactNode;
 };
 
+const DESKTOP_QUERY = "(min-width: 1280px)";
+
+function subscribeDesktop(onChange: () => void) {
+  const mq = window.matchMedia(DESKTOP_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+const getDesktop = () => window.matchMedia(DESKTOP_QUERY).matches;
+const getServerDesktop = () => true;
+
 /**
- * The frame every server page shares: a sidebar (or an icon rail) from `md` up, a top bar with a drawer below it.
- * Sets `--sidebar-width`, which fixed elements such as the unsaved-changes bar use.
+ * The frame every server page shares: a sidebar from `md` up (collapsed by default on tablet `md..xl`, expanded on
+ * desktop `xl+`) and a top bar with a full-screen menu below `md`. Sets `--sidebar-width` for fixed elements.
  */
 export default function GuildShell({ children, ...props }: GuildShellProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const isDesktop = useSyncExternalStore(subscribeDesktop, getDesktop, getServerDesktop);
+  // Scoped to the current breakpoint so resizing across `xl` returns to that viewport's default automatically.
+  const [override, setOverride] = useState<{ forDesktop: boolean; collapsed: boolean } | null>(null);
   const drawer = useRef<HTMLDialogElement>(null);
   const { guild, copy, ui } = props;
   const segment = useSelectedLayoutSegment() ?? "";
 
   useEffect(() => drawer.current?.close(), [segment]);
 
+  const activeOverride = override && override.forDesktop === isDesktop ? override.collapsed : null;
+  const collapsed = activeOverride ?? !isDesktop;
+  const sidebarMode = activeOverride === null ? "auto" : activeOverride ? "collapsed" : "expanded";
+  const headerFade =
+    sidebarMode === "auto"
+      ? "pointer-events-none opacity-0 xl:pointer-events-auto xl:opacity-100"
+      : sidebarMode === "collapsed"
+        ? "pointer-events-none opacity-0"
+        : "opacity-100";
+
   return (
     <UiCopyProvider value={ui}>
-      <div className="min-h-screen" style={{ "--sidebar-width": collapsed ? "68px" : "272px" } as CSSProperties}>
+      <div
+        className={`min-h-screen ${activeOverride === null ? "md:[--sidebar-width:68px] xl:[--sidebar-width:272px]" : ""}`}
+        style={activeOverride === null ? undefined : ({ "--sidebar-width": activeOverride ? "68px" : "272px" } as CSSProperties)}
+      >
         <nav
           aria-label={copy.navLabel}
           className="fixed inset-y-0 left-0 z-20 hidden w-[var(--sidebar-width)] flex-col overflow-hidden bg-surface-sidebar p-3 transition-[width] duration-200 ease-out md:flex"
         >
           <div className="relative mb-2.5 flex h-10 shrink-0 items-center overflow-hidden">
-            <div className={`min-w-0 pr-10 pl-2 transition-opacity duration-150 ${collapsed ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+            <div className={`min-w-0 pr-10 pl-2 transition-opacity duration-150 ${headerFade}`}>
               <GuildName guild={guild} iconSize="size-6" />
             </div>
             <button
               type="button"
-              onClick={() => setCollapsed(!collapsed)}
+              onClick={() => setOverride({ forDesktop: isDesktop, collapsed: !collapsed })}
               aria-label={collapsed ? copy.expandSidebar : copy.collapseSidebar}
               aria-expanded={!collapsed}
               className="absolute top-1 right-1.5 flex size-8 items-center justify-center rounded-md text-text-nav hover:bg-fill hover:text-text focus-visible:-outline-offset-2"
             >
-              {collapsed ? <MenuIcon className="size-5" /> : <PanelLeftCloseIcon className="size-5" />}
+              {sidebarMode === "auto" ? (
+                <>
+                  <MenuIcon className="size-5 xl:hidden" />
+                  <PanelLeftCloseIcon className="hidden size-5 xl:block" />
+                </>
+              ) : collapsed ? (
+                <MenuIcon className="size-5" />
+              ) : (
+                <PanelLeftCloseIcon className="size-5" />
+              )}
             </button>
           </div>
-          <Links {...props} segment={segment} collapsed={collapsed} />
+          <DesktopLinks {...props} segment={segment} collapsed={collapsed} mode={sidebarMode} />
         </nav>
 
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 bg-bg px-4 md:hidden">
@@ -69,28 +104,30 @@ export default function GuildShell({ children, ...props }: GuildShellProps) {
           </button>
         </header>
 
-        {/* A native modal dialog: it traps focus and closes on Escape. A click on the backdrop lands on the dialog. */}
+        {/* A native modal dialog: it traps focus and closes on Escape. */}
         <dialog
           ref={drawer}
           aria-label={copy.navLabel}
           onClick={(event) => {
             if (event.target === event.currentTarget || (event.target as HTMLElement).closest("a")) event.currentTarget.close();
           }}
-          className="m-0 h-dvh max-h-none w-[280px] max-w-[85vw] bg-surface-sidebar p-0 text-text backdrop:bg-black/60 md:hidden"
+          className="m-0 h-dvh max-h-none w-dvw max-w-none border-0 bg-surface-sidebar p-0 text-text backdrop:bg-black/60 md:hidden"
         >
-          <nav aria-label={copy.navLabel} className="flex h-full flex-col overflow-hidden p-3">
-            <div className="mb-2.5 flex h-10 shrink-0 items-center justify-between gap-2 pl-2">
-              <GuildName guild={guild} iconSize="size-6" />
+          <nav aria-label={copy.navLabel} className="flex h-full flex-col overflow-hidden">
+            <div className="relative flex h-14 shrink-0 items-center justify-center px-4">
+              <div className="max-w-full px-10">
+                <GuildName guild={guild} iconSize="size-6" />
+              </div>
               <button
                 type="button"
                 onClick={() => drawer.current?.close()}
                 aria-label={copy.closeMenu}
-                className="flex size-8 shrink-0 items-center justify-center rounded-md text-text-nav hover:bg-fill"
+                className="absolute right-2.5 flex size-10 shrink-0 items-center justify-center rounded-md text-text-nav hover:bg-fill"
               >
-                <XIcon />
+                <XIcon className="size-5" />
               </button>
             </div>
-            <Links {...props} segment={segment} collapsed={false} />
+            <MobileLinks {...props} segment={segment} />
           </nav>
         </dialog>
 
@@ -121,17 +158,19 @@ function GuildName({ guild, iconSize }: { guild: GuildShellProps["guild"]; iconS
   );
 }
 
-function Links({
+function DesktopLinks({
   guild,
   copy,
   homeHref,
   docsHref,
   segment,
   collapsed,
-}: Omit<GuildShellProps, "children" | "ui"> & { segment: string; collapsed: boolean }) {
+  mode,
+}: Omit<GuildShellProps, "children" | "ui"> & { segment: string; collapsed: boolean; mode: "auto" | "collapsed" | "expanded" }) {
   // The same padding collapsed and expanded, so the icons never move: 12 (nav) + 12 + 20 (icon) + 12 + 12 = 68px.
   const row = "flex h-10 items-center gap-3 overflow-hidden rounded-md px-3 text-base whitespace-nowrap transition-colors";
-  const text = `truncate transition-opacity duration-150 ${collapsed ? "opacity-0" : "opacity-100"}`;
+  const textFade = mode === "auto" ? "opacity-0 xl:opacity-100" : mode === "collapsed" ? "opacity-0" : "opacity-100";
+  const text = `truncate transition-opacity duration-150 ${textFade}`;
   const idle = "text-text-nav hover:bg-fill hover:text-text";
   return (
     <>
@@ -140,6 +179,13 @@ function Links({
           const current = segment === module.slug;
           const label = copy.nav[module.index];
           const open = current && !collapsed;
+          const sectionsClass = !current
+            ? "pointer-events-none grid-rows-[0fr] opacity-0"
+            : mode === "auto"
+              ? "pointer-events-none grid-rows-[0fr] opacity-0 xl:pointer-events-auto xl:grid-rows-[1fr] xl:opacity-100"
+              : mode === "expanded"
+                ? "grid-rows-[1fr] opacity-100"
+                : "pointer-events-none grid-rows-[0fr] opacity-0";
           return (
             <li key={module.key}>
               <Link
@@ -154,12 +200,7 @@ function Links({
                 </svg>
                 <span className={text}>{label}</span>
               </Link>
-              <div
-                inert={!open}
-                className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-                  open ? "grid-rows-[1fr] opacity-100" : "pointer-events-none grid-rows-[0fr] opacity-0"
-                }`}
-              >
+              <div inert={!open} className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${sectionsClass}`}>
                 <div className="overflow-hidden">
                   <SectionLinks sections={module.sections} labels={copy.sections} current={current} />
                 </div>
@@ -176,6 +217,47 @@ function Links({
         <a href={docsHref} aria-label={collapsed ? copy.docs : undefined} title={collapsed ? copy.docs : undefined} className={`${row} ${idle}`}>
           <DocsIcon className="size-5 shrink-0" />
           <span className={text}>{copy.docs}</span>
+        </a>
+      </div>
+    </>
+  );
+}
+
+function MobileLinks({
+  guild,
+  copy,
+  homeHref,
+  docsHref,
+  segment,
+}: Omit<GuildShellProps, "children" | "ui"> & { segment: string }) {
+  const row = "flex h-11 w-full max-w-[280px] items-center justify-center rounded-lg px-4 text-center text-lg transition-colors";
+  const idle = "text-text-nav hover:bg-fill hover:text-text";
+  return (
+    <>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-4">
+        <ul className="my-auto flex flex-col items-center gap-1">
+          {GUILD_MODULES.map((module) => {
+            const current = segment === module.slug;
+            return (
+              <li key={module.key} className="flex w-full justify-center">
+                <Link
+                  href={module.slug ? `/${guild.id}/${module.slug}` : `/${guild.id}`}
+                  aria-current={current ? "page" : undefined}
+                  className={`${row} ${current ? "bg-fill font-semibold text-text" : idle}`}
+                >
+                  {copy.nav[module.index]}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <div className="flex shrink-0 flex-col items-center gap-1 border-t border-divider px-6 pt-4 pb-6 font-semibold">
+        <Link href={homeHref} className={`flex h-10 w-full max-w-[280px] items-center justify-center rounded-lg px-4 text-center text-base transition-colors ${idle}`}>
+          {copy.backToServers}
+        </Link>
+        <a href={docsHref} className={`flex h-10 w-full max-w-[280px] items-center justify-center rounded-lg px-4 text-center text-base transition-colors ${idle}`}>
+          {copy.docs}
         </a>
       </div>
     </>
