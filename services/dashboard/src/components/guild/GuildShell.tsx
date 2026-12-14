@@ -34,23 +34,23 @@ export default function GuildShell({ children, ...props }: GuildShellProps) {
 
   return (
     <UiCopyProvider value={ui}>
-      <div className="min-h-screen" style={{ "--sidebar-width": collapsed ? "64px" : "240px" } as CSSProperties}>
+      <div className="min-h-screen" style={{ "--sidebar-width": collapsed ? "68px" : "272px" } as CSSProperties}>
         <nav
           aria-label={copy.navLabel}
           className="fixed inset-y-0 left-0 z-20 hidden w-[var(--sidebar-width)] flex-col overflow-hidden bg-surface-sidebar p-3 transition-[width] duration-200 ease-out md:flex"
         >
-          <div className="relative mb-2 flex h-9 shrink-0 items-center overflow-hidden">
+          <div className="relative mb-2.5 flex h-10 shrink-0 items-center overflow-hidden">
             <div className={`min-w-0 pr-10 pl-2 transition-opacity duration-150 ${collapsed ? "pointer-events-none opacity-0" : "opacity-100"}`}>
-              <GuildName guild={guild} iconSize="size-5" />
+              <GuildName guild={guild} iconSize="size-6" />
             </div>
             <button
               type="button"
               onClick={() => setCollapsed(!collapsed)}
               aria-label={collapsed ? copy.expandSidebar : copy.collapseSidebar}
               aria-expanded={!collapsed}
-              className="absolute top-0.5 right-1 flex size-8 items-center justify-center rounded-md text-text-nav hover:bg-fill hover:text-text focus-visible:-outline-offset-2"
+              className="absolute top-1 right-1.5 flex size-8 items-center justify-center rounded-md text-text-nav hover:bg-fill hover:text-text focus-visible:-outline-offset-2"
             >
-              {collapsed ? <MenuIcon /> : <PanelLeftCloseIcon />}
+              {collapsed ? <MenuIcon className="size-5" /> : <PanelLeftCloseIcon className="size-5" />}
             </button>
           </div>
           <Links {...props} segment={segment} collapsed={collapsed} />
@@ -76,11 +76,11 @@ export default function GuildShell({ children, ...props }: GuildShellProps) {
           onClick={(event) => {
             if (event.target === event.currentTarget || (event.target as HTMLElement).closest("a")) event.currentTarget.close();
           }}
-          className="m-0 h-dvh max-h-none w-[260px] max-w-[85vw] bg-surface-sidebar p-0 text-text backdrop:bg-black/60 md:hidden"
+          className="m-0 h-dvh max-h-none w-[280px] max-w-[85vw] bg-surface-sidebar p-0 text-text backdrop:bg-black/60 md:hidden"
         >
           <nav aria-label={copy.navLabel} className="flex h-full flex-col overflow-hidden p-3">
-            <div className="mb-2 flex h-9 shrink-0 items-center justify-between gap-2 pl-2">
-              <GuildName guild={guild} iconSize="size-5" />
+            <div className="mb-2.5 flex h-10 shrink-0 items-center justify-between gap-2 pl-2">
+              <GuildName guild={guild} iconSize="size-6" />
               <button
                 type="button"
                 onClick={() => drawer.current?.close()}
@@ -95,7 +95,7 @@ export default function GuildShell({ children, ...props }: GuildShellProps) {
         </dialog>
 
         <main className="transition-[padding] duration-200 ease-out md:pl-[var(--sidebar-width)]">
-          <div className="mx-auto w-full max-w-[600px] px-4 pt-4 pb-28 sm:px-6 md:pt-8">
+          <div className="mx-auto w-full max-w-[640px] px-4 pt-4 pb-28 sm:px-6 md:pt-8">
             <div key={segment} className="fm-fade-in">
               {children}
             </div>
@@ -116,7 +116,7 @@ function GuildName({ guild, iconSize }: { guild: GuildShellProps["guild"]; iconS
           {guild.name.charAt(0).toUpperCase()}
         </span>
       )}
-      <span className="truncate text-sm font-bold text-text-nav uppercase">{guild.name}</span>
+      <span className="truncate text-[15px] font-bold text-text-nav uppercase">{guild.name}</span>
     </div>
   );
 }
@@ -129,8 +129,8 @@ function Links({
   segment,
   collapsed,
 }: Omit<GuildShellProps, "children" | "ui"> & { segment: string; collapsed: boolean }) {
-  // The same padding collapsed and expanded, so the icons never move: 12 (nav) + 12 + 16 (icon) + 12 + 12 = 64px.
-  const row = "flex h-9 items-center gap-2.5 overflow-hidden rounded-md px-3 text-sm whitespace-nowrap transition-colors";
+  // The same padding collapsed and expanded, so the icons never move: 12 (nav) + 12 + 20 (icon) + 12 + 12 = 68px.
+  const row = "flex h-10 items-center gap-3 overflow-hidden rounded-md px-3 text-base whitespace-nowrap transition-colors";
   const text = `truncate transition-opacity duration-150 ${collapsed ? "opacity-0" : "opacity-100"}`;
   const idle = "text-text-nav hover:bg-fill hover:text-text";
   return (
@@ -149,7 +149,7 @@ function Links({
                 title={collapsed ? label : undefined}
                 className={`${row} ${current ? "bg-fill text-text" : idle}`}
               >
-                <svg viewBox={`16 ${16 + 56 * module.index} 24 24`} fill="currentColor" aria-hidden="true" className="size-4 shrink-0">
+                <svg viewBox={`16 ${16 + 56 * module.index} 24 24`} fill="currentColor" aria-hidden="true" className="size-5 shrink-0">
                   {NAV_ICONS[module.index].map((d, i) => d && <path key={i} fillRule="evenodd" d={d} />)}
                 </svg>
                 <span className={text}>{label}</span>
@@ -170,11 +170,11 @@ function Links({
       </ul>
       <div className="shrink-0 flex flex-col gap-0.5 pt-4 font-semibold">
         <Link href={homeHref} aria-label={collapsed ? copy.backToServers : undefined} title={collapsed ? copy.backToServers : undefined} className={`${row} ${idle}`}>
-          <ServersIcon className="size-4 shrink-0" />
+          <ServersIcon className="size-5 shrink-0" />
           <span className={text}>{copy.backToServers}</span>
         </Link>
         <a href={docsHref} aria-label={collapsed ? copy.docs : undefined} title={collapsed ? copy.docs : undefined} className={`${row} ${idle}`}>
-          <DocsIcon className="size-4 shrink-0" />
+          <DocsIcon className="size-5 shrink-0" />
           <span className={text}>{copy.docs}</span>
         </a>
       </div>
@@ -194,38 +194,85 @@ function SectionLinks({
 }) {
   const [active, setActive] = useState(sections[0].id);
   const activeIndex = Math.max(0, sections.findIndex((section) => section.id === active));
+  // Smooth scroll after a jump-link click can hit the bottom of a short page; hold the clicked section until the user scrolls again.
+  const scrollState = useRef<{ scrolling: boolean; settledY: number | null; timer: number | null }>({
+    scrolling: false,
+    settledY: null,
+    timer: null,
+  });
 
   useEffect(() => {
     if (!current) return;
+    const state = scrollState.current;
+    state.scrolling = false;
+    state.settledY = null;
+
+    function settle() {
+      if (!state.scrolling) return;
+      state.scrolling = false;
+      state.settledY = window.scrollY;
+      if (state.timer !== null) {
+        window.clearTimeout(state.timer);
+        state.timer = null;
+      }
+    }
+
     // A scroll listener rather than an observer: the page streams in after the sidebar has mounted.
     function update() {
+      if (state.scrolling) {
+        if (state.timer !== null) window.clearTimeout(state.timer);
+        state.timer = window.setTimeout(settle, 140);
+        return;
+      }
+      if (state.settledY !== null) {
+        if (Math.abs(window.scrollY - state.settledY) <= 2) return;
+        state.settledY = null;
+      }
       const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.body.scrollHeight - 4;
       const passed = sections.filter((section) => (document.getElementById(section.id)?.getBoundingClientRect().top ?? Infinity) <= 120);
       setActive((atEnd ? sections.at(-1) : (passed.at(-1) ?? sections[0]))!.id);
     }
+
     // Drops what was marked on the last visit.
     const frame = requestAnimationFrame(update);
     window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("scrollend", settle, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      if (state.timer !== null) window.clearTimeout(state.timer);
       window.removeEventListener("scroll", update);
+      window.removeEventListener("scrollend", settle);
     };
   }, [sections, current]);
 
+  function jumpTo(id: string) {
+    const state = scrollState.current;
+    state.scrolling = true;
+    state.settledY = null;
+    if (state.timer !== null) window.clearTimeout(state.timer);
+    state.timer = window.setTimeout(() => {
+      state.scrolling = false;
+      state.settledY = window.scrollY;
+      state.timer = null;
+    }, 300);
+    setActive(id);
+  }
+
   return (
-    <ul className="relative my-1 ml-3.5 border-l-2 border-divider">
+    // Centered under the 20px nav icon at px-3 (12 + 10 = 22px): ml-[21px] + 2px border puts the line center at 22px.
+    <ul className="relative my-1 ml-[21px] border-l-2 border-divider">
       <li
         aria-hidden="true"
-        className="absolute top-0 -left-0.5 h-7 w-0.5 rounded-full bg-text transition-transform duration-200 ease-out"
-        style={{ transform: `translateY(${activeIndex * 28}px)` }}
+        className="absolute top-0 -left-0.5 h-8 w-0.5 rounded-full bg-text transition-transform duration-200 ease-out"
+        style={{ transform: `translateY(${activeIndex * 32}px)` }}
       />
       {sections.map((section) => (
         <li key={section.id}>
           <a
             href={`#${section.id}`}
-            onClick={() => setActive(section.id)}
+            onClick={() => jumpTo(section.id)}
             aria-current={active === section.id ? "location" : undefined}
-            className={`flex h-7 items-center pl-4 text-[13px] focus-visible:-outline-offset-2 ${
+            className={`flex h-8 items-center pl-5 text-sm focus-visible:-outline-offset-2 ${
               active === section.id ? "text-text" : "text-text-secondary hover:text-text"
             }`}
           >

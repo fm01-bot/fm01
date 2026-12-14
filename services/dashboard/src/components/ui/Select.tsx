@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useUiCopy } from "./copy";
 import { fieldBox } from "./Controls";
 import { useField } from "./Field";
@@ -32,8 +32,24 @@ function OptionList<T extends string | number>({
   labelledBy?: string;
 }) {
   const copy = useUiCopy();
+  const listRef = useRef<HTMLUListElement>(null);
+  const [overlayScroll, setOverlayScroll] = useState(false);
+
+  // Overlay scrollbars (Firefox/Zen, macOS) paint over padding-right without shrinking clientWidth; reserve matching room.
+  useLayoutEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    setOverlayScroll(el.scrollHeight > el.clientHeight && el.offsetWidth === el.clientWidth);
+  }, [options.length]);
+
   return (
-    <ul role="listbox" id={listbox.listId} aria-labelledby={labelledBy} className="max-h-60 overflow-y-auto p-1">
+    <ul
+      ref={listRef}
+      role="listbox"
+      id={listbox.listId}
+      aria-labelledby={labelledBy}
+      className={`max-h-60 overflow-y-auto p-1.5 ${overlayScroll ? "pr-3" : ""}`}
+    >
       {options.map((option, index) => (
         <li
           key={option.value}
@@ -45,12 +61,12 @@ function OptionList<T extends string | number>({
           onMouseDown={(event) => event.preventDefault()}
           onMouseEnter={() => listbox.setActive(index)}
           onClick={() => onPick(index)}
-          className={`flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1 text-sm ${
+          className={`flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm has-[[data-chip]]:p-1 ${
             index === listbox.active ? "bg-fill" : ""
           } ${option.disabled ? "cursor-not-allowed opacity-40" : ""}`}
         >
-          <span className="min-w-0 truncate">{option.content ?? option.label}</span>
-          {selected(option.value) && <CheckIcon className="size-3.5 text-primary" />}
+          <span className="min-w-0 truncate has-[[data-chip]]:flex">{option.content ?? option.label}</span>
+          {selected(option.value) && <CheckIcon className="mr-1 size-3.5 shrink-0 text-primary" />}
         </li>
       ))}
       {options.length === 0 && <li className="px-2.5 py-2 text-[13px] text-text-muted">{copy.noResults}</li>}
@@ -114,9 +130,9 @@ export function Select<T extends string | number>(props: SelectProps<T>) {
             event.currentTarget.focus();
             toggle();
           }}
-          className="flex h-full min-w-0 flex-1 items-center pl-3 text-left outline-none disabled:cursor-not-allowed"
+          className="flex h-full min-w-0 flex-1 items-center pl-3 text-left outline-none has-[[data-chip]]:pl-[5px] disabled:cursor-not-allowed"
         >
-          <span id={valueId} className={`truncate ${selected ? "" : "text-text-muted"}`}>
+          <span id={valueId} className={`truncate has-[[data-chip]]:flex ${selected ? "" : "text-text-muted"}`}>
             {selected ? (selected.content ?? selected.label) : (props.placeholder ?? copy.select)}
           </span>
         </button>
@@ -214,7 +230,7 @@ export function MultiSelect<T extends string | number>(props: MultiSelectProps<T
   return (
     <div className="relative flex min-w-0 flex-col gap-2" {...listbox.rootProps}>
       {mobileChipsAbove && value.length > 0 && <div className="flex flex-wrap gap-1.5 sm:hidden">{chips}</div>}
-      <div className={`flex min-h-[38px] items-center gap-2 py-1.5 pr-3 pl-1.5 ${fieldBox} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+      <div className={`flex min-h-[38px] items-center gap-2 py-[5px] pr-3 pl-[5px] ${fieldBox} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           <span className={mobileChipsAbove ? "hidden sm:contents" : "contents"}>{chips}</span>
           <input

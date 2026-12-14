@@ -51,7 +51,7 @@ export default function SnapshotsPage({ guildId, title, copy, common, snapshots,
             {
               key: "delete",
               header: <span className="sr-only">{common.delete}</span>,
-              className: "text-right whitespace-nowrap",
+              className: "w-36 text-right whitespace-nowrap",
               // The first click only arms the delete. Cancel lands where Delete was, so a double click can't confirm.
               cell: (row) =>
                 confirming === row.code ? (

@@ -25,7 +25,7 @@ function RemoveButton({ name, onRemove }: { name: string; onRemove: () => void }
 export function RolePill({ role, onRemove }: { role: { name: string; color?: number }; onRemove?: () => void }) {
   const color = roleColorHex(role.color);
   return (
-    <span className={chip} style={{ color, backgroundColor: `${color}1f` }}>
+    <span data-chip="" className={chip} style={{ color, backgroundColor: `${color}1f` }}>
       <span className="size-2.5 shrink-0 rounded-full bg-current" />
       <span className="truncate">{role.name}</span>
       {onRemove && <RemoveButton name={role.name} onRemove={onRemove} />}
@@ -37,7 +37,7 @@ export function RolePill({ role, onRemove }: { role: { name: string; color?: num
 export function MemberChip({ member, id, onRemove }: { member?: MemberSummary; id: string; onRemove?: () => void }) {
   const name = member?.username ?? id;
   return (
-    <span className={`${chip} bg-fill`}>
+    <span data-chip="" className={`${chip} bg-fill`}>
       <Image src={avatarUrl({ id, avatar: member?.avatar })} alt="" width={16} height={16} className="size-4 shrink-0 rounded-full" />
       <span className="truncate">{name}</span>
       {onRemove && <RemoveButton name={name} onRemove={onRemove} />}
@@ -47,7 +47,7 @@ export function MemberChip({ member, id, onRemove }: { member?: MemberSummary; i
 
 export function TagChip({ children, name, onRemove }: { children: ReactNode; name?: string; onRemove?: () => void }) {
   return (
-    <span className={`${chip} bg-fill`}>
+    <span data-chip="" className={`${chip} bg-fill`}>
       <span className="truncate">{children}</span>
       {onRemove && <RemoveButton name={name ?? (typeof children === "string" ? children : "")} onRemove={onRemove} />}
     </span>
@@ -79,7 +79,7 @@ export function TagInput({
   }
 
   return (
-    <div className={`flex min-h-[38px] flex-wrap items-center gap-1.5 p-1.5 ${fieldBox} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+    <div className={`flex min-h-[38px] flex-wrap items-center gap-1.5 p-[5px] ${fieldBox} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
       {value.map((tag) => (
         <TagChip key={tag} onRemove={() => onChange(value.filter((other) => other !== tag))}>
           {tag}
