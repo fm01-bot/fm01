@@ -33,11 +33,13 @@ test("parseAutoModSettings fills defaults and keeps what is set", () => {
   assert.deepEqual(set.actions.features, { spam: { case: null, notify: false } });
 });
 
-test("a mute is also a case", () => {
+test("a mute is also a case, and non-mute actions survive toggling mute", () => {
   assert.deepEqual(caseFlags("mute"), { createCase: true, mute: true });
   assert.equal(caseFromFlags(false, true), "mute");
   assert.equal(caseFromFlags(true, false), "warn");
-  assert.equal(caseFromFlags(false, false), null);
+  assert.equal(caseFromFlags(true, false, "kick"), "kick");
+  assert.equal(caseFromFlags(true, false, "ban"), "ban");
+  assert.equal(caseFromFlags(false, false, "ban"), null);
 });
 
 test("level progress matches shared/schemas/api/leveling.py", () => {

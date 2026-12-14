@@ -9,13 +9,16 @@ const english = {
   clear: "Clear",
   customEmoji: "Or type an emoji",
   decrease: "Decrease",
+  genericError: "Something went wrong. Try again.",
   increase: "Increase",
   noResults: "No results",
   remove: "Remove {name}",
+  retry: "Try again",
   search: "Search",
   select: "Select…",
 };
 
-const UiCopy = createContext(english);
+export type UiCopyValues = typeof english;
+const UiCopy = createContext<UiCopyValues>(english);
 export const UiCopyProvider = UiCopy.Provider;
 export const useUiCopy = () => useContext(UiCopy);

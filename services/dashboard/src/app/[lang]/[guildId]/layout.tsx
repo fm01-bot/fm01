@@ -37,7 +37,7 @@ async function GuildContent({ children, params }: { children: ReactNode; params:
     <GuildShell
       guild={{ id: guild.id, name: guild.name, icon: guild.icon ?? null }}
       copy={dictionary.guild}
-      ui={dictionary.ui}
+      ui={{ ...dictionary.ui, genericError: dictionary.errors.generic, retry: dictionary.signin.retry }}
       homeHref="/"
       docsHref={DOCS_URL}
     >

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { NAV_ICONS } from "@/components/guild/nav-icons";
-import { DocsIcon, MenuIcon, PanelLeftCloseIcon, ServersIcon, UiCopyProvider, XIcon } from "@/components/ui";
+import { DocsIcon, MenuIcon, PanelLeftCloseIcon, ServersIcon, UiCopyProvider, XIcon, type UiCopyValues } from "@/components/ui";
 import { guildIconUrl } from "@/lib/avatar";
 import { GUILD_MODULES, type GuildSection } from "@/lib/guild-modules";
 import type { Dictionary } from "@/lib/i18n";
@@ -13,7 +13,7 @@ import type { Dictionary } from "@/lib/i18n";
 export type GuildShellProps = {
   guild: { id: string; name: string; icon: string | null };
   copy: Dictionary["guild"];
-  ui: Dictionary["ui"];
+  ui: UiCopyValues;
   /** The server list. */
   homeHref: string;
   docsHref: string;

@@ -521,10 +521,16 @@ function AutoMod({ guildId, automod, channels, roles, copy, common, unsaved, byI
               <Checkbox checked={action.notify} onChange={(value) => setAction(feature, { notify: value })}>
                 {copy.notifyMember}
               </Checkbox>
-              <Checkbox checked={createCase} onChange={(value) => setAction(feature, { case: caseFromFlags(value, value && mute) })}>
+              <Checkbox
+                checked={createCase}
+                onChange={(value) => setAction(feature, { case: caseFromFlags(value, value && mute, effectiveAction(form.saved.settings, feature).case) })}
+              >
                 {copy.createCase}
               </Checkbox>
-              <Checkbox checked={mute} onChange={(value) => setAction(feature, { case: caseFromFlags(createCase || value, value) })}>
+              <Checkbox
+                checked={mute}
+                onChange={(value) => setAction(feature, { case: caseFromFlags(createCase || value, value, effectiveAction(form.saved.settings, feature).case) })}
+              >
                 {copy.mute}
               </Checkbox>
             </div>

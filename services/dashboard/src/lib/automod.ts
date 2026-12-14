@@ -123,6 +123,12 @@ export function caseFlags(value: AutoModAction["case"]) {
   return { createCase: value !== null, mute: value === "mute" };
 }
 
-export function caseFromFlags(createCase: boolean, mute: boolean): "warn" | "mute" | null {
-  return mute ? "mute" : createCase ? "warn" : null;
+export function caseFromFlags(
+  createCase: boolean,
+  mute: boolean,
+  savedCase: AutoModAction["case"] = null,
+): AutoModAction["case"] {
+  if (mute) return "mute";
+  if (!createCase) return null;
+  return savedCase === "kick" || savedCase === "ban" ? savedCase : "warn";
 }

@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/guild-actions";
+import { useUiCopy } from "./copy";
 
 /** Runs a Server Action, tracking whether it is in flight and why it failed. */
-export function useAction(fallbackError = "Something went wrong. Try again.") {
+export function useAction(fallbackError?: string) {
+  const ui = useUiCopy();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -16,7 +18,7 @@ export function useAction(fallbackError = "Something went wrong. Try again.") {
         if (result.ok) onSuccess?.(result.data);
         else setError(result.error);
       } catch {
-        setError(fallbackError);
+        setError(fallbackError ?? ui.genericError);
       }
     });
   }
