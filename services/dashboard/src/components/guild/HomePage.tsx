@@ -192,7 +192,9 @@ export default function HomePage({ guildId, settings, setup, channels, roles, ti
                   <Icon className="mt-0.5 size-4" />
                   <span>
                     {copy.setup[check]}
-                    <span className="sr-only">: {met ? copy.met : copy.unmet}</span>
+                    <span className="sr-only">
+                      : {met ? copy.met : copy.unmet}, {copy.dismissItem}
+                    </span>
                   </span>
                 </button>
               </li>

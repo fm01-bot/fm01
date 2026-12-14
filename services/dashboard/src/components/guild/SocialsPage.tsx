@@ -48,9 +48,11 @@ export default function SocialsPage({
   const ui = useUiCopy();
   const save = useAction();
   // A staged alert has a negative `tempId` until the server gives it an id.
+  // Explicit `deletedIds` keeps alerts created on the server (by another admin or an earlier partial save) from being removed on retry.
   const { draft, setDraft, saved, isDirty, reset, markSaved } = useDirtyState({
     alerts,
     pendingCreates: [] as (S["DashboardAlertCreate"] & { tempId: number })[],
+    deletedIds: [] as number[],
   });
   const [platform, setPlatform] = useState<Platform>("youtube");
   const [channelId, setChannelId] = useState<string | null>(null);
@@ -87,28 +89,40 @@ export default function SocialsPage({
     setDraft((d) => ({
       alerts: d.alerts.filter((alert) => alert.id !== id),
       pendingCreates: d.pendingCreates.filter((alert) => alert.tempId !== id),
+      deletedIds: id > 0 && !d.deletedIds.includes(id) ? [...d.deletedIds, id] : d.deletedIds,
     }));
   }
 
   function savePage() {
     const sent = draft;
     const kept = new Map(sent.alerts.map((alert) => [alert.id, alert]));
+    const deletedSet = new Set(sent.deletedIds);
+    const alreadySaved = (c: S["DashboardAlertCreate"]) =>
+      saved.alerts.some(
+        (alert) =>
+          !deletedSet.has(alert.id) &&
+          alert.platform === c.platform &&
+          alert.target_channel_id === c.target_channel_id &&
+          alert.channel_account.toLowerCase() === c.channel_account.toLowerCase(),
+      );
     save.run(
       () =>
         saveSocialsPageAction(guildId, {
-          deleted: saved.alerts.filter((alert) => !kept.has(alert.id)).map((alert) => alert.id),
+          deleted: saved.alerts.filter((alert) => deletedSet.has(alert.id)).map((alert) => alert.id),
           toggled: saved.alerts.flatMap(({ id, enabled }) => {
             const next = kept.get(id);
             return next && next.enabled !== enabled ? [{ id, enabled: next.enabled }] : [];
           }),
-          created: sent.pendingCreates.map(({ platform, channel_account, target_channel_id }) => ({
-            platform,
-            channel_account,
-            target_channel_id,
-          })),
+          created: sent.pendingCreates
+            .filter((alert) => !alreadySaved(alert))
+            .map(({ platform, channel_account, target_channel_id }) => ({
+              platform,
+              channel_account,
+              target_channel_id,
+            })),
         }),
       // Staged alerts are dropped here: adding one that already exists may leave the server's list unchanged.
-      () => markSaved({ alerts: sent.alerts, pendingCreates: [] }, sent),
+      () => markSaved({ alerts: sent.alerts, pendingCreates: [], deletedIds: [] }, sent),
     );
   }
 

@@ -102,7 +102,10 @@ export default function ConfigurationPage(props: Props) {
           ...(changed("serverStats") && { serverStats: sent.serverStats }),
           ...(changed("starboards") && { starboards: diffStarboards(saved.starboards, sent.starboards, removedBoards.current) }),
         }),
-      () => form.markSaved(sent, sent),
+      () => {
+        removedBoards.current.clear();
+        form.markSaved(sent, sent);
+      },
     );
   }
 
@@ -221,6 +224,7 @@ export default function ConfigurationPage(props: Props) {
         error={action.error}
         copy={unsaved}
         onReset={() => {
+          removedBoards.current.clear();
           form.reset();
           action.clearError();
         }}

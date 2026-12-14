@@ -132,7 +132,10 @@ export default function LevelingPage(props: Props) {
   const rangeError = (levels.min_xp ?? 0) > (levels.max_xp ?? 0) ? invalid : null;
 
   function savePage() {
-    if (rangeError) return;
+    if (rangeError) {
+      save.setError(rangeError);
+      return;
+    }
     const sent = draft;
     const changed = Object.fromEntries(
       (Object.keys(sent.config) as (keyof S["LevelConfig"])[])
