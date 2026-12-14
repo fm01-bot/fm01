@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { components } from "@fm01/api";
-import { channelOptions, languageOptions, useAction } from "@/components/guild/HomePage";
+import { channelOptions, languageOptions } from "@/components/guild/HomePage";
 import {
   AddButton,
   Button,
@@ -24,6 +24,7 @@ import {
   Toggle,
   ToggleRow,
   UnsavedChangesBar,
+  useAction,
   useDirtyState,
   useUiCopy,
   VolumeIcon,
@@ -288,7 +289,7 @@ function ServerStats({ guildId, stats, channels, copy, common, genericError }: P
           ]}
         />
       )}
-      <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+      <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1.25fr_0.95fr_1.45fr_auto]">
         <Field label={common.channel}>
           <Select options={voiceOptions} value={channelId} onChange={setChannelId} placeholder={common.selectChannel} disabled={full} />
         </Field>

@@ -1,7 +1,7 @@
 "use client";
 
 import type { components } from "@fm01/api";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import {
   AddButton,
   Button,
@@ -22,6 +22,7 @@ import {
   Toggle,
   ToggleRow,
   UnsavedChangesBar,
+  useAction,
   useDirtyState,
   useUiCopy,
   XIcon,
@@ -35,7 +36,6 @@ import {
   saveAutonickAction,
   saveAutoroleAction,
   updateReactionRoleAction,
-  type ActionResult,
 } from "@/lib/guild-actions";
 
 type S = components["schemas"];
@@ -50,21 +50,6 @@ const MAX_RULES = 25;
 const MAX_PANELS = 10;
 const MAX_OPTIONS: Record<Kind, number> = { reactions: 20, select: 25 };
 const PANEL_NAME = /^[a-z0-9_-]{1,32}$/;
-
-/** One server action at a time, with its error. */
-function useAction() {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  function run<T>(action: () => Promise<ActionResult<T>>, onOk?: (data: T) => void) {
-    setError(null);
-    start(async () => {
-      const result = await action();
-      if (result.ok) onOk?.(result.data);
-      else setError(result.error);
-    });
-  }
-  return { pending, error, run, clearError: () => setError(null) };
-}
 
 /** A role by ID. One Discord no longer has shows as its ID. */
 const findRole = (roles: S["GuildRole"][], id: string) => roles.find((role) => role.id === id) ?? { name: id };

@@ -37,9 +37,9 @@ export default function GuildShell({ children, ...props }: GuildShellProps) {
       <div className="min-h-screen" style={{ "--sidebar-width": collapsed ? "64px" : "240px" } as CSSProperties}>
         <nav
           aria-label={copy.navLabel}
-          className="fixed inset-y-0 left-0 z-20 hidden w-[var(--sidebar-width)] flex-col overflow-x-hidden overflow-y-auto bg-surface-sidebar p-3 transition-[width] md:flex"
+          className="fixed inset-y-0 left-0 z-20 hidden w-[var(--sidebar-width)] flex-col overflow-hidden bg-surface-sidebar p-3 transition-[width] md:flex"
         >
-          <div className={`mb-2 flex h-9 items-center gap-2 ${collapsed ? "justify-center" : "pl-2"}`}>
+          <div className={`mb-2 flex h-9 shrink-0 items-center gap-2 ${collapsed ? "justify-center" : "pl-2"}`}>
             {!collapsed && <GuildName guild={guild} iconSize="size-5" />}
             <button
               type="button"
@@ -76,8 +76,8 @@ export default function GuildShell({ children, ...props }: GuildShellProps) {
           }}
           className="m-0 h-dvh max-h-none w-[260px] max-w-[85vw] bg-surface-sidebar p-0 text-text backdrop:bg-black/60 md:hidden"
         >
-          <nav aria-label={copy.navLabel} className="flex h-full flex-col overflow-y-auto p-3">
-            <div className="mb-2 flex h-9 items-center justify-between gap-2 pl-2">
+          <nav aria-label={copy.navLabel} className="flex h-full flex-col overflow-hidden p-3">
+            <div className="mb-2 flex h-9 shrink-0 items-center justify-between gap-2 pl-2">
               <GuildName guild={guild} iconSize="size-5" />
               <button
                 type="button"
@@ -131,7 +131,7 @@ function Links({
   const idle = "text-text-nav hover:bg-fill hover:text-text";
   return (
     <>
-      <ul className="flex flex-col gap-0.5">
+      <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
         {GUILD_MODULES.map((module) => {
           const current = segment === module.slug;
           const label = copy.nav[module.index];
@@ -154,7 +154,7 @@ function Links({
           );
         })}
       </ul>
-      <div className="mt-auto flex flex-col gap-0.5 pt-4 font-semibold">
+      <div className="shrink-0 flex flex-col gap-0.5 pt-4 font-semibold">
         <Link href={homeHref} aria-label={collapsed ? copy.backToServers : undefined} title={collapsed ? copy.backToServers : undefined} className={`${row} ${idle}`}>
           <ServersIcon />
           {!collapsed && copy.backToServers}

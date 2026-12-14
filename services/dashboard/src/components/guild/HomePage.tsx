@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import type { components } from "@fm01/api";
 import {
   CheckIcon,
@@ -14,38 +13,17 @@ import {
   TextInput,
   ToggleRow,
   UnsavedChangesBar,
+  useAction,
   useDirtyState,
   XIcon,
   type SelectOption,
 } from "@/components/ui";
 import { isEqual } from "@/lib/equal";
-import { saveQuickSettingsAction, type ActionResult } from "@/lib/guild-actions";
+import { saveQuickSettingsAction } from "@/lib/guild-actions";
 import type { Dictionary } from "@/lib/i18n";
 import { BOT_LANGUAGES } from "@/lib/locales";
 
 type S = components["schemas"];
-
-/** Runs a Server Action, tracking whether it is in flight and why it failed. */
-export function useAction(genericError: string) {
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run<T>(call: () => Promise<ActionResult<T>>, onSuccess?: (data: T) => void) {
-    setPending(true);
-    setError(null);
-    try {
-      const result = await call();
-      if (result.ok) onSuccess?.(result.data);
-      else setError(result.error);
-    } catch {
-      // The request never reached the dashboard server.
-      setError(genericError);
-    }
-    setPending(false);
-  }
-
-  return { pending, error, run, clearError: () => setError(null) };
-}
 
 export function channelOptions(channels: S["GuildChannel"][], types: string[]): SelectOption<string>[] {
   return channels

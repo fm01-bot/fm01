@@ -1,7 +1,7 @@
 "use client";
 
 import type { components } from "@fm01/api";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import {
   Button,
   DataTable,
@@ -13,32 +13,18 @@ import {
   Select,
   TextInput,
   Toggle,
+  useAction,
   useUiCopy,
   XIcon,
 } from "@/components/ui";
 import type { Dictionary } from "@/lib/i18n";
-import { createAlertAction, deleteAlertAction, toggleAlertAction, type ActionResult } from "@/lib/guild-actions";
+import { createAlertAction, deleteAlertAction, toggleAlertAction } from "@/lib/guild-actions";
 
 type S = components["schemas"];
 type Platform = S["DashboardAlertCreate"]["platform"];
 
 const MAX_ALERTS = 5;
 const PLATFORMS: Record<Platform, string> = { youtube: "YouTube", twitch: "Twitch", tiktok: "TikTok" };
-
-/** One server action at a time, with its error. */
-function useAction() {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  function run<T>(action: () => Promise<ActionResult<T>>, onOk?: (data: T) => void) {
-    setError(null);
-    start(async () => {
-      const result = await action();
-      if (result.ok) onOk?.(result.data);
-      else setError(result.error);
-    });
-  }
-  return { pending, error, run };
-}
 
 export default function SocialsPage({
   guildId,

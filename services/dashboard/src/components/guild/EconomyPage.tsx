@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import type { components } from "@fm01/api";
 import {
   Button,
@@ -18,11 +18,12 @@ import {
   Select,
   StatCard,
   TextInput,
+  useAction,
   useUiCopy,
   XIcon,
 } from "@/components/ui";
 import type { MemberSummary } from "@/lib/dev-preview";
-import { adjustBalanceAction, createShopItemAction, deleteShopItemAction, lookupBalanceAction, type ActionResult } from "@/lib/guild-actions";
+import { adjustBalanceAction, createShopItemAction, deleteShopItemAction, lookupBalanceAction } from "@/lib/guild-actions";
 import { formatNumber } from "@/lib/guilds";
 import type { Dictionary } from "@/lib/i18n";
 
@@ -44,19 +45,6 @@ type Props = {
   members: MemberSummary[];
   initialAccount: Account;
 };
-
-function useAction() {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  function run<T>(action: () => Promise<ActionResult<T>>, onSuccess?: (data: T) => void) {
-    start(async () => {
-      const result = await action();
-      setError(result.ok ? null : result.error);
-      if (result.ok) onSuccess?.(result.data);
-    });
-  }
-  return { pending, error, setError, run };
-}
 
 export default function EconomyPage({ guildId, title, copy, common, shopFull, items, leaderboard, roles, members, initialAccount }: Props) {
   const ui = useUiCopy();
@@ -251,9 +239,9 @@ export default function EconomyPage({ guildId, title, copy, common, shopFull, it
           columns={[
             { key: "rank", header: "#", className: "w-10", cell: (entry) => entry.rank },
             { key: "member", header: common.member, cell: (entry) => chip(entry.user_id) },
-            { key: "cash", header: copy.cash, className: "text-right", cell: (entry) => number(entry.cash) },
-            { key: "bank", header: copy.bank, className: "text-right", cell: (entry) => number(entry.bank) },
-            { key: "total", header: copy.total, className: "text-right", cell: (entry) => number(entry.cash + entry.bank) },
+            { key: "cash", header: copy.cash, cell: (entry) => number(entry.cash) },
+            { key: "bank", header: copy.bank, cell: (entry) => number(entry.bank) },
+            { key: "total", header: copy.total, cell: (entry) => number(entry.cash + entry.bank) },
           ]}
         />
       </Section>

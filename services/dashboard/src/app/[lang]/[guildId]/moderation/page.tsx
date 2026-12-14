@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import ModerationPage from "@/components/guild/ModerationPage";
 import { dashboardApi } from "@/lib/api";
 import { getKnownMembers } from "@/lib/dev-preview";
@@ -16,6 +17,7 @@ export default function Page({ params }: PageProps<"/[lang]/[guildId]/moderation
 }
 
 async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/moderation">["params"] }) {
+  await connection();
   const { lang, guildId } = await params;
   if (!isLocale(lang)) notFound();
   const { token, user } = await requireSession();

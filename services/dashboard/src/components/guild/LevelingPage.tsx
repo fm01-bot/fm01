@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import type { components } from "@fm01/api";
 import {
   AddButton,
@@ -18,13 +18,14 @@ import {
   Toggle,
   ToggleRow,
   UnsavedChangesBar,
+  useAction,
   useDirtyState,
   useUiCopy,
   XIcon,
   type UnsavedCopy,
 } from "@/components/ui";
 import type { MemberSummary } from "@/lib/dev-preview";
-import { addLevelRewardAction, deleteLevelRewardAction, saveLevelConfigAction, setLevelOverrideAction, type ActionResult } from "@/lib/guild-actions";
+import { addLevelRewardAction, deleteLevelRewardAction, saveLevelConfigAction, setLevelOverrideAction } from "@/lib/guild-actions";
 import { formatNumber } from "@/lib/guilds";
 import type { Dictionary } from "@/lib/i18n";
 import { levelProgressFromTotalXp } from "@/lib/leveling";
@@ -47,19 +48,6 @@ type Props = {
   roles: S["GuildRole"][];
   members: MemberSummary[];
 };
-
-function useAction() {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  function run<T>(action: () => Promise<ActionResult<T>>, onSuccess?: (data: T) => void) {
-    start(async () => {
-      const result = await action();
-      setError(result.ok ? null : result.error);
-      if (result.ok) onSuccess?.(result.data);
-    });
-  }
-  return { pending, error, setError, run };
-}
 
 function RemoveRow({ name, disabled, onClick }: { name: string; disabled: boolean; onClick: () => void }) {
   const ui = useUiCopy();
