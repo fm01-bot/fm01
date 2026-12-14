@@ -21,10 +21,9 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/modera
   const { lang, guildId } = await params;
   if (!isLocale(lang)) notFound();
   const { token, user } = await requireSession();
-  const [cases, retention, automod, ticketConfig, tickets, tempRoles, channels, roles, dictionary] = await Promise.all([
+  const [cases, retention, ticketConfig, tickets, tempRoles, channels, roles, dictionary] = await Promise.all([
     dashboardApi.getCases(token, guildId, { which: "open", limit: 50 }),
     dashboardApi.getCaseRetention(token, guildId),
-    dashboardApi.getAutoMod(token, guildId),
     dashboardApi.getTicketConfig(token, guildId),
     dashboardApi.getTickets(token, guildId, { limit: 25 }),
     dashboardApi.getTempRoles(token, guildId),
@@ -42,7 +41,6 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/modera
       title={dictionary.guild.nav[4]}
       cases={cases}
       retention={retention.retention ?? "keep"}
-      automod={automod}
       ticketConfig={ticketConfig}
       tickets={tickets}
       // Relative to now, so formatted here: the browser's clock would render something else.

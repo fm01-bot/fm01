@@ -3,9 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import type { components } from "@fm01/api";
 import {
-  Button,
   Card,
-  Checkbox,
   DataTable,
   Divider,
   Field,
@@ -19,37 +17,19 @@ import {
   RolePill,
   Section,
   Select,
-  TagChip,
-  TagInput,
   TextInput,
   Toggle,
   ToggleRow,
   UnsavedChangesBar,
+  useAction,
   useDirtyState,
   useField,
   type UnsavedCopy,
 } from "@/components/ui";
-import {
-  AUTOMOD_FEATURES,
-  caseFlags,
-  caseFromFlags,
-  effectiveAction,
-  MUTE_DURATION_OPTIONS,
-  parseAutoModSettings,
-  type AutoModAction,
-  type AutoModFeature,
-  type AutoModSettings,
-} from "@/lib/automod";
-import type { CaseQuery, FeatureUpdate } from "@/lib/api";
+import type { CaseQuery } from "@/lib/api";
 import type { MemberSummary } from "@/lib/dev-preview";
 import { isEqual } from "@/lib/equal";
-import {
-  fetchCasesAction,
-  saveAutoModAction,
-  saveCaseRetentionAction,
-  saveTicketConfigAction,
-  updateCaseReasonAction,
-} from "@/lib/guild-actions";
+import { fetchCasesAction, saveModerationPageAction } from "@/lib/guild-actions";
 import { formatShortDate } from "@/lib/guilds";
 import { format, type Dictionary } from "@/lib/i18n";
 
@@ -57,14 +37,16 @@ type S = components["schemas"];
 type Copy = Dictionary["pages"]["moderation"];
 type Common = Dictionary["common"];
 type Members = Map<string, MemberSummary>;
+type Retention = NonNullable<S["CaseRetention"]["retention"]>;
+/** `null` shows the server's rows, which refresh after every save. */
+type CaseResult = { filter: CaseQuery; rows: S["CaseRecord"][] } | null;
 
 type Props = {
   guildId: string;
   lang: string;
   title: string;
   cases: S["CaseRecord"][];
-  retention: "keep" | "delete";
-  automod: S["AutoModConfig"];
+  retention: Retention;
   ticketConfig: S["TicketConfig"];
   tickets: S["Ticket"][];
   /** `expires` is already formatted. */
@@ -79,21 +61,88 @@ type Props = {
 };
 
 export default function ModerationPage(props: Props) {
-  const { copy, common, roles, tickets, tempRoles } = props;
+  const { guildId, copy, common, roles, tickets, tempRoles } = props;
   const members: Members = new Map(props.members.map((member) => [member.id, member]));
   const role = (id: string) => roles.find((r) => r.id === id) ?? { name: id };
   const memberChip = (id: string) => <MemberChip id={id} member={members.get(id)} />;
 
+  const form = useDirtyState({
+    retention: props.retention,
+    tickets: ticketForm(props.ticketConfig),
+    // Only the reasons edited away from their case's, so filtering the list loses none.
+    reasonEdits: {} as Record<string, string>,
+  });
+  const { pending, error, clearError, run } = useAction();
+  const [result, setResult] = useState<CaseResult>(null);
+
+  function editReason(item: S["CaseRecord"], reason: string) {
+    form.setDraft((draft) => {
+      const reasonEdits = { ...draft.reasonEdits, [item.case_id]: reason };
+      if (reason === (item.reason ?? "")) delete reasonEdits[item.case_id];
+      return { ...draft, reasonEdits };
+    });
+  }
+
+  function save() {
+    const sent = form.draft;
+    const { saved } = form;
+    const reasons = new Map(Object.entries(sent.reasonEdits).map(([id, reason]) => [id, reason.trim()]));
+    run(
+      () =>
+        saveModerationPageAction(guildId, {
+          ...(reasons.size > 0 && { caseReasons: [...reasons].map(([caseId, reason]) => ({ caseId, reason })) }),
+          ...(sent.retention !== saved.retention && { retention: sent.retention }),
+          // The API would turn tickets on for a new configuration that doesn't say.
+          ...(!isEqual(sent.tickets, saved.tickets) && {
+            tickets: { ...changed(saved.tickets, sent.tickets), enabled: sent.tickets.enabled },
+          }),
+        }),
+      () => {
+        setResult(
+          (old) =>
+            old && { ...old, rows: old.rows.map((row) => ({ ...row, reason: reasons.get(row.case_id) ?? row.reason })) },
+        );
+        form.markSaved({ ...sent, reasonEdits: {} }, sent);
+        // Edits made while saving keep the draft, so drop the reasons that are now saved.
+        form.setDraft((draft) => ({
+          ...draft,
+          reasonEdits: Object.fromEntries(
+            Object.entries(draft.reasonEdits).filter(([id, reason]) => reason !== sent.reasonEdits[id]),
+          ),
+        }));
+      },
+    );
+  }
+
   return (
     <>
       <PageTitle>{props.title}</PageTitle>
-      <Cases {...props} byId={members} />
+      <Cases
+        {...props}
+        byId={members}
+        result={result}
+        setResult={setResult}
+        reasonEdits={form.draft.reasonEdits}
+        onReason={editReason}
+      />
       <Divider />
-      <Retention {...props} />
+      <Section id="retention" title={copy.retention} description={copy.retentionDescription}>
+        <Select
+          aria-label={copy.retention}
+          options={[
+            { value: "keep" as const, label: copy.keep },
+            { value: "delete" as const, label: copy.remove },
+          ]}
+          value={form.draft.retention}
+          onChange={(retention) => retention && form.setDraft((draft) => ({ ...draft, retention }))}
+        />
+      </Section>
       <Divider />
-      <AutoMod {...props} byId={members} />
-      <Divider />
-      <Tickets {...props}>
+      <Tickets
+        {...props}
+        draft={form.draft.tickets}
+        change={(patch) => form.setDraft((draft) => ({ ...draft, tickets: { ...draft.tickets, ...patch } }))}
+      >
         <DataTable
           aria-label={copy.tickets}
           rows={tickets}
@@ -117,7 +166,7 @@ export default function ModerationPage(props: Props) {
         />
       </Tickets>
       <Divider />
-      <Section title={copy.tempRoles} description={copy.tempRolesDescription}>
+      <Section id="temp-roles" title={copy.tempRoles} description={copy.tempRolesDescription}>
         <DataTable
           aria-label={copy.tempRoles}
           rows={tempRoles}
@@ -130,6 +179,17 @@ export default function ModerationPage(props: Props) {
           ]}
         />
       </Section>
+      <UnsavedChangesBar
+        dirty={form.isDirty}
+        saving={pending}
+        error={error}
+        copy={props.unsaved}
+        onReset={() => {
+          form.reset();
+          clearError();
+        }}
+        onSave={save}
+      />
     </>
   );
 }
@@ -142,10 +202,25 @@ const FILTERS = ["open", "active", "expired", "all"] as const;
 /** Case IDs are message IDs, too long for a table column. */
 const shortId = (id: string) => (id.length > 8 ? `…${id.slice(-5)}` : id);
 
-function Cases({ guildId, lang, cases, copy, common, byId }: Props & { byId: Members }) {
+function Cases({
+  guildId,
+  lang,
+  cases,
+  copy,
+  common,
+  byId,
+  result,
+  setResult,
+  reasonEdits,
+  onReason,
+}: Props & {
+  byId: Members;
+  result: CaseResult;
+  setResult: (result: CaseResult) => void;
+  reasonEdits: Record<string, string>;
+  onReason: (item: S["CaseRecord"], reason: string) => void;
+}) {
   const [filter, setFilter] = useState<CaseQuery>({ which: "open", limit: 50 });
-  // `null` shows the server's rows, which refresh after every save.
-  const [result, setResult] = useState<{ filter: CaseQuery; rows: S["CaseRecord"][] } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -175,7 +250,7 @@ function Cases({ guildId, lang, cases, copy, common, byId }: Props & { byId: Mem
   }
 
   return (
-    <Section title={copy.cases} description={copy.casesDescription}>
+    <Section id="cases" title={copy.cases} description={copy.casesDescription}>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         <Field label={copy.show}>
           <Select
@@ -237,368 +312,35 @@ function Cases({ guildId, lang, cases, copy, common, byId }: Props & { byId: Mem
         ]}
       />
       {current && (
-        <CaseDetail
-          key={current.case_id}
-          guildId={guildId}
-          item={current}
-          title={format(copy.caseTitle, { id: current.case_id, type: typeName(current.type) })}
-          subtitle={format(copy.moderatedBy, {
-            member: name(current.user_id),
-            moderator: name(current.moderator_id),
-            date: formatShortDate(current.created, lang),
-          })}
-          copy={copy}
-          onSaved={(saved) =>
-            setResult(
-              (old) => old && { ...old, rows: old.rows.map((row) => (row.case_id === saved.case_id ? saved : row)) },
-            )
-          }
-        />
+        <Card>
+          <div>
+            <h3 className="text-sm font-semibold break-words">
+              {format(copy.caseTitle, { id: current.case_id, type: typeName(current.type) })}
+            </h3>
+            <p className="text-[11px] text-text-muted">
+              {format(copy.moderatedBy, {
+                member: name(current.user_id),
+                moderator: name(current.moderator_id),
+                date: formatShortDate(current.created, lang),
+              })}
+            </p>
+          </div>
+          <Field label={copy.reason}>
+            <TextInput
+              value={reasonEdits[current.case_id] ?? current.reason ?? ""}
+              onChange={(reason) => onReason(current, reason)}
+            />
+          </Field>
+        </Card>
       )}
     </Section>
   );
 }
 
-function CaseDetail({
-  guildId,
-  item,
-  title,
-  subtitle,
-  copy,
-  onSaved,
-}: {
-  guildId: string;
-  item: S["CaseRecord"];
-  title: string;
-  subtitle: string;
-  copy: Copy;
-  onSaved: (saved: S["CaseRecord"]) => void;
-}) {
-  const [reason, setReason] = useState(item.reason ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  function save() {
-    setError(null);
-    startTransition(async () => {
-      const response = await updateCaseReasonAction(guildId, item.case_id, reason.trim());
-      if (response.ok) onSaved(response.data);
-      else setError(response.error);
-    });
-  }
-
-  return (
-    <Card>
-      <div>
-        <h3 className="text-sm font-semibold break-words">{title}</h3>
-        <p className="text-[11px] text-text-muted">{subtitle}</p>
-      </div>
-      <Field label={copy.reason}>
-        <TextInput value={reason} onChange={setReason} />
-      </Field>
-      <div>
-        <Button onClick={save} disabled={pending || reason.trim() === (item.reason ?? "")}>
-          {copy.saveReason}
-        </Button>
-      </div>
-      {error && <InlineNotice>{error}</InlineNotice>}
-    </Card>
-  );
-}
-
-// Case retention
-
-function Retention({ guildId, retention, copy }: Props) {
-  const [value, setValue] = useState(retention);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  function save(next: "keep" | "delete") {
-    const previous = value;
-    setValue(next);
-    setError(null);
-    startTransition(async () => {
-      const response = await saveCaseRetentionAction(guildId, next);
-      if (response.ok) return;
-      setValue(previous);
-      setError(response.error);
-    });
-  }
-
-  return (
-    <Section title={copy.retention} description={copy.retentionDescription}>
-      <Select
-        aria-label={copy.retention}
-        disabled={pending}
-        options={[
-          { value: "keep" as const, label: copy.keep },
-          { value: "delete" as const, label: copy.remove },
-        ]}
-        value={value}
-        onChange={(next) => next && next !== value && save(next)}
-      />
-      {error && <InlineNotice>{error}</InlineNotice>}
-    </Section>
-  );
-}
-
-// AutoMod
-
-type AutoModForm = { enabled: boolean; settings: AutoModSettings };
-
-const autoModForm = (config: S["AutoModConfig"]): AutoModForm => ({
-  enabled: config.enabled ?? false,
-  settings: parseAutoModSettings(config.settings),
-});
-
 /** Only the keys of `next` that differ from `saved`, or `null` if none does. */
 function changed<T extends object>(saved: T, next: T, keys = Object.keys(next) as (keyof T)[]): Partial<T> | null {
   const diff = keys.filter((key) => !isEqual(saved[key], next[key]));
   return diff.length ? (Object.fromEntries(diff.map((key) => [key, next[key]])) as Partial<T>) : null;
-}
-
-function autoModOps(saved: AutoModForm, next: AutoModForm): Parameters<typeof saveAutoModAction>[1] {
-  const features: Partial<Record<AutoModFeature, FeatureUpdate>> = {};
-  const actions: Partial<S["AutoModActionsPatch"]>[] = [];
-  for (const feature of AUTOMOD_FEATURES) {
-    const rule = changed<object>(saved.settings.rules[feature], next.settings.rules[feature]);
-    if (rule) features[feature] = rule as FeatureUpdate;
-    const action = changed(effectiveAction(saved.settings, feature), effectiveAction(next.settings, feature));
-    if (action) actions.push({ scope: feature, ...action });
-  }
-  const bypasses = changed(saved.settings.bypasses.global, next.settings.bypasses.global);
-  return {
-    enabled: saved.enabled === next.enabled ? undefined : next.enabled,
-    features,
-    actions,
-    bypasses: bypasses ? [{ scope: "global", ...bypasses }] : [],
-  };
-}
-
-const BYPASS_CHANNEL_TYPES = ["text", "news", "voice", "category"];
-
-function AutoMod({ guildId, automod, channels, roles, copy, common, unsaved, byId }: Props & { byId: Members }) {
-  const form = useDirtyState(autoModForm(automod));
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-  const { settings } = form.draft;
-  const { global } = settings.bypasses;
-
-  function update(recipe: (settings: AutoModSettings) => AutoModSettings) {
-    form.setDraft((draft) => ({ ...draft, settings: recipe(draft.settings) }));
-  }
-  function setRule<F extends AutoModFeature>(feature: F, patch: Partial<AutoModSettings["rules"][F]>) {
-    update((s) => ({ ...s, rules: { ...s.rules, [feature]: { ...s.rules[feature], ...patch } } }));
-  }
-  function setAction(feature: AutoModFeature, patch: Partial<AutoModAction>) {
-    update((s) => ({
-      ...s,
-      actions: {
-        ...s.actions,
-        features: { ...s.actions.features, [feature]: { ...s.actions.features[feature], ...patch } },
-      },
-    }));
-  }
-  function setBypass(patch: Partial<typeof global>) {
-    update((s) => ({ ...s, bypasses: { ...s.bypasses, global: { ...s.bypasses.global, ...patch } } }));
-  }
-
-  function save() {
-    const sent = form.draft;
-    setError(null);
-    startTransition(async () => {
-      const response = await saveAutoModAction(guildId, autoModOps(form.saved, sent));
-      if (response.ok) form.markSaved(autoModForm(response.data), sent);
-      else setError(response.error);
-    });
-  }
-
-  function inputs(feature: AutoModFeature) {
-    const { rules } = settings;
-    switch (feature) {
-      case "phrase":
-        return (
-          <TagInput
-            aria-label={copy.features.phrase}
-            value={rules.phrase.phrases}
-            onChange={(phrases) => setRule("phrase", { phrases })}
-            placeholder={copy.addPhrase}
-            max={500}
-          />
-        );
-      case "link":
-      case "invite":
-        return (
-          <Field label={feature === "link" ? copy.allowedDomains : copy.allowedServers}>
-            <TagInput
-              value={rules[feature].allowlist}
-              onChange={(allowlist) => setRule(feature, { allowlist })}
-              placeholder={feature === "link" ? copy.addDomain : copy.addServer}
-              max={500}
-            />
-          </Field>
-        );
-      case "spam":
-        return (
-          <div className="grid grid-cols-2 gap-2.5">
-            <Field label={copy.maxMessages}>
-              <NumberStepper
-                min={2}
-                max={100}
-                value={rules.spam.max_messages}
-                onChange={(n) => n !== null && setRule("spam", { max_messages: n })}
-              />
-            </Field>
-            <Field label={copy.within}>
-              <NumberStepper
-                min={1}
-                max={300}
-                value={rules.spam.window_seconds}
-                onChange={(n) => n !== null && setRule("spam", { window_seconds: n })}
-              />
-            </Field>
-          </div>
-        );
-      case "mention":
-      case "lines":
-        return (
-          <Field label={feature === "mention" ? copy.maxMentions : copy.maxLines}>
-            <NumberStepper
-              min={1}
-              max={feature === "mention" ? 100 : 200}
-              value={rules[feature].limit}
-              onChange={(n) => n !== null && setRule(feature, { limit: n })}
-            />
-          </Field>
-        );
-    }
-  }
-
-  const categories = new Set(channels.filter((c) => c.type === "category").map((c) => c.id));
-  const channelLabel = (id: string) => {
-    const channel = channels.find((c) => c.id === id);
-    if (!categories.has(id)) return <>{`# ${channel?.name ?? id}`}</>;
-    return (
-      <span className="inline-flex items-center gap-1.5">
-        <FolderIcon className="size-3.5" />
-        {channel?.name}
-      </span>
-    );
-  };
-
-  return (
-    <Section
-      title={copy.automod}
-      description={copy.automodDescription}
-      action={
-        <Toggle
-          aria-label={copy.automod}
-          checked={form.draft.enabled}
-          onChange={(enabled) => form.setDraft((draft) => ({ ...draft, enabled }))}
-        />
-      }
-    >
-      {AUTOMOD_FEATURES.map((feature) => {
-        const action = effectiveAction(settings, feature);
-        const { createCase, mute } = caseFlags(action.case);
-        const durations: string[] = [...MUTE_DURATION_OPTIONS];
-        if (!durations.includes(action.mute_duration)) durations.push(action.mute_duration);
-        return (
-          <Card key={feature}>
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-semibold">{copy.features[feature]}</h3>
-              <Toggle
-                aria-label={copy.features[feature]}
-                checked={settings.rules[feature].enabled}
-                onChange={(enabled) => setRule(feature, { enabled })}
-              />
-            </div>
-            {inputs(feature)}
-            <div className="flex flex-wrap gap-x-4 gap-y-2">
-              <Checkbox checked={action.delete} onChange={(value) => setAction(feature, { delete: value })}>
-                {copy.deleteMessage}
-              </Checkbox>
-              <Checkbox checked={action.notify} onChange={(value) => setAction(feature, { notify: value })}>
-                {copy.notifyMember}
-              </Checkbox>
-              <Checkbox
-                checked={createCase}
-                onChange={(value) => setAction(feature, { case: caseFromFlags(value, value && mute, effectiveAction(form.saved.settings, feature).case) })}
-              >
-                {copy.createCase}
-              </Checkbox>
-              <Checkbox
-                checked={mute}
-                onChange={(value) => setAction(feature, { case: caseFromFlags(createCase || value, value, effectiveAction(form.saved.settings, feature).case) })}
-              >
-                {copy.mute}
-              </Checkbox>
-            </div>
-            {mute && (
-              <Field label={copy.muteFor}>
-                <Select
-                  options={durations.map((d) => ({ value: d, label: (copy.durations as Record<string, string>)[d] ?? d }))}
-                  value={action.mute_duration}
-                  onChange={(value) => value && setAction(feature, { mute_duration: value })}
-                />
-              </Field>
-            )}
-          </Card>
-        );
-      })}
-
-      <Card>
-        <div>
-          <h3 className="text-sm font-semibold">{copy.bypass}</h3>
-          <p className="text-xs text-text-secondary">{copy.bypassDescription}</p>
-        </div>
-        <Field label={copy.channelsAndCategories}>
-          <MultiSelect
-            options={channels
-              .filter((c) => BYPASS_CHANNEL_TYPES.includes(c.type))
-              .map((c) => ({ value: c.id, label: c.name, content: channelLabel(c.id) }))}
-            value={[...global.channels, ...global.categories]}
-            onChange={(ids) => {
-              // An ID whose channel is gone stays in the list it came from.
-              const isCategory = (id: string) => categories.has(id) || global.categories.includes(id);
-              setBypass({ channels: ids.filter((id) => !isCategory(id)), categories: ids.filter(isCategory) });
-            }}
-            renderChip={(id, onRemove) => (
-              <TagChip name={channels.find((c) => c.id === id)?.name ?? id} onRemove={onRemove}>
-                {channelLabel(id)}
-              </TagChip>
-            )}
-            placeholder={common.addChannel}
-          />
-        </Field>
-        <Field label={common.roles}>
-          <MultiSelect
-            options={roles.map((r) => ({ value: r.id, label: r.name, content: <RolePill role={r} /> }))}
-            value={global.roles}
-            onChange={(ids) => setBypass({ roles: ids })}
-            renderChip={(id, onRemove) => <RolePill role={roles.find((r) => r.id === id) ?? { name: id }} onRemove={onRemove} />}
-            placeholder={common.addRole}
-          />
-        </Field>
-        <Field label={common.members}>
-          <MultiSelect
-            allowCustomInput
-            options={[...byId.values()].map((m) => ({ value: m.id, label: m.username }))}
-            value={global.users}
-            onChange={(users) => setBypass({ users })}
-            renderChip={(id, onRemove) => <MemberChip id={id} member={byId.get(id)} onRemove={onRemove} />}
-            placeholder={common.addMember}
-          />
-        </Field>
-      </Card>
-      <div>
-        <Button onClick={save} disabled={pending}>
-          {pending ? unsaved.saving : copy.saveAutomod}
-        </Button>
-      </div>
-      {error && <InlineNotice>{error}</InlineNotice>}
-    </Section>
-  );
 }
 
 // Tickets
@@ -616,13 +358,19 @@ const ticketForm = (config: S["TicketConfig"]) => ({
   description_max_length: config.description_max_length ?? 1800,
 });
 
-function Tickets({ guildId, ticketConfig, channels, roles, copy, common, unsaved, children }: Props & { children: React.ReactNode }) {
-  const form = useDirtyState(ticketForm(ticketConfig));
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-  const { draft } = form;
-  const change = (patch: Partial<typeof draft>) => form.setDraft((old) => ({ ...old, ...patch }));
-
+function Tickets({
+  draft,
+  change,
+  channels,
+  roles,
+  copy,
+  common,
+  children,
+}: Props & {
+  draft: ReturnType<typeof ticketForm>;
+  change: (patch: Partial<ReturnType<typeof ticketForm>>) => void;
+  children: React.ReactNode;
+}) {
   // A saved ID that's gone still has to show, so it can be seen and cleared.
   const withSaved = <T extends { value: string; label: string }>(options: T[], id: string | null) =>
     id && !options.some((o) => o.value === id) ? [...options, { value: id, label: id }] : options;
@@ -643,19 +391,9 @@ function Tickets({ guildId, ticketConfig, channels, roles, copy, common, unsaved
     .map((c) => ({ value: c.id, label: `# ${c.name}` }));
   const roleOptions = roles.map((r) => ({ value: r.id, label: r.name, content: <RolePill role={r} /> }));
 
-  function save() {
-    const sent = draft;
-    setError(null);
-    startTransition(async () => {
-      // The API would turn tickets on for a new configuration that doesn't say.
-      const response = await saveTicketConfigAction(guildId, { ...changed(form.saved, sent), enabled: sent.enabled });
-      if (response.ok) form.markSaved(ticketForm(response.data), sent);
-      else setError(response.error);
-    });
-  }
-
   return (
     <Section
+      id="tickets"
       title={copy.tickets}
       description={copy.ticketsDescription}
       action={<Toggle aria-label={copy.tickets} checked={draft.enabled} onChange={(enabled) => change({ enabled })} />}
@@ -711,17 +449,6 @@ function Tickets({ guildId, ticketConfig, channels, roles, copy, common, unsaved
       </div>
       <ToggleRow title={copy.transcript} checked={draft.dm_transcript} onChange={(dm_transcript) => change({ dm_transcript })} />
       {children}
-      <UnsavedChangesBar
-        dirty={form.isDirty}
-        saving={pending}
-        error={error}
-        copy={unsaved}
-        onReset={() => {
-          form.reset();
-          setError(null);
-        }}
-        onSave={save}
-      />
     </Section>
   );
 }

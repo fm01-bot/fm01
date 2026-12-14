@@ -18,15 +18,18 @@ async function Content({ params }: { params: Promise<{ lang: string; guildId: st
   const { lang, guildId } = await params;
   if (!isLocale(lang)) notFound();
   const session = await requireSession();
-  const [dictionary, defense, bearTrap, channels, roles] = await Promise.all([
+  const [dictionary, defense, bearTrap, automod, channels, roles] = await Promise.all([
     getDictionary(lang),
     dashboardApi.getDefense(session.token, guildId),
     dashboardApi.getBearTrap(session.token, guildId),
+    dashboardApi.getAutoMod(session.token, guildId),
     dashboardApi.guildChannels(session.token, guildId),
     dashboardApi.guildRoles(session.token, guildId),
   ]);
   return (
     <ProtectionPage
+      // A client state per server: another server's drafts must not carry over.
+      key={guildId}
       guildId={guildId}
       title={dictionary.guild.nav[7]}
       copy={dictionary.pages.protection}
@@ -34,6 +37,7 @@ async function Content({ params }: { params: Promise<{ lang: string; guildId: st
       unsaved={dictionary.unsaved}
       defense={defense}
       bearTrap={bearTrap}
+      automod={automod}
       channels={channels}
       roles={roles}
       members={getKnownMembers(guildId, session.user)}
