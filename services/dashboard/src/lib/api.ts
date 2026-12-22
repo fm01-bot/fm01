@@ -93,6 +93,7 @@ export const dashboardApi = {
   guildRoles: (t: string, id: string) => get<S["GuildRole"][]>(t, `${g(id)}/roles`),
   guildEmojis: (t: string, id: string) => get<S["GuildEmoji"][]>(t, `${g(id)}/emojis`),
 
+  finishFirstSetup: (t: string, id: string) => del(t, `${settings(id)}/first-setup`),
   getPrefix: (t: string, id: string) => get<S["Prefix"]>(t, `${settings(id)}/prefix`),
   putPrefix: (t: string, id: string, body: S["Prefix"]) => put<S["Prefix"]>(t, `${settings(id)}/prefix`, body),
   getLocale: (t: string, id: string) => get<S["DashboardLocale"]>(t, `${settings(id)}/locale`),

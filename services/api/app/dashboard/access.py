@@ -25,6 +25,7 @@ from app.dashboard.sessions import Session, SessionStore
 from app.dashboard.setup import decode_state_sync, evaluate_guild_setup
 from app.defense.store import DefenseStore
 from app.errors import ApiError
+from app.settings.store import GuildSettingsStore
 
 __all__ = (
 	"ADMINISTRATOR",
@@ -87,6 +88,7 @@ class GuildAccess:
 		sessions: The session store, for saving refreshed Discord tokens.
 		blacklist: The blacklist.
 		defense: The server defense store, for checking verification readiness.
+		guild_settings: The guild settings store, for pending first setups.
 		redis: The cache.
 		ttl: How long a result is cached. A demoted user keeps access this long.
 	"""
@@ -97,6 +99,7 @@ class GuildAccess:
 		sessions: SessionStore,
 		blacklist: BlacklistStore,
 		defense: DefenseStore,
+		guild_settings: GuildSettingsStore,
 		redis: aioredis.Redis,
 		ttl: timedelta,
 	) -> None:
@@ -104,6 +107,7 @@ class GuildAccess:
 		self._sessions = sessions
 		self._blacklist = blacklist
 		self._defense = defense
+		self._guild_settings = guild_settings
 		self._redis = redis
 		self._ttl = ttl
 		self._refresh_locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
@@ -131,10 +135,12 @@ class GuildAccess:
 		in_server = await self._redis.smismember(_BOT_GUILDS_KEY, [str(guild["id"]) for guild in guilds])
 		in_server_ids = [int(guild["id"]) for guild, present in zip(guilds, in_server, strict=True) if present]
 		setup_by_guild: dict[int, bool] = {}
+		first_setups: set[int] = set()
 		if in_server_ids:
 			guild_blobs = await self._redis.mget([f"fm01:guild:{gid}" for gid in in_server_ids])
 			roles_blobs = await self._redis.mget([f"fm01:guild:{gid}:roles" for gid in in_server_ids])
 			verified = await self._defense.verified_guild_ids(in_server_ids)
+			first_setups = await self._guild_settings.first_setup_pending(in_server_ids)
 			for gid, guild_raw, roles_raw in zip(in_server_ids, guild_blobs, roles_blobs, strict=True):
 				mfa_level, roles = decode_state_sync(guild_raw, roles_raw)
 				setup_by_guild[gid] = evaluate_guild_setup(gid, mfa_level, roles, gid in verified).is_setup
@@ -145,6 +151,7 @@ class GuildAccess:
 				icon=guild.get("icon"),
 				is_in_server=bool(present),
 				is_setup=setup_by_guild.get(int(guild["id"]), False) if present else False,
+				first_setup_pending=int(guild["id"]) in first_setups,
 			)
 			for guild, present in zip(guilds, in_server, strict=True)
 		]

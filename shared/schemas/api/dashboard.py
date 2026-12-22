@@ -63,6 +63,9 @@ class ManagedGuild(BaseModel):
 	"""Whether the bot is in the guild."""
 	is_setup: bool
 	"""Whether the guild passes all six server security and verification criteria."""
+	first_setup_pending: bool = False
+	"""Whether the dashboard shows the first setup: the bot was invited to a guild without settings, and nobody has
+	finished or skipped it yet."""
 
 
 class GuildSetupStatus(BaseModel):

@@ -154,11 +154,12 @@ def assemble(config: Settings, pool: asyncpg.Pool, redis: aioredis.Redis, http: 
 	announcer = Announcer(redis)
 	blacklist = BlacklistStore(pool, announcer)
 	defense = DefenseStore(pool, announcer)
+	guild_settings = GuildSettingsStore(pool, announcer)
 	sessions = SessionStore(pool, config.session_key or Fernet.generate_key().decode(), config.session_ttl)
 	return AppState(
 		config=config,
 		ledger=Ledger(pool),
-		guild_settings=GuildSettingsStore(pool, announcer),
+		guild_settings=guild_settings,
 		bear_traps=BearTrapStore(pool, announcer),
 		starboards=StarboardStore(pool, announcer),
 		reaction_roles=ReactionRoleStore(pool, announcer),
@@ -182,7 +183,7 @@ def assemble(config: Settings, pool: asyncpg.Pool, redis: aioredis.Redis, http: 
 		blacklist=blacklist,
 		discord=discord,
 		sessions=sessions,
-		access=GuildAccess(discord, sessions, blacklist, defense, redis, config.permission_ttl),
+		access=GuildAccess(discord, sessions, blacklist, defense, guild_settings, redis, config.permission_ttl),
 		status=StatusStore(pool, redis, config.status_sample_interval),
 		rate_limiter=RateLimiter(redis),
 	)

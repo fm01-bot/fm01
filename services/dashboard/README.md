@@ -16,7 +16,7 @@ Install these tools before running the dashboard locally or building it for prod
 | --- | --- | --- |
 | `API_URL` | `http://127.0.0.1:8000` | Base URL of `services/api`. The dashboard server calls `${API_URL}/dashboard/*`. |
 | `DISCORD_CLIENT_ID` | none | Discord application ID used for OAuth2 sign-in and bot invite links. Must match the API's `DISCORD_CLIENT_ID`. |
-| `DASHBOARD_URL` | `http://localhost:3000` | Public origin of the dashboard. Add `<DASHBOARD_URL>/auth/callback` as an OAuth2 redirect URI in the Discord Developer Portal. |
+| `DASHBOARD_URL` | `http://localhost:3000` | Public origin of the dashboard. Add `<DASHBOARD_URL>/auth/callback` as an OAuth2 redirect URI in the Discord Developer Portal. Bot invites return there too. |
 | `DASHBOARD_DEV_PREVIEW` | off | Set to `1` outside production to serve in-memory fixture data without Discord sign-in or a running API. Ignored when `NODE_ENV=production`. |
 | `DASHBOARD_DEV_ORIGINS` | none | Comma-separated extra hostnames or origins allowed by `next dev` when testing over a LAN or Tailscale address. |
 

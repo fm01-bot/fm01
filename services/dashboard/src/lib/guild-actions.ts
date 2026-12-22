@@ -107,6 +107,39 @@ export async function saveQuickSettingsAction(
   });
 }
 
+// First setup
+
+/** Saves what the first setup collected, then closes it. If a write fails it stays open, and saving again is safe. */
+export async function finishFirstSetupAction(
+  guildId: string,
+  ops: {
+    config: ConfigPatch;
+    logChannelId?: string;
+    retention?: S["CaseRetention"]["retention"];
+    tickets?: S["TicketConfigUpdate"];
+    roleIds?: string[];
+    automodRules?: AutoModOps["features"];
+    verification?: S["VerificationConfig"];
+    levels?: S["LevelConfigUpdate"];
+  },
+): Promise<ActionResult> {
+  return write(async (token) => {
+    await writeConfig(token, guildId, ops.config);
+    if (ops.logChannelId) await dashboardApi.patchLogConfig(token, guildId, { channel_id: ops.logChannelId });
+    if (ops.retention) await dashboardApi.putCaseRetention(token, guildId, { retention: ops.retention });
+    if (ops.tickets) await dashboardApi.patchTicketConfig(token, guildId, ops.tickets);
+    if (ops.roleIds) {
+      const current = await dashboardApi.getAutorole(token, guildId);
+      await dashboardApi.putAutorole(token, guildId, { ...current, role_ids: ops.roleIds });
+    }
+    if (ops.automodRules) await writeAutoMod(token, guildId, { enabled: true, features: ops.automodRules });
+    if (ops.verification) await writeDefense(token, guildId, { defense: { verification: ops.verification } });
+    if (ops.levels) await dashboardApi.patchLevelConfig(token, guildId, ops.levels);
+    await dashboardApi.finishFirstSetup(token, guildId);
+    return null;
+  });
+}
+
 // Configuration
 
 type ConfigPatch = {

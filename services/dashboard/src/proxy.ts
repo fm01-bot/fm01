@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, STATE_COOKIE, stateCookieOptions } from "@/lib/cookies";
-import { discordAuthorizeUrl } from "@/lib/discord";
+import { dashboardApi } from "@/lib/api";
+import { discordAuthorizeUrl, INVITE_STATE } from "@/lib/discord";
+import { isSnowflake } from "@/lib/guilds";
 import { negotiate } from "@/lib/i18n";
 import { isLocale, LOCALE_COOKIE, locales, type Locale } from "@/lib/locales";
 import { devPreviewEnabled } from "@/lib/dev-preview";
@@ -31,7 +33,7 @@ export function proxy(request: NextRequest) {
   }
 
   if (pathname === "/auth/callback") {
-    return completeSignIn(request);
+    return request.nextUrl.searchParams.get("state") === INVITE_STATE ? completeInvite(request) : completeSignIn(request);
   }
 
   // An expired session: the pages send the owner here. Drop the stale cookie and go straight to Discord.
@@ -92,6 +94,23 @@ async function completeSignIn(request: NextRequest): Promise<NextResponse> {
     });
   }
   return response;
+}
+
+/**
+ * Discord sent the owner back from an invite. Opens the server, or the server list if they cancelled. The code is left
+ * unused and nothing is changed, so the fixed state is safe. The bot hears about its new server moments after the owner
+ * is back, and the server's pages only open once it has.
+ */
+async function completeInvite(request: NextRequest): Promise<NextResponse> {
+  const guildId = request.nextUrl.searchParams.get("guild_id") ?? "";
+  if (!isSnowflake(guildId)) return NextResponse.redirect(new URL("/", request.nextUrl), 303);
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  for (let attempt = 0; token && attempt < 10; attempt++) {
+    const guilds = await dashboardApi.guilds(token).catch(() => null);
+    if (!guilds || guilds.some((guild) => guild.id === guildId && guild.is_in_server)) break;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  return NextResponse.redirect(new URL(`/${guildId}`, request.nextUrl), 303);
 }
 
 function startDiscordSignIn(): NextResponse {

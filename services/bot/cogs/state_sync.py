@@ -81,6 +81,11 @@ class StateSync(commands.Cog, name="StateSync"):
 
 	@commands.Cog.listener()
 	async def on_guild_join(self, guild: discord.Guild) -> None:
+		# Before the sync, which makes the dashboard open the guild: it has to know about the setup by then.
+		try:
+			await self.client.api.settings.start_first_setup(guild.id)
+		except Exception:
+			logger.exception(f"Failed to start the first setup of guild {guild.id}")
 		await self._sync_guild(guild)
 
 	@commands.Cog.listener()

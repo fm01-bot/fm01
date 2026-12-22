@@ -56,6 +56,8 @@ The words this repository (bot, API, website and dashboard) uses for its own con
 
 **Guild manager**: a user who may change a guild's configuration from the dashboard: its owner, or a member with Administrator or Manage Server, in a guild the bot is in.
 
+**First setup**: the fullscreen steps the dashboard shows in place of a guild's pages after the bot is invited to it. The bot reports every join (`StateSync.on_guild_join`), and the API marks the guild `first_setup_pending` only if it has no settings (`SETTINGS_TABLES` in `app/settings/store.py`). It stays pending until a guild manager finishes or skips it. Not to be confused with `is_setup`, the six security criteria.
+
 **Public API**: the part of the API anyone may call, without credentials, under `/public` (served by Caddy at `api.fm01.bot`, which forwards nothing else). Read-only, cached, and rate limited per IP (`app/ratelimit.py`). Today it serves the status page: `GET /public/status` and `GET /public/status/history`.
 
 **Shard health**: the raw facts a bot process reports about each of its shards every 10 seconds (`ShardHealth`: heartbeat latency, ready, socket closed, gateway rate limited, guild count), in the Redis hash `fm01:shards:health`. Written by `HealthReporter` in `core/clustering/health.py`, in standalone mode too. The bot never decides a status; the API does.

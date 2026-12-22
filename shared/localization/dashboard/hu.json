@@ -501,6 +501,21 @@
       "created": "Létrehozva",
       "warning": "A mentés törlése nem vonható vissza.",
       "none": "Még nincs mentés."
+    },
+    "firstSetup": {
+      "title": "Az fm01 beállítása",
+      "progress": "{step}. lépés a(z) {total} közül",
+      "basics": "Alapok",
+      "basicsDescription": "Hogyan hívják a tagok az fm01-et, és milyen nyelven válaszol.",
+      "automodDescription": "Szűrők, amelyek automatikusan kezelik az üzeneteket. Törlik az üzenetet, és értesítik a tagot.",
+      "loggingDescription": "Válassz egy csatornát minden szervereseménynek. Később külön csatornákra is bonthatod őket.",
+      "back": "Vissza",
+      "next": "Tovább",
+      "skip": "Kihagyás",
+      "finish": "Befejezés",
+      "saving": "Mentés…",
+      "skipSetup": "Beállítás kihagyása",
+      "skipRest": "A többi kihagyása"
     }
   },
   "signin": {

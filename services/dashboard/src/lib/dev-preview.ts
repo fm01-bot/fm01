@@ -63,6 +63,7 @@ const guild = (n: number, name: string, inServer = true, setup = true): S["Manag
   icon: null,
   is_in_server: inServer,
   is_setup: setup,
+  first_setup_pending: false,
 });
 const guilds = [
   guild(1, "FM01 | SUPPORT"),
@@ -73,6 +74,7 @@ const guilds = [
   guild(6, "13.C Tanya, (gyp)"),
   guild(7, "omani lgbtqia+ community"),
   guild(8, "Firka", false, false),
+  { ...guild(9, "Fresh Server", true, false), first_setup_pending: true },
 ];
 
 const channelId = {
@@ -200,6 +202,7 @@ const at = (offset: number) => new Date(Date.now() + offset).toISOString();
 function seed(guildId: string) {
   const levels = [118_020, 84_510, 41_300, 16_880];
   return {
+    firstSetupDone: false,
     // Endpoints that read and write one object, keyed by their path under `/settings/`.
     settings: {
       prefix: { prefix: "?!", mention: true } as S["Prefix"],
@@ -521,7 +524,12 @@ function route(
       .filter((m) => ids.has(m.id))
       .map((m): S["DashboardUser"] => ({ id: m.id, username: m.username, global_name: m.username, avatar: m.avatar }));
   }
-  if (parts.length === 1) return guilds;
+  if (parts.length === 1) {
+    return guilds.map((item) => ({
+      ...item,
+      first_setup_pending: item.first_setup_pending && !store.fm01DevPreview?.get(item.id)?.firstSetupDone,
+    }));
+  }
 
   const [, guildId, area, ...rest] = parts;
   if (!guilds.some((item) => item.id === guildId && item.is_in_server)) throw notFound();
@@ -603,6 +611,10 @@ function route(
       if (method === "DELETE") return remove(data.snapshots, (s) => s.code === rest[0]);
       return rest[0] ? found(data.snapshots.find((s) => s.code === rest[0])) : data.snapshots;
     case "settings":
+      if (rest[0] === "first-setup") {
+        data.firstSetupDone = true;
+        return undefined;
+      }
       return settingsRoute(method, rest, body, data);
   }
   throw notFound();

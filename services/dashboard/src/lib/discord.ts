@@ -10,9 +10,16 @@ export function discordAuthorizeUrl(state: string): string {
   return authorizeUrl({ response_type: "code", scope: "identify guilds", redirect_uri: REDIRECT_URI, state });
 }
 
+/** The `state` of an invite, which the callback must not take for a sign-in. */
+export const INVITE_STATE = "invite";
+
+/** Discord sends the owner back to the callback, which opens the server. */
 export function discordInviteUrl(guildId: string): string {
   return authorizeUrl({
     scope: "bot applications.commands",
+    response_type: "code",
+    redirect_uri: REDIRECT_URI,
+    state: INVITE_STATE,
     permissions: "8",
     guild_id: guildId,
     disable_guild_select: "true",

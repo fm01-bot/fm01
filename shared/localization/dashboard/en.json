@@ -501,6 +501,21 @@
       "created": "Created",
       "warning": "Deleting a snapshot can't be undone.",
       "none": "No snapshots yet."
+    },
+    "firstSetup": {
+      "title": "Set up fm01",
+      "progress": "Step {step} of {total}",
+      "basics": "The basics",
+      "basicsDescription": "How members call fm01, and the language it replies in.",
+      "automodDescription": "Filters that act on messages automatically. They delete the message and notify the member.",
+      "loggingDescription": "Pick one channel for every server event. You can split events across channels later.",
+      "back": "Back",
+      "next": "Next",
+      "skip": "Skip",
+      "finish": "Finish",
+      "saving": "Saving…",
+      "skipSetup": "Skip setup",
+      "skipRest": "Skip the rest"
     }
   },
   "signin": {

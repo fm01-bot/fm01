@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from api import DashboardLocale, GuildLocale, GuildPrefix, LocaleOverride, Prefix, Snowflake
-from fastapi import APIRouter
+from fastapi import APIRouter, status
 
 from app.auth import ManagedGuildId, Origin, State
 
@@ -105,6 +105,30 @@ async def internal_set_locale(
 		The stored override.
 	"""
 	return await state.guild_settings.set_locale(guild_id, body, origin)
+
+
+@internal.post("/guilds/{guild_id}/settings/first-setup", status_code=status.HTTP_204_NO_CONTENT)
+async def internal_start_first_setup(guild_id: Snowflake, state: State) -> None:
+	"""Offer the first setup to a guild the bot just joined, unless it already has settings.
+
+	\f
+	Args:
+		guild_id: The guild.
+		state: The app state.
+	"""
+	await state.guild_settings.start_first_setup(guild_id)
+
+
+@dashboard.delete("/first-setup", status_code=status.HTTP_204_NO_CONTENT)
+async def finish_first_setup(guild_id: ManagedGuildId, state: State) -> None:
+	"""Finish or skip a guild's first setup, so the dashboard stops showing it.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+	"""
+	await state.guild_settings.finish_first_setup(guild_id)
 
 
 @dashboard.get("/prefix")

@@ -512,6 +512,14 @@ class SettingsApi:
 		"""
 		return await self._client.request("GET", "/settings/prefix", list[GuildPrefix])
 
+	async def start_first_setup(self, guild_id: int) -> None:
+		"""Have the dashboard offer its first setup for a guild the bot just joined. Guilds with settings are left alone.
+
+		Args:
+			guild_id: The guild.
+		"""
+		await self._client.send("POST", f"/guilds/{guild_id}/settings/first-setup")
+
 	async def locale(self, guild_id: int) -> str | None:
 		"""Get a guild's locale override.
 
