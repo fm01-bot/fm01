@@ -229,7 +229,6 @@ function seed(guildId: string) {
       "log/config": {
         enabled: true,
         channel_id: channelId.modLogs,
-        webhook_url: null,
         excluded_channels: [channelId.staff, channelId.botCommands],
         channels: {
           on_member_join: channelId.joinLogs,

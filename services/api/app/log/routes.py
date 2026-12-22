@@ -97,7 +97,7 @@ async def log_config(guild_id: ManagedGuildId, state: State) -> LogConfig:
 
 @dashboard.patch("/config")
 async def patch_log_config(guild_id: ManagedGuildId, body: LogConfigUpdate, state: State) -> LogConfig:
-	"""Update scalar log settings (enabled, default channel, webhook URL, excluded channels)."""
+	"""Update scalar log settings (enabled, default channel, excluded channels)."""
 	if body.channel_id is not None:
 		await require_guild_channel(state.discord, guild_id, body.channel_id)
 	if body.excluded_channels is not None:

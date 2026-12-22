@@ -18,7 +18,6 @@ from api import (
 	InviteRuleUpdate,
 	LinesRuleUpdate,
 	LinkRuleUpdate,
-	LogConfigUpdate,
 	LogEventChannelUpdate,
 	LogModulesUpdate,
 	MentionRuleUpdate,
@@ -257,19 +256,6 @@ def test_missing_roles_fails_role_dependent_criteria():
 
 
 def test_wire_schema_validators():
-	ok_log = LogConfigUpdate(webhook_url="https://discord.com/api/webhooks/123456/abc_DEF-1.2")
-	assert ok_log.webhook_url == "https://discord.com/api/webhooks/123456/abc_DEF-1.2"
-	assert LogConfigUpdate(webhook_url=None).webhook_url is None
-	for bad_url in (
-		"",
-		"http://discord.com/api/webhooks/123/abc",
-		"https://example.com/api/webhooks/123/abc",
-		"https://discord.com/api/webhooks/notdigits/abc",
-		"https://discord.com/api/webhooks/123/abc\n",
-	):
-		with pytest.raises(ValidationError):
-			LogConfigUpdate(webhook_url=bad_url)
-
 	assert LogModulesUpdate(enable=["*"], disable=["on_message_delete"]).enable == ["*"]
 	assert "on_message_delete" in LOG_MODULES
 	with pytest.raises(ValidationError):

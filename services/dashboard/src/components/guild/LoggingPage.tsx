@@ -54,7 +54,6 @@ const IGNORABLE_TYPES = ["text", "news", "voice", "forum", "category"];
 const formOf = (config: S["LogConfig"]) => ({
   enabled: config.enabled ?? true,
   channelId: config.channel_id ?? null,
-  webhook: config.webhook_url ?? "",
   ignored: config.excluded_channels ?? [],
 });
 
@@ -77,7 +76,7 @@ export default function LoggingPage(props: Props) {
 
   const form = useDirtyState(draftOf(config), (draft) => ({
     ...draft,
-    config: { ...draft.config, webhook: draft.config.webhook.trim(), ignored: new Set(draft.config.ignored) },
+    config: { ...draft.config, ignored: new Set(draft.config.ignored) },
   }));
   const saving = useAction();
   const resetting = useAction();
@@ -93,7 +92,6 @@ export default function LoggingPage(props: Props) {
   function save() {
     const sent = form.draft;
     const { saved } = form;
-    const webhook = sent.config.webhook.trim();
     const events = new Set([...Object.keys(saved.eventChannels), ...Object.keys(sent.eventChannels)]);
     saving.run(
       () =>
@@ -103,7 +101,6 @@ export default function LoggingPage(props: Props) {
             : {
                 enabled: sent.config.enabled,
                 channel_id: sent.config.channelId,
-                webhook_url: webhook || null,
                 excluded_channels: sent.config.ignored,
               },
           modules: isEqual(saved.modules, sent.modules) ? undefined : computeModulesDiff(saved.modules, sent.modules),
@@ -111,7 +108,7 @@ export default function LoggingPage(props: Props) {
             .filter((event) => saved.eventChannels[event] !== sent.eventChannels[event])
             .map((event) => ({ event, channelId: sent.eventChannels[event] ?? null })),
         }),
-      () => form.markSaved({ ...sent, config: { ...sent.config, webhook } }, sent),
+      () => form.markSaved(sent, sent),
     );
   }
 
@@ -167,14 +164,6 @@ export default function LoggingPage(props: Props) {
             value={form.draft.config.channelId}
             onChange={(channelId) => change({ channelId })}
             placeholder={common.selectChannel}
-          />
-        </Field>
-        <Field label={copy.webhook}>
-          <TextInput
-            value={form.draft.config.webhook}
-            onChange={(webhook) => change({ webhook })}
-            onClear={() => change({ webhook: "" })}
-            placeholder={copy.webhookAuto}
           />
         </Field>
         <Field label={copy.ignoredChannels} hint={copy.ignoredHint}>

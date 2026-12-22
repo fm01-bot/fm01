@@ -14,8 +14,8 @@ from app.events import Announcer
 
 __all__ = ("LogStore",)
 
-_COLUMNS = "guild_id, is_on, channel, channels, modules, webhook, excluded_channels"
-_NULLABLE_CONFIG_FIELDS = frozenset({"channel_id", "webhook_url"})
+_COLUMNS = "guild_id, is_on, channel, channels, modules, excluded_channels"
+_NULLABLE_CONFIG_FIELDS = frozenset({"channel_id"})
 
 
 async def _lock(conn: asyncpg.Connection, guild_id: int) -> None:
@@ -43,7 +43,6 @@ def _config(row: Mapping[str, Any]) -> GuildLogConfig:
 		channel_id=snowflake(row["channel"]),
 		channels={str(k): int(v) for k, v in channels.items() if v} if isinstance(channels, dict) else {},
 		modules=list(row["modules"] or ()),
-		webhook_url=row["webhook"],
 		excluded_channels=[int(ch) for ch in (row["excluded_channels"] or ())],
 	)
 
@@ -55,7 +54,6 @@ def _log_config(row: Mapping[str, Any]) -> LogConfig:
 		channel_id=full.channel_id,
 		channels=full.channels,
 		modules=full.modules,
-		webhook_url=full.webhook_url,
 		excluded_channels=full.excluded_channels,
 	)
 
@@ -80,17 +78,16 @@ class LogStore:
 		modules = sorted(set(config.modules))
 		excluded = sorted(set(config.excluded_channels))
 		await db.execute(
-			"INSERT INTO log (guild_id, is_on, channel, modules, channels, webhook, excluded_channels) "
-			"VALUES ($1, $2, $3, $4, $5, $6, $7) "
+			"INSERT INTO log (guild_id, is_on, channel, modules, channels, excluded_channels) "
+			"VALUES ($1, $2, $3, $4, $5, $6) "
 			"ON CONFLICT (guild_id) DO UPDATE SET is_on = EXCLUDED.is_on, channel = EXCLUDED.channel, "
-			"modules = EXCLUDED.modules, channels = EXCLUDED.channels, webhook = EXCLUDED.webhook, "
+			"modules = EXCLUDED.modules, channels = EXCLUDED.channels, "
 			"excluded_channels = EXCLUDED.excluded_channels",
 			guild_id,
 			config.enabled,
 			config.channel_id,
 			modules,
 			{event: str(channel) for event, channel in config.channels.items()},
-			config.webhook_url,
 			excluded,
 		)
 		return config.model_copy(update={"modules": modules, "excluded_channels": excluded})

@@ -70,7 +70,7 @@ test("log modules: wildcard, diff and labels", () => {
 test("log events match LOG_MODULES in the schema", async () => {
   const { readFileSync } = await import("node:fs");
   const python = readFileSync(new URL("../../../../../shared/schemas/api/log.py", import.meta.url), "utf8");
-  const block = python.slice(python.indexOf("LOG_MODULES: frozenset"), python.indexOf("_WEBHOOK_URL_RE"));
+  const block = python.slice(python.indexOf("LOG_MODULES: frozenset"), python.indexOf("class LogConfig"));
   const modules = [...block.matchAll(/"(on_\w+)"/g)].map((match) => match[1]);
   assert.deepEqual([...ALL_LOG_EVENTS].sort(), modules.sort());
 });
