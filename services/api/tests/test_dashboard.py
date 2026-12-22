@@ -175,6 +175,19 @@ async def test_concurrent_requests_refresh_the_discord_token_once(api, discord):
 	assert [response.status_code for response in responses] == [200, 200, 200]
 	# Discord rotates refresh tokens, so a second refresh with the old one would fail and end the session.
 	assert discord.calls.count("POST /oauth2/token") == 2  # the sign-in, then one refresh
+	assert discord.calls.count("GET /users/@me/guilds") == 1
+
+
+async def test_concurrent_guild_requests_coalesce_discord_checks(api, discord):
+	auth = await sign_in(api)
+
+	responses = await asyncio.gather(
+		*(api.client.get(f"/dashboard/guilds/{OWNED}/settings/prefix", headers=auth) for _ in range(6))
+	)
+
+	assert [response.status_code for response in responses] == [200] * 6
+	assert discord.calls.count("GET /users/@me/guilds") == 1
+	assert discord.calls.count(f"GET /guilds/{OWNED}") == 1
 
 
 async def test_dashboard_routes_need_a_session(api):

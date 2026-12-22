@@ -105,6 +105,8 @@ class GuildAccess:
 		self._redis = redis
 		self._ttl = ttl
 		self._refresh_locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
+		self._managed_locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
+		self._bot_guild_locks: weakref.WeakValueDictionary[int, asyncio.Lock] = weakref.WeakValueDictionary()
 
 	async def managed_guilds(self, session: Session) -> list[ManagedGuild]:
 		"""List the guilds the session's user manages, with or without the bot, except blacklisted ones.
@@ -239,6 +241,9 @@ class GuildAccess:
 	async def _managed(self, session: Session) -> list[dict[str, Any]]:
 		"""Get the user's managed guilds, as Discord lists them (with ``owner`` and ``permissions``), with caching.
 
+		Concurrent cache misses for one session coalesce behind one lock so a page loading several endpoints in
+		parallel makes a single ``/users/@me/guilds`` call instead of tripping Discord's rate limit.
+
 		Raises:
 			ApiError: See `managed_guilds`.
 		"""
@@ -246,17 +251,21 @@ class GuildAccess:
 		cached = await self._redis.get(key)
 		if cached is not None:
 			return json.loads(cached)
-		access_token = await self._fresh_access_token(session)
-		guilds = [
-			{field: guild.get(field) for field in ("id", "name", "icon", "owner", "permissions")}
-			for guild in await self._discord.current_user_guilds(access_token)
-			if is_guild_manager(guild)
-		]
-		await self._redis.set(key, json.dumps(guilds), ex=self._ttl)
-		return guilds
+		async with _lock_for(self._managed_locks, session.id):
+			cached = await self._redis.get(key)
+			if cached is not None:
+				return json.loads(cached)
+			access_token = await self._fresh_access_token(session)
+			guilds = [
+				{field: guild.get(field) for field in ("id", "name", "icon", "owner", "permissions")}
+				for guild in await self._discord.current_user_guilds(access_token)
+				if is_guild_manager(guild)
+			]
+			await self._redis.set(key, json.dumps(guilds), ex=self._ttl)
+			return guilds
 
 	async def _bot_in_guild(self, guild_id: int) -> bool:
-		"""Check whether the bot is in a guild, with caching.
+		"""Check whether the bot is in a guild, with caching and per-guild singleflight locking.
 
 		Args:
 			guild_id: The guild.
@@ -268,9 +277,13 @@ class GuildAccess:
 		cached = await self._redis.get(key)
 		if cached is not None:
 			return cached in (b"1", "1")
-		present = await self._discord.bot_in_guild(guild_id)
-		await self._redis.set(key, "1" if present else "0", ex=self._ttl)
-		return present
+		async with _lock_for(self._bot_guild_locks, guild_id):
+			cached = await self._redis.get(key)
+			if cached is not None:
+				return cached in (b"1", "1")
+			present = await self._discord.bot_in_guild(guild_id)
+			await self._redis.set(key, "1" if present else "0", ex=self._ttl)
+			return present
 
 	async def _fresh_access_token(self, session: Session) -> str:
 		"""Get the session's Discord access token, refreshed if it expires within a minute.
@@ -290,10 +303,7 @@ class GuildAccess:
 		"""
 		if not _expiring(session.discord):
 			return session.discord.access_token
-		lock = self._refresh_locks.get(session.id)
-		if lock is None:
-			lock = self._refresh_locks[session.id] = asyncio.Lock()
-		async with lock:
+		async with _lock_for(self._refresh_locks, session.id):
 			# Another request may have refreshed them while this one waited.
 			current = await self._sessions.discord_tokens(session.id)
 			if current is None:
@@ -308,6 +318,13 @@ class GuildAccess:
 				raise
 			await self._sessions.update_tokens(session.id, tokens)
 			return tokens.access_token
+
+
+def _lock_for[K](locks: weakref.WeakValueDictionary[K, asyncio.Lock], key: K) -> asyncio.Lock:
+	lock = locks.get(key)
+	if lock is None:
+		lock = locks[key] = asyncio.Lock()
+	return lock
 
 
 def _expiring(tokens: OAuthTokenSet) -> bool:

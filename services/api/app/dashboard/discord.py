@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -14,6 +15,7 @@ from app.errors import ApiError
 __all__ = ("REQUIRED_SCOPES", "DiscordClient", "OAuthTokenSet")
 
 REQUIRED_SCOPES = frozenset({"identify", "guilds"})
+_MAX_RATE_LIMIT_RETRY_SECONDS = 5.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -307,10 +309,17 @@ class DiscordClient:
 			ApiError: ``unauthorized`` on a 401 for user calls. ``forbidden`` on a 403 and ``not_found`` on a 404 for
 				bot calls.
 		"""
-		try:
-			response = await self._http.get(f"{self._base}{path}", headers={"Authorization": authorization})
-		except httpx.HTTPError as exc:
-			raise ApiError(ErrorCode.DISCORD_UNAVAILABLE, "Discord could not be reached") from exc
+		for attempt in range(2):
+			try:
+				response = await self._http.get(f"{self._base}{path}", headers={"Authorization": authorization})
+			except httpx.HTTPError as exc:
+				raise ApiError(ErrorCode.DISCORD_UNAVAILABLE, "Discord could not be reached") from exc
+			if response.status_code == 429 and attempt == 0:
+				delay = _retry_after_seconds(response)
+				if delay is not None and delay <= _MAX_RATE_LIMIT_RETRY_SECONDS:
+					await asyncio.sleep(delay)
+					continue
+			break
 		if response.status_code == 401 and user_call:
 			raise ApiError(ErrorCode.UNAUTHORIZED, "Discord no longer accepts this sign-in")
 		if response.status_code == 403 and not user_call:
@@ -320,3 +329,20 @@ class DiscordClient:
 		if response.is_error:
 			raise ApiError(ErrorCode.DISCORD_UNAVAILABLE, f"Discord answered {response.status_code}")
 		return response.json()
+
+
+def _retry_after_seconds(response: httpx.Response) -> float | None:
+	raw = response.headers.get("Retry-After")
+	if raw is None:
+		try:
+			body = response.json()
+		except ValueError:
+			return None
+		raw = body.get("retry_after") if isinstance(body, dict) else None
+	if raw is None:
+		return None
+	try:
+		delay = float(raw)
+	except (TypeError, ValueError):
+		return None
+	return delay if delay >= 0 else None
