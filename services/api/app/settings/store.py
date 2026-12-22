@@ -2,12 +2,46 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 import asyncpg
 from api import LOCALE_SETTING, PREFIX_SETTING, GuildLocale, GuildPrefix, LocaleOverride, Prefix
 
 from app.events import Announcer
 
-__all__ = ("GuildSettingsStore",)
+__all__ = ("SETTINGS_TABLES", "GuildSettingsStore")
+
+SETTINGS_TABLES = (
+	"auto_nick_rules",
+	"automod_config",
+	"autoroles",
+	"bear_trap",
+	"case_escalation_config",
+	"case_escalation_rules",
+	"guild_locale_overrides",
+	"join_config",
+	"leave_config",
+	"level_channel_overrides",
+	"level_config",
+	"level_role_overrides",
+	"level_roles",
+	"log",
+	"media_alerts",
+	"mod_config",
+	"nameday_config",
+	"reaction_role_panels",
+	"server_defense",
+	"server_stats_channels",
+	"shop",
+	"starboards",
+	"suggestion_config",
+	"ticket_config",
+)
+"""The tables where a row means the guild configured something. ``guilds`` isn't one: every guild has a row there."""
+_HAS_SETTINGS = " OR ".join(
+	[f"EXISTS (SELECT 1 FROM {table} WHERE guild_id = $1)" for table in SETTINGS_TABLES]
+	+ ["EXISTS (SELECT 1 FROM guilds WHERE guild_id = $1 AND (prefix <> $2 OR mention <> $3))"]
+)
 
 
 class GuildSettingsStore:
@@ -72,6 +106,43 @@ class GuildSettingsStore:
 		"""
 		rows = await self._db.fetch("SELECT guild_id, prefix, mention FROM guilds")
 		return [GuildPrefix(guild_id=int(r["guild_id"]), prefix=r["prefix"], mention=r["mention"]) for r in rows]
+
+	async def start_first_setup(self, guild_id: int) -> None:
+		"""Offer the first setup to a guild the bot just joined, unless it already has settings.
+
+		Args:
+			guild_id: The guild.
+		"""
+		default = Prefix()
+		await self._db.execute(
+			f"INSERT INTO guilds (guild_id, first_setup_pending) VALUES ($1, NOT ({_HAS_SETTINGS})) "
+			"ON CONFLICT (guild_id) DO UPDATE SET first_setup_pending = EXCLUDED.first_setup_pending",
+			guild_id,
+			default.prefix,
+			default.mention,
+		)
+
+	async def finish_first_setup(self, guild_id: int) -> None:
+		"""Stop offering a guild the first setup, because someone finished or skipped it.
+
+		Args:
+			guild_id: The guild.
+		"""
+		await self._db.execute("UPDATE guilds SET first_setup_pending = false WHERE guild_id = $1", guild_id)
+
+	async def first_setup_pending(self, guild_ids: Iterable[int]) -> set[int]:
+		"""Find the guilds whose first setup nobody has finished or skipped.
+
+		Args:
+			guild_ids: The guilds to check.
+
+		Returns:
+			The ones with a pending first setup.
+		"""
+		rows = await self._db.fetch(
+			"SELECT guild_id FROM guilds WHERE first_setup_pending AND guild_id = ANY($1::numeric[])", list(guild_ids)
+		)
+		return {int(row["guild_id"]) for row in rows}
 
 	async def locale(self, guild_id: int) -> LocaleOverride:
 		"""Get a guild's locale override.

@@ -38,6 +38,34 @@ test *ARGS:
 dev:
   uv run uvicorn app.main:app --reload --port 8000
 
+# Runs the dashboard locally (uses services/dashboard/.env.local if present)
+[unix]
+[working-directory: 'services/dashboard']
+dashboard *ARGS:
+  if command -v pnpm >/dev/null 2>&1; then pnpm dev {{ARGS}}; else npx --yes pnpm@12.6.0 dev {{ARGS}}; fi
+
+# Runs the dashboard locally (uses services/dashboard/.env.local if present)
+[windows]
+[working-directory: 'services/dashboard']
+dashboard *ARGS:
+  if (Get-Command pnpm -ErrorAction SilentlyContinue) { pnpm dev {{ARGS}} } else { npx --yes pnpm@12.6.0 dev {{ARGS}} }
+
+# Runs the dashboard locally with in-memory fixture data (no API or Discord login needed)
+[unix]
+[working-directory: 'services/dashboard']
+dashboard-preview *ARGS:
+  if command -v pnpm >/dev/null 2>&1; then DASHBOARD_DEV_PREVIEW=1 pnpm dev {{ARGS}}; else DASHBOARD_DEV_PREVIEW=1 npx --yes pnpm@12.6.0 dev {{ARGS}}; fi
+
+# Runs the dashboard locally with in-memory fixture data (no API or Discord login needed)
+[windows]
+[working-directory: 'services/dashboard']
+dashboard-preview *ARGS:
+  $env:DASHBOARD_DEV_PREVIEW="1"; if (Get-Command pnpm -ErrorAction SilentlyContinue) { pnpm dev {{ARGS}} } else { npx --yes pnpm@12.6.0 dev {{ARGS}} }
+
+# Builds and starts the production dashboard container (COMPOSE_PROFILES=dashboard)
+dashboard-up *ARGS:
+  docker compose --profile dashboard up -d --build dashboard {{ARGS}}
+
 # Generates shared/schemas/openapi/openapi.json and the TypeScript types in shared/schemas/ts/ (both gitignored)
 [working-directory: 'services/api']
 schemas:
@@ -54,7 +82,7 @@ up *ARGS:
 
 # docker compose down *ARGS
 down *ARGS:
-  docker compose down {{ARGS}}
+  docker compose --profile dashboard down {{ARGS}}
 
 # docker compose restart *ARGS
 restart *ARGS:
@@ -85,37 +113,58 @@ deploy-proxy:
   docker compose --profile gateway-proxy up -d --force-recreate gateway-proxy
   just up bot
 
-# Runs migrations, follows logs
+# Runs migrations, starts the stack (including the dashboard), and follows bot logs
 [windows]
 debug:
+  $upApi = { \
+    $prev = $env:TOKEN; \
+    if ((Test-Path services/bot/config.yml) -and (Select-String -Path services/bot/config.yml -Pattern '^\s*debug:\s*true\b' -Quiet) -and (Test-Path .env)) { \
+      $line = Select-String -Path .env -Pattern '^DEBUG_TOKEN=(.+)$' | Select-Object -First 1; \
+      if ($line) { $env:TOKEN = $line.Matches[0].Groups[1].Value.Trim(" `r`"'" ) } \
+    } \
+    try { docker compose up -d --no-deps api } finally { $env:TOKEN = $prev } \
+  }; \
   if (docker compose ps bot --status running -q 2>$null) { \
-    docker compose build migrations api; \
+    docker compose --profile dashboard build migrations api dashboard; \
     just migrate; \
-    just up api; \
+    & $upApi; \
     just restart bot; \
+    docker compose --profile dashboard up -d --no-deps dashboard; \
   } else { \
     uv sync --directory services/bot; \
     just up db; \
-    docker compose build migrations api; \
+    docker compose --profile dashboard build migrations api dashboard; \
     just migrate; \
     just up; \
+    & $upApi; \
+    docker compose --profile dashboard up -d --no-deps dashboard; \
   }
   just logs -f bot
 
-# Runs migrations, follows logs
+# Runs migrations, starts the stack (including the dashboard), and follows bot logs
 [unix]
 debug:
-  if [ -n "$(docker compose ps bot --status running -q 2>/dev/null)" ]; then \
-    docker compose build migrations api; \
-    just migrate; \
+  up_api() { \
+    if grep -Eq '^[[:space:]]*debug:[[:space:]]*true([[:space:]]|$)' services/bot/config.yml 2>/dev/null && [ -f .env ]; then \
+      tok="$(grep -m1 '^DEBUG_TOKEN=' .env | cut -d= -f2- | tr -d " \r\"'")"; \
+      if [ -n "$tok" ]; then TOKEN="$tok" docker compose up -d --no-deps api; return; fi; \
+    fi; \
     just up api; \
+  }; \
+  if [ -n "$(docker compose ps bot --status running -q 2>/dev/null)" ]; then \
+    docker compose --profile dashboard build migrations api dashboard; \
+    just migrate; \
+    up_api; \
     just restart bot; \
+    docker compose --profile dashboard up -d --no-deps dashboard; \
   else \
     uv sync --directory services/bot; \
     just up db; \
-    docker compose build migrations api; \
+    docker compose --profile dashboard build migrations api dashboard; \
     just migrate; \
     just up; \
+    up_api; \
+    docker compose --profile dashboard up -d --no-deps dashboard; \
   fi
   just logs -f bot
 

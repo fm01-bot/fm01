@@ -12,6 +12,7 @@ from api import (
 	ManagedGuild,
 	SessionExchange,
 	SessionGrant,
+	UserLookup,
 )
 from fastapi import APIRouter, status
 
@@ -159,3 +160,19 @@ async def guild_emojis(guild_id: ManagedGuildId, state: State) -> list[GuildEmoj
 		The guild's custom emojis.
 	"""
 	return await state.access.guild_emojis(guild_id)
+
+
+@router.post("/users/lookup")
+async def lookup_users(body: UserLookup, _session: CurrentSession, state: State) -> list[DashboardUser]:
+	"""Resolve up to 100 Discord user IDs to usernames and avatars, cached in Redis.
+
+	\f
+	Args:
+		body: The Discord user IDs to look up.
+		_session: The caller's dashboard session.
+		state: The app state.
+
+	Returns:
+		The resolved Discord user profiles.
+	"""
+	return await state.access.resolve_users(body.user_ids)

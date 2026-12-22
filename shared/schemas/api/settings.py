@@ -9,6 +9,7 @@ from api.snowflake import Snowflake
 __all__ = (
 	"LOCALE_SETTING",
 	"PREFIX_SETTING",
+	"DashboardLocale",
 	"GuildLocale",
 	"GuildPrefix",
 	"LocaleCode",
@@ -50,3 +51,9 @@ class GuildLocale(LocaleOverride):
 	"""A guild's locale override, with the guild's ID."""
 
 	guild_id: Snowflake
+
+
+class DashboardLocale(LocaleOverride):
+	"""A guild's locale override plus its Discord preferred locale, for the dashboard."""
+
+	server_locale: str | None = None

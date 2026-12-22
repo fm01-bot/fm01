@@ -1,5 +1,5 @@
 # Build context: the repository root (the bot depends on shared/schemas).
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends espeak-ng && rm -rf /var/lib/apt/lists/*
 

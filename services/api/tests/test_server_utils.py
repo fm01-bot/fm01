@@ -124,3 +124,30 @@ async def test_dashboard_namedays_requires_hungarian_community_guild(api, discor
 	assert (await api.client.get(f"/dashboard/guilds/{GUILD}/settings/server-stats", headers=auth)).json() == {
 		"channels": [{"channel_id": "100", "metric": "members", "template": "Members: {count}"}]
 	}
+
+	# Entries without channel_id create a locked voice channel on Discord and persist its new ID.
+	auto_stats = await api.client.put(
+		f"/dashboard/guilds/{GUILD}/settings/server-stats",
+		json={
+			"channels": [
+				{"channel_id": "100", "metric": "members", "template": "Members: {count}"},
+				{"metric": "online", "template": "Online: {count}"},
+			]
+		},
+		headers=auth,
+	)
+	assert auto_stats.status_code == 200
+	saved_channels = auto_stats.json()["channels"]
+	assert len(saved_channels) == 2
+	assert saved_channels[0]["channel_id"] == "100"
+	created_id = saved_channels[1]["channel_id"]
+	assert len(discord.created_channels) == 1
+	assert discord.created_channels[0]["id"] == created_id
+	assert discord.created_channels[0]["type"] == 2
+	assert discord.created_channels[0]["name"] == "Online: 0"
+	assert discord.created_channels[0]["permission_overwrites"] == [{"id": str(GUILD), "type": 0, "deny": str(1 << 20)}]
+
+	# Dashboard GET /settings/locale includes the guild's Discord preferred_locale.
+	loc = await api.client.get(f"/dashboard/guilds/{GUILD}/settings/locale", headers=auth)
+	assert loc.status_code == 200
+	assert loc.json() == {"locale": None, "server_locale": "hu"}

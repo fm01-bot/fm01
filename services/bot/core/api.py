@@ -39,6 +39,7 @@ from api import (
 	BlacklistKind,
 	CaseClosed,
 	CaseCreate,
+	CaseEscalationConfig,
 	CaseFilter,
 	CaseRecord,
 	CaseRetention,
@@ -67,6 +68,7 @@ from api import (
 	GuildNamedayConfig,
 	GuildPrefix,
 	GuildReactionRoles,
+	GuildServerDefense,
 	GuildServerStats,
 	GuildStarboards,
 	Leaderboard,
@@ -541,6 +543,14 @@ class SettingsApi:
 			The prefix of every guild the API knows.
 		"""
 		return await self._client.request("GET", "/settings/prefix", list[GuildPrefix])
+
+	async def start_first_setup(self, guild_id: int) -> None:
+		"""Have the dashboard offer its first setup for a guild the bot just joined. Guilds with settings are left alone.
+
+		Args:
+			guild_id: The guild.
+		"""
+		await self._client.send("POST", f"/guilds/{guild_id}/settings/first-setup")
 
 	async def locale(self, guild_id: int) -> str | None:
 		"""Get a guild's locale override.
@@ -1129,6 +1139,10 @@ class DefenseApi:
 	def __init__(self, client: ApiClient) -> None:
 		self._client = client
 
+	async def all(self) -> list[GuildServerDefense]:
+		"""List every guild's server defense configuration."""
+		return await self._client.request("GET", "/settings/defense", list[GuildServerDefense])
+
 	async def get(self, guild_id: int) -> ServerDefenseConfig:
 		"""Get a guild's server defense configuration."""
 		return await self._client.request("GET", f"/guilds/{guild_id}/settings/defense", ServerDefenseConfig)
@@ -1139,13 +1153,15 @@ class DefenseApi:
 			"PUT", f"/guilds/{guild_id}/settings/defense", ServerDefenseConfig, body=config
 		)
 
-	async def set_verification_message(self, guild_id: int, message_id: int | None) -> ServerDefenseConfig:
-		"""Record the posted verification panel message ID."""
+	async def set_verification_message(
+		self, guild_id: int, channel_id: int | None, message_id: int | None
+	) -> ServerDefenseConfig:
+		"""Record the posted verification panel message location."""
 		return await self._client.request(
 			"PUT",
 			f"/guilds/{guild_id}/settings/defense/verification-message",
 			ServerDefenseConfig,
-			body=VerificationMessage(message_id=message_id),
+			body=VerificationMessage(channel_id=channel_id, message_id=message_id),
 		)
 
 	async def get_autonick(self, guild_id: int) -> AutoNickConfig:
@@ -1283,6 +1299,16 @@ class CasesApi:
 		"""
 		body = CaseRetention(retention=retention)
 		await self._client.send("PUT", f"/guilds/{guild_id}/settings/case-retention", body=body)
+
+	async def escalation(self, guild_id: int) -> CaseEscalationConfig:
+		"""Get a guild's automatic case escalation settings."""
+		return await self._client.request("GET", f"/guilds/{guild_id}/settings/case-escalation", CaseEscalationConfig)
+
+	async def set_escalation(self, guild_id: int, config: CaseEscalationConfig) -> CaseEscalationConfig:
+		"""Replace a guild's automatic case escalation settings."""
+		return await self._client.request(
+			"PUT", f"/guilds/{guild_id}/settings/case-escalation", CaseEscalationConfig, body=config
+		)
 
 	async def get(self, guild_id: int, case_id: int) -> CaseRecord | None:
 		"""Get a case in a guild.

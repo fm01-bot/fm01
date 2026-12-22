@@ -114,18 +114,16 @@ async def test_removing_a_module_from_all_expands_the_wildcard(store, bots):
 	assert "*" not in stored and "on_message_edit" in stored
 
 
-async def test_per_event_channels_and_webhook_round_trip(bots):
+async def test_per_event_channels_round_trip(bots):
 	a, b = bots
 	logs = LogSettings(a)
 	await logs.enable(GUILD, channel_id=1)
 	await logs.set_event_channel(GUILD, "on_member_join", 55)
-	await logs.set_webhook(GUILD, "https://example.invalid/hook")
 	await settle()
 
 	cfg = await config_of(b)
 	assert cfg.channel_for("on_member_join") == 55
 	assert cfg.channel_for("on_member_remove") == 1
-	assert cfg.webhook_url == "https://example.invalid/hook"
 
 
 def test_wildcard_rows_from_the_old_config_fallback_log_everything():

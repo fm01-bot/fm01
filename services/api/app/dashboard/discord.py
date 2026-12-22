@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -14,6 +15,7 @@ from app.errors import ApiError
 __all__ = ("REQUIRED_SCOPES", "DiscordClient", "OAuthTokenSet")
 
 REQUIRED_SCOPES = frozenset({"identify", "guilds"})
+_MAX_RATE_LIMIT_RETRY_SECONDS = 5.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,6 +219,44 @@ class DiscordClient:
 		"""
 		return await self._bot_get(f"/guilds/{guild_id}/members/{user_id}")
 
+	async def user(self, user_id: int) -> dict[str, Any] | None:
+		"""Look up a Discord user by ID as the bot.
+
+		Args:
+			user_id: The user's ID.
+
+		Returns:
+			Discord's user object, or ``None`` if the user does not exist.
+
+		Raises:
+			ApiError: ``discord_unavailable`` if Discord fails.
+		"""
+		return await self._bot_get(f"/users/{user_id}")
+
+	async def create_guild_channel(self, guild_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+		"""Create a channel in a guild as the bot.
+
+		Args:
+			guild_id: The guild.
+			payload: Discord's channel create payload (``name``, ``type``, ``permission_overwrites``).
+
+		Returns:
+			Discord's created channel object.
+
+		Raises:
+			ApiError: ``forbidden`` if the bot lacks Manage Channels, ``not_found`` if the bot isn't in the guild,
+				``invalid_request`` on 400, ``discord_unavailable`` otherwise.
+		"""
+		return await self._bot_request("POST", f"/guilds/{guild_id}/channels", json=payload)
+
+	async def delete_channel(self, channel_id: int) -> None:
+		"""Delete a channel as the bot, ignoring missing-channel or permission errors."""
+		try:
+			await self._bot_request("DELETE", f"/channels/{channel_id}")
+		except ApiError as exc:
+			if exc.code not in (ErrorCode.NOT_FOUND, ErrorCode.FORBIDDEN):
+				raise
+
 	async def bot_user_id(self) -> int:
 		"""Get the bot's own user ID, fetched once.
 
@@ -278,6 +318,30 @@ class DiscordClient:
 			scopes=frozenset(str(data.get("scope", "")).split()),
 		)
 
+	async def _bot_request(self, method: str, path: str, *, json: dict[str, Any] | None = None) -> Any:
+		"""Send a non-GET request to Discord as the bot, retrying short 429s once."""
+		headers = {"Authorization": f"Bot {self._bot_token}"}
+		for attempt in range(2):
+			try:
+				response = await self._http.request(method, f"{self._base}{path}", headers=headers, json=json)
+			except httpx.HTTPError as exc:
+				raise ApiError(ErrorCode.DISCORD_UNAVAILABLE, "Discord could not be reached") from exc
+			if response.status_code == 429 and attempt == 0:
+				delay = _retry_after_seconds(response)
+				if delay is not None and delay <= _MAX_RATE_LIMIT_RETRY_SECONDS:
+					await asyncio.sleep(delay)
+					continue
+			break
+		if response.status_code == 400:
+			raise ApiError(ErrorCode.INVALID_REQUEST, "Discord rejected the request")
+		if response.status_code == 403:
+			raise ApiError(ErrorCode.FORBIDDEN, "Discord denied the bot access")
+		if response.status_code == 404:
+			raise ApiError(ErrorCode.NOT_FOUND)
+		if response.is_error:
+			raise ApiError(ErrorCode.DISCORD_UNAVAILABLE, f"Discord answered {response.status_code}")
+		return None if response.status_code == 204 else response.json()
+
 	async def _get(self, path: str, authorization: str, *, user_call: bool) -> Any:
 		"""Send a GET request to Discord.
 
@@ -293,10 +357,17 @@ class DiscordClient:
 			ApiError: ``unauthorized`` on a 401 for user calls. ``forbidden`` on a 403 and ``not_found`` on a 404 for
 				bot calls.
 		"""
-		try:
-			response = await self._http.get(f"{self._base}{path}", headers={"Authorization": authorization})
-		except httpx.HTTPError as exc:
-			raise ApiError(ErrorCode.DISCORD_UNAVAILABLE, "Discord could not be reached") from exc
+		for attempt in range(2):
+			try:
+				response = await self._http.get(f"{self._base}{path}", headers={"Authorization": authorization})
+			except httpx.HTTPError as exc:
+				raise ApiError(ErrorCode.DISCORD_UNAVAILABLE, "Discord could not be reached") from exc
+			if response.status_code == 429 and attempt == 0:
+				delay = _retry_after_seconds(response)
+				if delay is not None and delay <= _MAX_RATE_LIMIT_RETRY_SECONDS:
+					await asyncio.sleep(delay)
+					continue
+			break
 		if response.status_code == 401 and user_call:
 			raise ApiError(ErrorCode.UNAUTHORIZED, "Discord no longer accepts this sign-in")
 		if response.status_code == 403 and not user_call:
@@ -306,3 +377,20 @@ class DiscordClient:
 		if response.is_error:
 			raise ApiError(ErrorCode.DISCORD_UNAVAILABLE, f"Discord answered {response.status_code}")
 		return response.json()
+
+
+def _retry_after_seconds(response: httpx.Response) -> float | None:
+	raw = response.headers.get("Retry-After")
+	if raw is None:
+		try:
+			body = response.json()
+		except ValueError:
+			return None
+		raw = body.get("retry_after") if isinstance(body, dict) else None
+	if raw is None:
+		return None
+	try:
+		delay = float(raw)
+	except (TypeError, ValueError):
+		return None
+	return delay if delay >= 0 else None

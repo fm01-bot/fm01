@@ -39,7 +39,6 @@ class LogConfig:
 	channel_id: int | None = None
 	channels: Mapping[str, int] = field(default_factory=dict)
 	modules: frozenset[str] = frozenset({ALL_MODULES})
-	webhook_url: str | None = None
 	excluded_channels: frozenset[int] = frozenset()
 
 	@property
@@ -56,7 +55,6 @@ class LogConfig:
 			channel_id=stored.channel_id,
 			channels=dict(stored.channels),
 			modules=frozenset(stored.modules),
-			webhook_url=stored.webhook_url,
 			excluded_channels=frozenset(stored.excluded_channels),
 		)
 
@@ -67,7 +65,6 @@ class LogConfig:
 			channel_id=self.channel_id,
 			channels=dict(self.channels),
 			modules=sorted(self.modules),
-			webhook_url=self.webhook_url,
 			excluded_channels=sorted(self.excluded_channels),
 		)
 
@@ -185,10 +182,6 @@ class LogSettings:
 	async def set_default_channel(self, guild_id: int, channel_id: int) -> LogConfig:
 		"""Set the fallback log channel."""
 		return await self._update(guild_id, lambda cfg: replace(cfg, channel_id=channel_id))
-
-	async def set_webhook(self, guild_id: int, webhook_url: str | None) -> LogConfig:
-		"""Set or clear the webhook the logs are sent through."""
-		return await self._update(guild_id, lambda cfg: replace(cfg, webhook_url=webhook_url))
 
 	async def exclude_channels(self, guild_id: int, channel_ids: Iterable[int]) -> LogConfig:
 		"""Exclude one or more channels from logging."""
@@ -367,19 +360,6 @@ class Logging(commands.Cog, name="Logging"):
 		payload = await self.custom_response.get_message(key, guild, convert_embeds=True, **kwargs)
 		if not isinstance(payload, dict):
 			return
-
-		if cfg.webhook_url and self.client.session:
-			try:
-				webhook = discord.Webhook.from_url(cfg.webhook_url, session=self.client.session)
-				bot_user = self.client.user
-				await webhook.send(
-					**payload,
-					username=bot_user.display_name if bot_user else "Log",
-					avatar_url=bot_user.display_avatar.url if bot_user else None,
-				)
-				return
-			except (discord.HTTPException, ValueError):
-				pass
 
 		try:
 			await channel.send(**payload)

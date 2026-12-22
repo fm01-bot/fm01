@@ -32,7 +32,7 @@ app/
 ├── events.py         # Announcer: INVALIDATE_SETTING on Redis
 ├── openapi.py        # Writes the OpenAPI schema (source of the TS types)
 ├── economy/          # store.py (Ledger), routes.py (Internal API)
-├── settings/         # store.py (prefix, locale), routes.py (Internal + Dashboard API)
+├── settings/         # store.py (prefix, locale, first setup), routes.py (Internal + Dashboard API)
 ├── bear_trap/        # store.py (bear trap), routes.py (Internal + Dashboard API)
 ├── blacklist/        # store.py (blacklisted users and guilds), routes.py (Internal API; app/auth.py enforces it)
 ├── starboard/        # store.py (boards, stars, entries), routes.py (Internal + Dashboard API)

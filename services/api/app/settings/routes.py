@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from api import GuildLocale, GuildPrefix, LocaleOverride, Prefix, Snowflake
-from fastapi import APIRouter
+from api import DashboardLocale, GuildLocale, GuildPrefix, LocaleOverride, Prefix, Snowflake
+from fastapi import APIRouter, status
 
 from app.auth import ManagedGuildId, Origin, State
 
@@ -107,6 +107,30 @@ async def internal_set_locale(
 	return await state.guild_settings.set_locale(guild_id, body, origin)
 
 
+@internal.post("/guilds/{guild_id}/settings/first-setup", status_code=status.HTTP_204_NO_CONTENT)
+async def internal_start_first_setup(guild_id: Snowflake, state: State) -> None:
+	"""Offer the first setup to a guild the bot just joined, unless it already has settings.
+
+	\f
+	Args:
+		guild_id: The guild.
+		state: The app state.
+	"""
+	await state.guild_settings.start_first_setup(guild_id)
+
+
+@dashboard.delete("/first-setup", status_code=status.HTTP_204_NO_CONTENT)
+async def finish_first_setup(guild_id: ManagedGuildId, state: State) -> None:
+	"""Finish or skip a guild's first setup, so the dashboard stops showing it.
+
+	\f
+	Args:
+		guild_id: The guild. The caller must manage it.
+		state: The app state.
+	"""
+	await state.guild_settings.finish_first_setup(guild_id)
+
+
 @dashboard.get("/prefix")
 async def prefix(guild_id: ManagedGuildId, state: State) -> Prefix:
 	"""Get a guild's prefix.
@@ -139,8 +163,8 @@ async def set_prefix(guild_id: ManagedGuildId, body: Prefix, state: State) -> Pr
 
 
 @dashboard.get("/locale")
-async def locale(guild_id: ManagedGuildId, state: State) -> LocaleOverride:
-	"""Get a guild's locale override.
+async def locale(guild_id: ManagedGuildId, state: State) -> DashboardLocale:
+	"""Get a guild's locale override and its Discord preferred locale.
 
 	\f
 	Args:
@@ -148,9 +172,11 @@ async def locale(guild_id: ManagedGuildId, state: State) -> LocaleOverride:
 		state: The app state.
 
 	Returns:
-		The override. Its ``locale`` is ``None`` if there is none.
+		The override (``locale`` is ``None`` if unset) and Discord's ``server_locale``.
 	"""
-	return await state.guild_settings.locale(guild_id)
+	override = await state.guild_settings.locale(guild_id)
+	server_locale = await state.access.guild_preferred_locale(guild_id)
+	return DashboardLocale(locale=override.locale, server_locale=server_locale)
 
 
 @dashboard.put("/locale")

@@ -235,3 +235,69 @@ async def test_listing_fetches_each_uncached_user_once(store, world):
 	assert len(cases) == 6
 	assert all(case._moderator is absent_mod for case in cases)
 	world["bot"].fetch_user.assert_awaited_once_with(77)
+
+
+async def test_case_escalation_respects_types_window_and_chaining(store, world, api):
+	from api import CaseEscalationConfig, CaseEscalationRule
+
+	bot_role = MagicMock(position=50)
+	target_role = MagicMock(position=5)
+	target_role.__ge__ = lambda self, other: self.position >= other.position
+	world["guild"].owner_id = 999
+	world["guild"].me = MagicMock(spec=discord.Member, id=998, top_role=bot_role)
+	world["target"].bot = False
+	world["target"].top_role = target_role
+	world["target"].guild_permissions = discord.Permissions(administrator=False)
+	world["target"].timeout = AsyncMock()
+	world["target"].kick = AsyncMock()
+
+	api.escalations[GUILD_ID] = CaseEscalationConfig(
+		enabled=True,
+		rules=[
+			CaseEscalationRule(
+				threshold=2,
+				trigger_types=[CaseType.WARN.value],
+				window_seconds=3600,
+				action_type=CaseType.MUTE.value,
+				action_duration_seconds=600,
+				action_reason="Hit {count} warns",
+			),
+			CaseEscalationRule(
+				threshold=1,
+				trigger_types=[CaseType.MUTE.value],
+				window_seconds=None,
+				action_type=CaseType.KICK.value,
+				action_reason="Escalated after mute",
+			),
+		],
+	)
+
+	# Old warn outside the 1h window should not count toward the 2-warn mute rule.
+	old_time = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(hours=3)
+	await api.create(
+		GUILD_ID,
+		CaseCreate(
+			case_id=500,
+			type=CaseType.WARN.value,
+			user_id=world["target"].id,
+			moderator_id=world["moderator"].id,
+			created=old_time,
+		),
+	)
+
+	# 1st recent warn -> no escalation.
+	await store.open(warn(world, 501))
+	assert len(api.cases) == 2
+	world["target"].timeout.assert_not_awaited()
+
+	# 2nd recent warn -> triggers 10m mute, which chains into 1-mute kick, and stops cleanly.
+	await store.open(warn(world, 502))
+	mutes = [c for c in api.cases.values() if c.type == CaseType.MUTE.value]
+	kicks = [c for c in api.cases.values() if c.type == CaseType.KICK.value]
+	assert len(mutes) == 1
+	assert mutes[0].reason == "Hit 2 warns"
+	assert mutes[0].expires is not None
+	assert len(kicks) == 1
+	assert kicks[0].reason == "Escalated after mute"
+	world["target"].timeout.assert_awaited_once()
+	world["target"].kick.assert_awaited_once()

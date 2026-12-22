@@ -92,18 +92,15 @@ async def test_log_config_patch_clear_and_delete(api, discord, events):
 		"channel_id": None,
 		"channels": {},
 		"modules": [ALL_LOG_MODULES],
-		"webhook_url": None,
 		"excluded_channels": [],
 	}
 	assert (await api.client.get(f"/internal/guilds/{GUILD}/settings/log", headers=api.internal)).json() is None
 
-	webhook = "https://discord.com/api/webhooks/123456789/secret_token"
 	created = await api.client.patch(
 		f"{base}/config",
 		headers=auth,
 		json={
 			"channel_id": str(TEXT_CH),
-			"webhook_url": webhook,
 			"excluded_channels": [str(EXCLUDED_CH), str(EXCLUDED_CH)],
 		},
 	)
@@ -113,7 +110,6 @@ async def test_log_config_patch_clear_and_delete(api, discord, events):
 		"channel_id": str(TEXT_CH),
 		"channels": {},
 		"modules": [ALL_LOG_MODULES],
-		"webhook_url": webhook,
 		"excluded_channels": [str(EXCLUDED_CH)],
 	}
 	assert await events.drain() == [_dash_event("log")]
@@ -121,7 +117,7 @@ async def test_log_config_patch_clear_and_delete(api, discord, events):
 	cleared = await api.client.patch(
 		f"{base}/config",
 		headers=auth,
-		json={"channel_id": None, "webhook_url": None, "enabled": None, "excluded_channels": None},
+		json={"channel_id": None, "enabled": None, "excluded_channels": None},
 	)
 	assert cleared.status_code == 200
 	assert cleared.json() == {
@@ -129,7 +125,6 @@ async def test_log_config_patch_clear_and_delete(api, discord, events):
 		"channel_id": None,
 		"channels": {},
 		"modules": [ALL_LOG_MODULES],
-		"webhook_url": None,
 		"excluded_channels": [str(EXCLUDED_CH)],
 	}
 	assert await events.drain() == [_dash_event("log")]
@@ -152,10 +147,6 @@ async def test_log_config_validation_and_event_channels(api, discord, events):
 	bad_excl = await api.client.patch(f"{base}/config", headers=auth, json={"excluded_channels": ["999999"]})
 	assert bad_excl.status_code == 422
 	assert bad_excl.json()["code"] == "invalid_channel"
-
-	bad_hook = await api.client.patch(f"{base}/config", headers=auth, json={"webhook_url": "https://example.com/hook"})
-	assert bad_hook.status_code == 422
-	assert bad_hook.json()["code"] == "invalid_request"
 
 	bad_ev = await api.client.put(f"{base}/channels/not_an_event", headers=auth, json={"channel_id": str(TEXT_CH)})
 	assert bad_ev.status_code == 422

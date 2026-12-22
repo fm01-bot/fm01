@@ -18,6 +18,11 @@
     reverse_proxy website:3007
 }
 
+{$DASHBOARD_DOMAIN:dash.localhost} {
+    import security_headers
+    reverse_proxy dashboard:3000
+}
+
 # The Public API only: the Internal and Dashboard APIs stay on the Compose network.
 {$API_DOMAIN:api.localhost} {
     import security_headers
