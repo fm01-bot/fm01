@@ -27,10 +27,12 @@ import {
   useField,
   type UnsavedCopy,
 } from "@/components/ui";
+import { AutoMod, autoModForm, autoModOps, normalizeAutoMod } from "@/components/guild/AutoMod";
+import { CaseEscalation, normalizeEscalation } from "@/components/guild/CaseEscalation";
 import { useMembers } from "@/components/guild/useMembers";
 import type { CaseQuery } from "@/lib/api";
 import type { MemberSummary } from "@/lib/dev-preview";
-import { isEqual } from "@/lib/equal";
+import { changed, isEqual } from "@/lib/equal";
 import { fetchCasesAction, saveModerationPageAction } from "@/lib/guild-actions";
 import { formatShortDate } from "@/lib/guilds";
 import { format, type Dictionary } from "@/lib/i18n";
@@ -49,6 +51,8 @@ type Props = {
   title: string;
   cases: S["CaseRecord"][];
   retention: Retention;
+  automod: S["AutoModConfig"];
+  escalation: S["CaseEscalationConfig"];
   ticketConfig: S["TicketConfig"];
   tickets: S["Ticket"][];
   /** `expires` is already formatted. */
@@ -76,12 +80,16 @@ export default function ModerationPage(props: Props) {
   const form = useDirtyState(
     {
       retention: props.retention,
+      automod: autoModForm(props.automod),
+      escalation: normalizeEscalation(props.escalation),
       tickets: ticketForm(props.ticketConfig),
       // Only the reasons edited away from their case's, so filtering the list loses none.
       reasonEdits: {} as Record<string, string>,
     },
     (draft) => ({
       ...draft,
+      automod: normalizeAutoMod(draft.automod),
+      escalation: normalizeEscalation(draft.escalation),
       reasonEdits: Object.fromEntries(
         Object.entries(draft.reasonEdits)
           .map(([id, text]) => [id, text.trim()] as const)
@@ -103,6 +111,7 @@ export default function ModerationPage(props: Props) {
     const sent = form.draft;
     const { saved } = form;
     const reasons = new Map(Object.entries(sent.reasonEdits).map(([id, reason]) => [id, reason.trim()]));
+    const escalation = normalizeEscalation(sent.escalation);
     run(
       () =>
         saveModerationPageAction(guildId, {
@@ -112,13 +121,18 @@ export default function ModerationPage(props: Props) {
           ...(!isEqual(sent.tickets, saved.tickets) && {
             tickets: { ...changed(saved.tickets, sent.tickets), enabled: sent.tickets.enabled },
           }),
+          ...(!isEqual(escalation, normalizeEscalation(saved.escalation)) && { escalation }),
+          ...(!isEqual(sent.automod, saved.automod) && { automod: autoModOps(saved.automod, sent.automod) }),
         }),
-      () => {
+      (data) => {
         setResult(
           (old) =>
             old && { ...old, rows: old.rows.map((row) => ({ ...row, reason: reasons.get(row.case_id) ?? row.reason })) },
         );
-        form.markSaved({ ...sent, reasonEdits: {} }, sent);
+        form.markSaved(
+          { ...sent, automod: data.automod ? autoModForm(data.automod) : sent.automod, reasonEdits: {} },
+          sent,
+        );
         // Edits made while saving keep the draft, so drop the reasons that are now saved.
         form.setDraft((draft) => ({
           ...draft,
@@ -143,6 +157,12 @@ export default function ModerationPage(props: Props) {
         onReason={editReason}
       />
       <Divider />
+      <CaseEscalation
+        draft={form.draft.escalation}
+        onChange={(escalation) => form.setDraft((draft) => ({ ...draft, escalation }))}
+        copy={copy}
+      />
+      <Divider />
       <Section id="retention" title={copy.retention} description={copy.retentionDescription}>
         <Select
           aria-label={copy.retention}
@@ -154,6 +174,18 @@ export default function ModerationPage(props: Props) {
           onChange={(retention) => retention && form.setDraft((draft) => ({ ...draft, retention }))}
         />
       </Section>
+      <Divider />
+      <AutoMod
+        draft={form.draft.automod}
+        saved={form.saved.automod}
+        onChange={(recipe) => form.setDraft((draft) => ({ ...draft, automod: recipe(draft.automod) }))}
+        channels={props.channels}
+        roles={roles}
+        copy={copy}
+        common={common}
+        byId={members}
+        onResolveUsers={resolved.resolve}
+      />
       <Divider />
       <Tickets
         {...props}
@@ -360,12 +392,6 @@ function Cases({
       )}
     </Section>
   );
-}
-
-/** Only the keys of `next` that differ from `saved`, or `null` if none does. */
-function changed<T extends object>(saved: T, next: T, keys = Object.keys(next) as (keyof T)[]): Partial<T> | null {
-  const diff = keys.filter((key) => !isEqual(saved[key], next[key]));
-  return diff.length ? (Object.fromEntries(diff.map((key) => [key, next[key]])) as Partial<T>) : null;
 }
 
 // Tickets

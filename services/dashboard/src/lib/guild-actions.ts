@@ -251,21 +251,44 @@ export async function fetchCasesAction(guildId: string, filter: CaseQuery) {
   });
 }
 
+/** `data.automod` is the saved AutoMod configuration when `ops.automod` was sent. */
 export async function saveModerationPageAction(
   guildId: string,
   ops: {
     caseReasons?: { caseId: string; reason: string }[];
     retention?: S["CaseRetention"]["retention"];
     tickets?: S["TicketConfigUpdate"];
+    escalation?: S["CaseEscalationConfig"];
+    automod?: AutoModOps;
   },
-): Promise<ActionResult> {
+) {
   return write(async (token) => {
     // Reasons before retention, which decides what happens to closed cases.
     for (const { caseId, reason } of ops.caseReasons ?? []) await dashboardApi.patchCase(token, guildId, caseId, { reason });
     if (ops.retention !== undefined) await dashboardApi.putCaseRetention(token, guildId, { retention: ops.retention });
     if (ops.tickets) await dashboardApi.patchTicketConfig(token, guildId, ops.tickets);
-    return null;
+    if (ops.escalation) await dashboardApi.putCaseEscalation(token, guildId, ops.escalation);
+    return { automod: ops.automod ? await writeAutoMod(token, guildId, ops.automod) : null };
   });
+}
+
+/** Only what changed. `actions` and `bypasses` carry their own `scope`. */
+export type AutoModOps = {
+  enabled?: boolean;
+  features?: Partial<Record<AutoModFeature, FeatureUpdate>>;
+  actions?: Partial<S["AutoModActionsPatch"]>[];
+  bypasses?: S["AutoModBypassesPatch"][];
+};
+
+async function writeAutoMod(token: string, guildId: string, ops: AutoModOps) {
+  if (ops.enabled !== undefined) await dashboardApi.patchAutoModEnabled(token, guildId, ops.enabled);
+  for (const feature of AUTOMOD_FEATURES) {
+    const update = ops.features?.[feature];
+    if (update) await dashboardApi.patchAutoModFeature(token, guildId, feature, update);
+  }
+  for (const action of ops.actions ?? []) await dashboardApi.patchAutoModActions(token, guildId, action);
+  for (const bypass of ops.bypasses ?? []) await dashboardApi.patchAutoModBypasses(token, guildId, bypass);
+  return dashboardApi.getAutoMod(token, guildId);
 }
 
 // Roles
@@ -309,29 +332,9 @@ export async function saveSocialsPageAction(
 type DefensePatch = {
   defense?: S["ServerDefenseConfig"];
   bearTrapChannelId?: string | null;
-  escalation?: S["CaseEscalationConfig"];
 };
 
-/** Only what changed. `actions` and `bypasses` carry their own `scope`. */
-type AutoModOps = {
-  enabled?: boolean;
-  features?: Partial<Record<AutoModFeature, FeatureUpdate>>;
-  actions?: Partial<S["AutoModActionsPatch"]>[];
-  bypasses?: S["AutoModBypassesPatch"][];
-};
-
-async function writeAutoMod(token: string, guildId: string, ops: AutoModOps) {
-  if (ops.enabled !== undefined) await dashboardApi.patchAutoModEnabled(token, guildId, ops.enabled);
-  for (const feature of AUTOMOD_FEATURES) {
-    const update = ops.features?.[feature];
-    if (update) await dashboardApi.patchAutoModFeature(token, guildId, feature, update);
-  }
-  for (const action of ops.actions ?? []) await dashboardApi.patchAutoModActions(token, guildId, action);
-  for (const bypass of ops.bypasses ?? []) await dashboardApi.patchAutoModBypasses(token, guildId, bypass);
-  return dashboardApi.getAutoMod(token, guildId);
-}
-
-async function writeDefense(token: string, guildId: string, { defense, bearTrapChannelId, escalation }: DefensePatch) {
+async function writeDefense(token: string, guildId: string, { defense, bearTrapChannelId }: DefensePatch) {
   if (defense) {
     // The bot records the verification panel's message location here; the form doesn't know it.
     const current = await dashboardApi.getDefense(token, guildId);
@@ -352,16 +355,12 @@ async function writeDefense(token: string, guildId: string, { defense, bearTrapC
   if (bearTrapChannelId !== undefined) {
     await dashboardApi.putBearTrap(token, guildId, { channel_id: bearTrapChannelId });
   }
-  if (escalation !== undefined) {
-    await dashboardApi.putCaseEscalation(token, guildId, escalation);
-  }
 }
 
-/** `data.automod` is the saved AutoMod configuration when `ops.automod` was sent. */
-export async function saveProtectionPageAction(guildId: string, ops: DefensePatch & { automod?: AutoModOps }) {
+export async function saveProtectionPageAction(guildId: string, ops: DefensePatch): Promise<ActionResult> {
   return write(async (token) => {
     await writeDefense(token, guildId, ops);
-    return { automod: ops.automod ? await writeAutoMod(token, guildId, ops.automod) : null };
+    return null;
   });
 }
 

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import ModerationPage from "@/components/guild/ModerationPage";
 import { ModerationSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi, resolveMembers } from "@/lib/api";
+import { parseAutoModSettings } from "@/lib/automod";
 import { formatRelativeExpiry } from "@/lib/guilds";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
@@ -21,9 +22,11 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/modera
   const { lang, guildId } = await params;
   if (!isLocale(lang)) notFound();
   const { token, user } = await requireSession();
-  const [cases, retention, ticketConfig, tickets, tempRoles, channels, roles, dictionary] = await Promise.all([
+  const [cases, escalation, retention, automod, ticketConfig, tickets, tempRoles, channels, roles, dictionary] = await Promise.all([
     dashboardApi.getCases(token, guildId, { which: "open", limit: 50 }),
+    dashboardApi.getCaseEscalation(token, guildId),
     dashboardApi.getCaseRetention(token, guildId),
+    dashboardApi.getAutoMod(token, guildId),
     dashboardApi.getTicketConfig(token, guildId),
     dashboardApi.getTickets(token, guildId, { limit: 25 }),
     dashboardApi.getTempRoles(token, guildId),
@@ -36,6 +39,7 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/modera
     ...cases.flatMap((c) => [c.user_id, c.moderator_id]),
     ...tickets.map((t) => t.user_id),
     ...tempRoles.map((r) => r.user_id),
+    ...parseAutoModSettings(automod.settings).bypasses.global.users,
   ]);
 
   return (
@@ -47,6 +51,8 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/modera
       title={dictionary.guild.nav[4]}
       cases={cases}
       retention={retention.retention ?? "keep"}
+      automod={automod}
+      escalation={escalation}
       ticketConfig={ticketConfig}
       tickets={tickets}
       // Relative to now, so formatted here: the browser's clock would render something else.

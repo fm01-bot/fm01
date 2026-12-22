@@ -342,16 +342,16 @@ export default function FirstSetup({ guildId, lang, current, channels, roles, pa
     },
     {
       id: "automod",
-      title: pages.protection.automod,
+      title: pages.moderation.automod,
       description: copy.automodDescription,
       ready: filters.length > 0 && (!filters.includes("phrase") || phrases.length > 0),
       fields: (
         <>
           <Tiles
-            label={pages.protection.automod}
+            label={pages.moderation.automod}
             options={AUTOMOD_FEATURES.map((feature) => ({
               value: feature,
-              label: pages.protection.features[feature],
+              label: pages.moderation.features[feature],
               description: copy.filters[feature],
             }))}
             value={filters}
@@ -359,8 +359,8 @@ export default function FirstSetup({ guildId, lang, current, channels, roles, pa
             multiple
           />
           {filters.includes("phrase") && (
-            <Field label={pages.protection.features.phrase}>
-              <TagInput value={phrases} onChange={setPhrases} placeholder={pages.protection.addPhrase} max={500} />
+            <Field label={pages.moderation.features.phrase}>
+              <TagInput value={phrases} onChange={setPhrases} placeholder={pages.moderation.addPhrase} max={500} />
             </Field>
           )}
         </>

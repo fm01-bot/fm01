@@ -11,3 +11,9 @@ export function isEqual(a: unknown, b: unknown): boolean {
   const right = b as Record<string, unknown>;
   return [...new Set([...Object.keys(left), ...Object.keys(right)])].every((key) => isEqual(left[key], right[key]));
 }
+
+/** Only the keys of `next` that differ from `saved`, or `null` if none does. */
+export function changed<T extends object>(saved: T, next: T, keys = Object.keys(next) as (keyof T)[]): Partial<T> | null {
+  const diff = keys.filter((key) => !isEqual(saved[key], next[key]));
+  return diff.length ? (Object.fromEntries(diff.map((key) => [key, next[key]])) as Partial<T>) : null;
+}

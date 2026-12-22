@@ -54,7 +54,9 @@ export const GUILD_MODULES: readonly { index: number; key: string; slug: string;
     slug: "moderation",
     sections: [
       { id: "cases", labelKey: "cases" },
+      { id: "case-escalation", labelKey: "caseEscalation" },
       { id: "retention", labelKey: "retention" },
+      { id: "automod", labelKey: "automod" },
       { id: "tickets", labelKey: "tickets" },
       { id: "temp-roles", labelKey: "tempRoles" },
     ],
@@ -86,8 +88,6 @@ export const GUILD_MODULES: readonly { index: number; key: string; slug: string;
       { id: "verification", labelKey: "verification" },
       { id: "anti-alt", labelKey: "antiAlt" },
       { id: "whitelist", labelKey: "whitelist" },
-      { id: "automod", labelKey: "automod" },
-      { id: "case-escalation", labelKey: "caseEscalation" },
       { id: "bear-trap", labelKey: "bearTrap" },
     ],
   },

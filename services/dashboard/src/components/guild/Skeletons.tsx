@@ -246,8 +246,23 @@ export function ModerationSkeleton() {
         <TableSkeleton rows={4} cols={5} />
       </SectionSkeleton>
       <DividerSkeleton />
+      <SectionSkeleton titleWidth="w-36" descWidth="w-72" toggle>
+        <Skeleton className="h-8 w-24" />
+      </SectionSkeleton>
+      <DividerSkeleton />
       <SectionSkeleton titleWidth="w-32" descWidth="w-72">
         <div className="h-[2.375rem] w-full animate-pulse rounded-lg border border-field-border bg-field-fill" />
+      </SectionSkeleton>
+      <DividerSkeleton />
+      <SectionSkeleton titleWidth="w-28" descWidth="w-72" toggle>
+        <CardSkeleton>
+          <ToggleRowSkeleton titleWidth="w-28" subtitle={false} />
+          <div className="h-[2.375rem] w-full animate-pulse rounded-lg border border-field-border bg-field-fill" />
+        </CardSkeleton>
+        <CardSkeleton>
+          <ToggleRowSkeleton titleWidth="w-28" subtitle={false} />
+          <div className="h-[2.375rem] w-full animate-pulse rounded-lg border border-field-border bg-field-fill" />
+        </CardSkeleton>
       </SectionSkeleton>
       <DividerSkeleton />
       <SectionSkeleton titleWidth="w-24" descWidth="w-64" toggle>
@@ -327,17 +342,6 @@ export function ProtectionSkeleton() {
       <DividerSkeleton />
       <SectionSkeleton titleWidth="w-24" descWidth="w-72" toggle>
         <div className="h-[2.375rem] w-full animate-pulse rounded-lg border border-field-border bg-field-fill" />
-      </SectionSkeleton>
-      <DividerSkeleton />
-      <SectionSkeleton titleWidth="w-28" descWidth="w-72" toggle>
-        <CardSkeleton>
-          <ToggleRowSkeleton titleWidth="w-28" subtitle={false} />
-          <div className="h-[2.375rem] w-full animate-pulse rounded-lg border border-field-border bg-field-fill" />
-        </CardSkeleton>
-        <CardSkeleton>
-          <ToggleRowSkeleton titleWidth="w-28" subtitle={false} />
-          <div className="h-[2.375rem] w-full animate-pulse rounded-lg border border-field-border bg-field-fill" />
-        </CardSkeleton>
       </SectionSkeleton>
     </PageFrame>
   );
