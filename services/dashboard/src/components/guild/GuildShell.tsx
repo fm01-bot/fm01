@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { NAV_ICONS } from "@/components/guild/nav-icons";
-import { DocsIcon, MenuIcon, PanelLeftCloseIcon, ServersIcon, UiCopyProvider, XIcon, type UiCopyValues } from "@/components/ui";
+import { DocsIcon, MenuIcon, PanelLeftCloseIcon, ServersIcon, UiCopyProvider, UnsavedGuardProvider, XIcon, type UiCopyValues } from "@/components/ui";
 import { guildIconUrl } from "@/lib/avatar";
 import { GUILD_MODULES, type GuildSection } from "@/lib/guild-modules";
 import type { Dictionary } from "@/lib/i18n";
@@ -40,10 +40,19 @@ export default function GuildShell({ children, ...props }: GuildShellProps) {
   // Scoped to the current breakpoint so resizing across `xl` returns to that viewport's default automatically.
   const [override, setOverride] = useState<{ forDesktop: boolean; collapsed: boolean } | null>(null);
   const drawer = useRef<HTMLDialogElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
   const { guild, copy, ui } = props;
   const segment = useSelectedLayoutSegment() ?? "";
 
   useEffect(() => drawer.current?.close(), [segment]);
+
+  const shakeShell = useCallback(() => {
+    const el = shellRef.current;
+    if (!el) return;
+    el.classList.remove("fm-shake");
+    void el.offsetWidth;
+    el.classList.add("fm-shake");
+  }, []);
 
   const activeOverride = override && override.forDesktop === isDesktop ? override.collapsed : null;
   const collapsed = activeOverride ?? !isDesktop;
@@ -57,10 +66,12 @@ export default function GuildShell({ children, ...props }: GuildShellProps) {
 
   return (
     <UiCopyProvider value={ui}>
-      <div
-        className={`min-h-screen ${activeOverride === null ? "md:[--sidebar-width:4.125rem] xl:[--sidebar-width:15.5rem]" : ""}`}
-        style={activeOverride === null ? undefined : ({ "--sidebar-width": activeOverride ? "4.125rem" : "15.5rem" } as CSSProperties)}
-      >
+      <UnsavedGuardProvider onBlocked={shakeShell}>
+        <div
+          ref={shellRef}
+          className={`relative min-h-screen ${activeOverride === null ? "md:[--sidebar-width:4.125rem] xl:[--sidebar-width:15.5rem]" : ""}`}
+          style={activeOverride === null ? undefined : ({ "--sidebar-width": activeOverride ? "4.125rem" : "15.5rem" } as CSSProperties)}
+        >
         <nav
           aria-label={copy.navLabel}
           className="fixed inset-y-0 left-0 z-20 hidden h-dvh w-[var(--sidebar-width)] flex-col overflow-clip bg-surface-sidebar py-3 transition-[width] duration-200 ease-out md:flex"
@@ -138,7 +149,8 @@ export default function GuildShell({ children, ...props }: GuildShellProps) {
             </div>
           </div>
         </main>
-      </div>
+        </div>
+      </UnsavedGuardProvider>
     </UiCopyProvider>
   );
 }

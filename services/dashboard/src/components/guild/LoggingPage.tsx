@@ -75,7 +75,10 @@ export default function LoggingPage(props: Props) {
   const withSaved = (id: string | null) =>
     id && !textChannels.some((o) => o.value === id) ? [...textChannels, { value: id, label: channelName(id) }] : textChannels;
 
-  const form = useDirtyState(draftOf(config));
+  const form = useDirtyState(draftOf(config), (draft) => ({
+    ...draft,
+    config: { ...draft.config, webhook: draft.config.webhook.trim(), ignored: new Set(draft.config.ignored) },
+  }));
   const saving = useAction();
   const resetting = useAction();
   const [confirmReset, setConfirmReset] = useState(false);

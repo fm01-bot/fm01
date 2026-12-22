@@ -95,7 +95,7 @@ type Props = {
 };
 
 export default function HomePage({ guildId, settings, setup, channels, roles, title, sections, copy, common, unsaved, genericError }: Props) {
-  const form = useDirtyState(settings);
+  const form = useDirtyState(settings, (value) => ({ ...value, roleIds: new Set(value.roleIds) }));
   const { draft, saved } = form;
   const action = useAction(genericError);
   const set = (changes: Partial<Settings>) => form.setDraft((current) => ({ ...current, ...changes }));

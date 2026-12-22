@@ -69,9 +69,26 @@ type Props = {
   genericError: string;
 };
 
+const normalizeBoard = (board: S["Starboard"]): S["Starboard"] => ({
+  ...board,
+  max_age_days: board.max_age_days ?? null,
+  channel_ids: board.channel_ids ?? [],
+});
+
+const normalizeDraft = (draft: Draft) => ({
+  ...draft,
+  join: { ...draft.join, message: draft.join.message || null },
+  leave: { ...draft.leave, message: draft.leave.message || null },
+  namedays: { ...draft.namedays, message: draft.namedays.message || null },
+  serverStats: Object.fromEntries(draft.serverStats.map((stat) => [stat.channel_id, stat])),
+  starboards: Object.fromEntries(
+    draft.starboards.map((board) => [board.name, { ...normalizeBoard(board), channel_ids: new Set(board.channel_ids ?? []) }]),
+  ),
+});
+
 export default function ConfigurationPage(props: Props) {
   const { guildId, settings, stats, starboards, channels, title, copy, common, unsaved, genericError } = props;
-  const form = useDirtyState<Draft>({ ...settings, serverStats: stats, starboards });
+  const form = useDirtyState<Draft>({ ...settings, serverStats: stats, starboards: starboards.map(normalizeBoard) }, normalizeDraft);
   const { draft, saved } = form;
   const action = useAction(genericError);
 
@@ -211,7 +228,10 @@ export default function ConfigurationPage(props: Props) {
         {...props}
         starboards={draft.starboards}
         savedNames={saved.starboards.map((board) => board.name)}
-        onChange={(starboards) => set("starboards", starboards)}
+        onChange={(next) => {
+          for (const board of next) removedBoards.current.delete(board.name);
+          set("starboards", next);
+        }}
         onDelete={(name) => {
           removedBoards.current.add(name);
           set("starboards", draft.starboards.filter((board) => board.name !== name));

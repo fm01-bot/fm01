@@ -16,6 +16,7 @@ import {
   RolePill,
   Section,
   Select,
+  Skeleton,
   StatCard,
   TextInput,
   UnsavedChangesBar,
@@ -60,6 +61,7 @@ export default function EconomyPage({ guildId, title, copy, common, unsaved, sho
 
   const shop = useDirtyState<S["ShopItemCreate"][]>(
     items.map(({ name, description, price, role_id }) => ({ name, description, price, role_id })),
+    (list) => Object.fromEntries(list.map((item) => [item.name.toLowerCase(), item])),
   );
 
   const [name, setName] = useState("");
@@ -137,7 +139,9 @@ export default function EconomyPage({ guildId, title, copy, common, unsaved, sho
   }
 
   const balance = account?.balance;
-  const stat = (value: number | undefined) => (value === undefined ? common.none : formatNumber(value));
+  const loadingBalance = account !== null && balance === null && !account.error;
+  const stat = (value: number | undefined) =>
+    loadingBalance ? <Skeleton className="mt-1 h-6 w-20" /> : value === undefined ? common.none : formatNumber(value);
   const canAdjust = !money.pending && !!balance && !!amount;
   const moneyError = money.error ?? account?.error;
   const number = (value: number) => <span className="tabular-nums">{formatNumber(value)}</span>;

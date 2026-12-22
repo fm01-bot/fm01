@@ -17,6 +17,7 @@ import {
   RolePill,
   Section,
   Select,
+  TableSkeleton,
   TextInput,
   Toggle,
   ToggleRow,
@@ -68,14 +69,27 @@ export default function ModerationPage(props: Props) {
   const role = (id: string) => roles.find((r) => r.id === id) ?? { name: id };
   const memberChip = (id: string) => <MemberChip id={id} member={members.get(id)} />;
 
-  const form = useDirtyState({
-    retention: props.retention,
-    tickets: ticketForm(props.ticketConfig),
-    // Only the reasons edited away from their case's, so filtering the list loses none.
-    reasonEdits: {} as Record<string, string>,
-  });
-  const { pending, error, clearError, run } = useAction();
   const [result, setResult] = useState<CaseResult>(null);
+  const visibleCases = result?.rows ?? props.cases;
+  const savedReason = (id: string) => visibleCases.find((row) => row.case_id === id)?.reason ?? "";
+
+  const form = useDirtyState(
+    {
+      retention: props.retention,
+      tickets: ticketForm(props.ticketConfig),
+      // Only the reasons edited away from their case's, so filtering the list loses none.
+      reasonEdits: {} as Record<string, string>,
+    },
+    (draft) => ({
+      ...draft,
+      reasonEdits: Object.fromEntries(
+        Object.entries(draft.reasonEdits)
+          .map(([id, text]) => [id, text.trim()] as const)
+          .filter(([id, text]) => text !== savedReason(id).trim()),
+      ),
+    }),
+  );
+  const { pending, error, clearError, run } = useAction();
 
   function editReason(item: S["CaseRecord"], reason: string) {
     form.setDraft((draft) => {
@@ -228,7 +242,7 @@ function Cases({
   const [filter, setFilter] = useState<CaseQuery>({ which: "open", limit: 50 });
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [filtering, startTransition] = useTransition();
   const latest = useRef(0);
 
   const rows = result?.rows ?? cases;
@@ -291,33 +305,37 @@ function Cases({
         </Field>
       </div>
       {error && <InlineNotice>{error}</InlineNotice>}
-      <DataTable
-        aria-label={copy.cases}
-        rows={rows}
-        rowKey={(row) => row.case_id}
-        selectedKey={selected}
-        onRowClick={(row) => setSelected(row.case_id)}
-        empty={copy.noCases}
-        columns={[
-          { key: "id", header: "#", cell: (row) => <span title={row.case_id}>{shortId(row.case_id)}</span> },
-          {
-            key: "type",
-            header: copy.type,
-            cell: (row) => <span className={row.type === 4 ? "font-semibold text-primary" : ""}>{typeName(row.type)}</span>,
-          },
-          {
-            key: "member",
-            header: common.member,
-            cell: (row) => <MemberChip id={row.user_id} member={byId.get(row.user_id)} />,
-          },
-          {
-            key: "reason",
-            header: copy.reason,
-            cell: (row) => <span className="line-clamp-2 break-words">{row.reason || common.none}</span>,
-          },
-          { key: "date", header: copy.date, className: "whitespace-nowrap", cell: (row) => formatShortDate(row.created, lang) },
-        ]}
-      />
+      {filtering ? (
+        <TableSkeleton rows={4} cols={5} />
+      ) : (
+        <DataTable
+          aria-label={copy.cases}
+          rows={rows}
+          rowKey={(row) => row.case_id}
+          selectedKey={selected}
+          onRowClick={(row) => setSelected(row.case_id)}
+          empty={copy.noCases}
+          columns={[
+            { key: "id", header: "#", cell: (row) => <span title={row.case_id}>{shortId(row.case_id)}</span> },
+            {
+              key: "type",
+              header: copy.type,
+              cell: (row) => <span className={row.type === 4 ? "font-semibold text-primary" : ""}>{typeName(row.type)}</span>,
+            },
+            {
+              key: "member",
+              header: common.member,
+              cell: (row) => <MemberChip id={row.user_id} member={byId.get(row.user_id)} />,
+            },
+            {
+              key: "reason",
+              header: copy.reason,
+              cell: (row) => <span className="line-clamp-2 break-words">{row.reason || common.none}</span>,
+            },
+            { key: "date", header: copy.date, className: "whitespace-nowrap", cell: (row) => formatShortDate(row.created, lang) },
+          ]}
+        />
+      )}
       {current && (
         <Card>
           <div>

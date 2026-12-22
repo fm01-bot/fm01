@@ -70,15 +70,52 @@ export default function ProtectionPage({
   roles: S["GuildRole"][];
   members: MemberSummary[];
 }) {
-  const form = useDirtyState({
-    defense: {
-      verification: { enabled: false, mode: "code" as const, max_attempts: 3, ...defense.verification },
-      antialt: { enabled: false, min_account_age_days: 7, ...defense.antialt },
-      whitelist: { enabled: false, user_ids: [], ...defense.whitelist },
+  const form = useDirtyState(
+    {
+      defense: {
+        verification: {
+          enabled: false,
+          mode: "code" as const,
+          max_attempts: 3,
+          channel_id: null,
+          role_id: null,
+          ...defense.verification,
+        },
+        antialt: { enabled: false, min_account_age_days: 7, ...defense.antialt },
+        whitelist: { enabled: false, user_ids: [], ...defense.whitelist },
+      },
+      bearTrapChannelId: bearTrap.channel_id ?? null,
+      automod: autoModForm(automod),
     },
-    bearTrapChannelId: bearTrap.channel_id ?? null,
-    automod: autoModForm(automod),
-  });
+    (draft) => ({
+      bearTrapChannelId: draft.bearTrapChannelId,
+      defense: {
+        ...draft.defense,
+        verification: {
+          ...draft.defense.verification,
+          channel_id: draft.defense.verification.channel_id ?? null,
+          role_id: draft.defense.verification.role_id ?? null,
+        },
+        whitelist: { ...draft.defense.whitelist, user_ids: new Set(draft.defense.whitelist.user_ids) },
+      },
+      automod: {
+        enabled: draft.automod.enabled,
+        rules: {
+          ...draft.automod.settings.rules,
+          phrase: { ...draft.automod.settings.rules.phrase, phrases: new Set(draft.automod.settings.rules.phrase.phrases) },
+          link: { ...draft.automod.settings.rules.link, allowlist: new Set(draft.automod.settings.rules.link.allowlist) },
+          invite: { ...draft.automod.settings.rules.invite, allowlist: new Set(draft.automod.settings.rules.invite.allowlist) },
+        },
+        bypasses: {
+          channels: new Set(draft.automod.settings.bypasses.global.channels),
+          categories: new Set(draft.automod.settings.bypasses.global.categories),
+          roles: new Set(draft.automod.settings.bypasses.global.roles),
+          users: new Set(draft.automod.settings.bypasses.global.users),
+        },
+        actions: draft.automod.actions,
+      },
+    }),
+  );
   const { pending, error, clearError, run } = useAction();
   const resolved = useMembers(members);
   const { verification, antialt, whitelist } = form.draft.defense;
@@ -248,12 +285,23 @@ export default function ProtectionPage({
 
 // AutoMod
 
-type AutoModForm = { enabled: boolean; settings: AutoModSettings };
+type AutoModForm = {
+  enabled: boolean;
+  settings: AutoModSettings;
+  actions: Record<AutoModFeature, AutoModAction>;
+};
 
-const autoModForm = (config: S["AutoModConfig"]): AutoModForm => ({
-  enabled: config.enabled ?? false,
-  settings: parseAutoModSettings(config.settings),
-});
+const autoModForm = (config: S["AutoModConfig"]): AutoModForm => {
+  const settings = parseAutoModSettings(config.settings);
+  return {
+    enabled: config.enabled ?? false,
+    settings,
+    actions: Object.fromEntries(AUTOMOD_FEATURES.map((feature) => [feature, effectiveAction(settings, feature)])) as Record<
+      AutoModFeature,
+      AutoModAction
+    >,
+  };
+};
 
 /** Only the keys of `next` that differ from `saved`, or `null` if none does. */
 function changed<T extends object>(saved: T, next: T, keys = Object.keys(next) as (keyof T)[]): Partial<T> | null {
@@ -267,7 +315,7 @@ function autoModOps(saved: AutoModForm, next: AutoModForm): NonNullable<Paramete
   for (const feature of AUTOMOD_FEATURES) {
     const rule = changed<object>(saved.settings.rules[feature], next.settings.rules[feature]);
     if (rule) features[feature] = rule as FeatureUpdate;
-    const action = changed(effectiveAction(saved.settings, feature), effectiveAction(next.settings, feature));
+    const action = changed(saved.actions[feature], next.actions[feature]);
     if (action) actions.push({ scope: feature, ...action });
   }
   const bypasses = changed(saved.settings.bypasses.global, next.settings.bypasses.global);
@@ -312,12 +360,9 @@ function AutoMod({
     update((s) => ({ ...s, rules: { ...s.rules, [feature]: { ...s.rules[feature], ...patch } } }));
   }
   function setAction(feature: AutoModFeature, patch: Partial<AutoModAction>) {
-    update((s) => ({
-      ...s,
-      actions: {
-        ...s.actions,
-        features: { ...s.actions.features, [feature]: { ...s.actions.features[feature], ...patch } },
-      },
+    onChange((old) => ({
+      ...old,
+      actions: { ...old.actions, [feature]: { ...old.actions[feature], ...patch } },
     }));
   }
   function setBypass(patch: Partial<typeof global>) {
@@ -411,7 +456,7 @@ function AutoMod({
       }
     >
       {AUTOMOD_FEATURES.map((feature) => {
-        const action = effectiveAction(settings, feature);
+        const action = draft.actions[feature];
         const { createCase, mute } = caseFlags(action.case);
         const durations: string[] = [...MUTE_DURATION_OPTIONS];
         if (!durations.includes(action.mute_duration)) durations.push(action.mute_duration);
@@ -435,13 +480,13 @@ function AutoMod({
               </Checkbox>
               <Checkbox
                 checked={createCase}
-                onChange={(value) => setAction(feature, { case: caseFromFlags(value, value && mute, effectiveAction(saved.settings, feature).case) })}
+                onChange={(value) => setAction(feature, { case: caseFromFlags(value, value && mute, saved.actions[feature].case) })}
               >
                 {copy.createCase}
               </Checkbox>
               <Checkbox
                 checked={mute}
-                onChange={(value) => setAction(feature, { case: caseFromFlags(createCase || value, value, effectiveAction(saved.settings, feature).case) })}
+                onChange={(value) => setAction(feature, { case: caseFromFlags(createCase || value, value, saved.actions[feature].case) })}
               >
                 {copy.mute}
               </Checkbox>

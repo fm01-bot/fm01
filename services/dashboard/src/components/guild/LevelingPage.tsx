@@ -35,6 +35,17 @@ type S = components["schemas"];
 type Kind = "channel" | "role";
 type Override = { kind: Kind; id: string; ignored: boolean; multiplier: number };
 const keyOf = (o: Override) => `${o.kind}:${o.id}`;
+const levelForm = (c: S["LevelConfig"]) => ({
+  enabled: c.enabled ?? true,
+  min_xp: c.min_xp ?? 0,
+  max_xp: c.max_xp ?? 0,
+  cooldown: c.cooldown ?? 0,
+  multiplier: c.multiplier ?? 1,
+  stack_roles: c.stack_roles ?? false,
+  message_mode: c.message_mode ?? ("current" as const),
+  message_channel_id: c.message_channel_id ?? null,
+  levelup_message: c.levelup_message || null,
+});
 
 type Props = {
   guildId: string;
@@ -79,7 +90,14 @@ export default function LevelingPage(props: Props) {
     .map(({ kind, id, ignored = false, multiplier = 1 }): Override => ({ kind, id, ignored, multiplier }))
     .filter((o) => o.ignored || o.multiplier !== 1 || kept.has(keyOf(o)));
 
-  const { draft, setDraft, saved, isDirty, reset, markSaved } = useDirtyState({ config, rewards, overrides: serverOverrides });
+  const { draft, setDraft, saved, isDirty, reset, markSaved } = useDirtyState(
+    { config: levelForm(config), rewards, overrides: serverOverrides },
+    (value) => ({
+      config: value.config,
+      rewards: new Set(value.rewards.map((r) => `${r.level}:${r.role_id}`)),
+      overrides: Object.fromEntries(value.overrides.map((o) => [keyOf(o), o])),
+    }),
+  );
   const levels = draft.config;
   const set = <K extends keyof S["LevelConfig"]>(key: K, value: S["LevelConfig"][K]) =>
     setDraft((d) => ({ ...d, config: { ...d.config, [key]: value } }));

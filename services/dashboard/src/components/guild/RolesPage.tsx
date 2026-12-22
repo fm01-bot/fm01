@@ -50,12 +50,33 @@ const PANEL_NAME = /^[a-z0-9_-]{1,32}$/;
 type Draft = { autorole: S["AutoRoles"]; autonick: S["AutoNickRule"][]; panels: ReactionRolePanel[] };
 
 /** A panel as it is written. The message fields are the bot's, so they don't count as a change. */
-const panelBody = (panel: ReactionRolePanel): ReactionRolePanel => ({
-  ...panel,
-  title: panel.title?.trim() || null,
-  description: panel.description?.trim() || null,
-  message_channel_id: null,
-  message_id: null,
+const panelBody = (panel: ReactionRolePanel): ReactionRolePanel =>
+  ({
+    ...panel,
+    enabled: panel.enabled ?? true,
+    exclusive: panel.exclusive ?? false,
+    title: panel.title?.trim() || null,
+    description: panel.description?.trim() || null,
+    message_channel_id: null,
+    message_id: null,
+    options:
+      panel.kind === "select"
+        ? panel.options.map((option) => ({
+            role_id: option.role_id,
+            emoji: option.emoji ?? null,
+            label: option.label?.trim() || null,
+            description: option.description?.trim() || null,
+          }))
+        : panel.options.map((option) => ({ role_id: option.role_id, emoji: option.emoji })),
+  }) as ReactionRolePanel;
+
+const normalizeDraft = (draft: Draft) => ({
+  autorole: {
+    role_ids: new Set(draft.autorole.role_ids ?? []),
+    bot_role_ids: new Set(draft.autorole.bot_role_ids ?? []),
+  },
+  autonick: draft.autonick,
+  panels: Object.fromEntries(draft.panels.map((panel) => [panel.name, panelBody(panel)])),
 });
 
 /** Why the API would refuse the panel's fields, as an `errors` key. */
@@ -136,7 +157,7 @@ export default function RolesPage({
   const named = roles.filter((role) => role.id !== guildId).sort((a, b) => b.position - a.position);
   const assignable = named.filter((role) => !role.managed);
 
-  const form = useDirtyState<Draft>({ autorole, autonick: rules, panels });
+  const form = useDirtyState<Draft>({ autorole, autonick: rules, panels }, normalizeDraft);
   const action = useAction();
   const change = <K extends keyof Draft>(key: K, value: Draft[K]) => form.setDraft((draft) => ({ ...draft, [key]: value }));
 
