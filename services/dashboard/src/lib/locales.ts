@@ -9,6 +9,6 @@ export function isLocale(value: unknown): value is Locale {
 
 /** The languages the bot answers in: one per file in shared/localization/responses/. */
 export const BOT_LANGUAGES = [
-  { code: "en", flag: "🇺🇸", nativeName: "English", name: { en: "English", hu: "Angol" } },
+  { code: "en", flag: "🇬🇧", nativeName: "English", name: { en: "English", hu: "Angol" } },
   { code: "hu", flag: "🇭🇺", nativeName: "Magyar", name: { en: "Hungarian", hu: "Magyar" } },
 ] as const;

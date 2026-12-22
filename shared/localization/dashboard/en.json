@@ -504,18 +504,33 @@
     },
     "firstSetup": {
       "title": "Set up fm01",
-      "progress": "Step {step} of {total}",
-      "basics": "The basics",
-      "basicsDescription": "How members call fm01, and the language it replies in.",
-      "automodDescription": "Filters that act on messages automatically. They delete the message and notify the member.",
-      "loggingDescription": "Pick one channel for every server event. You can split events across channels later.",
+      "skipSetup": "Skip the setup",
+      "skip": "Skip",
       "back": "Back",
       "next": "Next",
-      "skip": "Skip",
       "finish": "Finish",
       "saving": "Saving…",
-      "skipSetup": "Skip setup",
-      "skipRest": "Skip the rest"
+      "off": "Off",
+      "prefixDescription": "Characters at the beginning of a text message that execute commands.",
+      "prefixExample": "ban @member",
+      "languageDescription": "Used for bot messages.",
+      "suggestionsDescription": "Members can suggest new features in this channel with /suggest.",
+      "loggingDescription": "{count} events sent to one channel as a persistent and searchable audit log.",
+      "retentionDescription": "Using moderation commands opens Cases. What happens when they expire?",
+      "keep": "Mark them as expired",
+      "keepDescription": "They will still show up in their record.",
+      "remove": "Delete them",
+      "removeDescription": "Removed permanently.",
+      "autoroleDescription": "Roles given to everyone who joins. Pick up to 10.",
+      "automodDescription": "Delete unwanted messages automatically and notify the member.",
+      "filters": {
+        "phrase": "Words and phrases you choose.",
+        "link": "Every link.",
+        "invite": "Invites to other servers.",
+        "spam": "More than 5 messages in 6 seconds.",
+        "mention": "More than 5 mentions in a message.",
+        "lines": "More than 15 lines in a message."
+      }
     }
   },
   "signin": {

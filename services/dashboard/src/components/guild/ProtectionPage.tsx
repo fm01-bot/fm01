@@ -391,10 +391,10 @@ function autoModOps(saved: AutoModForm, next: AutoModForm): NonNullable<Paramete
 const BYPASS_CHANNEL_TYPES = ["text", "news", "voice", "category"];
 
 type Rules = AutoModSettings["rules"];
-export type SetRule = <F extends AutoModFeature>(feature: F, patch: Partial<Rules[F]>) => void;
+type SetRule = <F extends AutoModFeature>(feature: F, patch: Partial<Rules[F]>) => void;
 
 /** One filter's own settings. */
-export function AutoModRuleInputs({ feature, rules, setRule, copy }: { feature: AutoModFeature; rules: Rules; setRule: SetRule; copy: Copy }) {
+function AutoModRuleInputs({ feature, rules, setRule, copy }: { feature: AutoModFeature; rules: Rules; setRule: SetRule; copy: Copy }) {
   switch (feature) {
     case "phrase":
       return (

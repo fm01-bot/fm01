@@ -24,6 +24,7 @@ function icon(children: ReactNode) {
 }
 
 export const ChevronDownIcon = icon(<path d="m6 9 6 6 6-6" />);
+export const ArrowRightIcon = icon(<path d="M5 12h14M13 6l6 6-6 6" />);
 export const XIcon = icon(<path d="M6 6l12 12M18 6 6 18" />);
 export const PlusIcon = icon(<path d="M12 5v14M5 12h14" />);
 export const MinusIcon = icon(<path d="M5 12h14" />);

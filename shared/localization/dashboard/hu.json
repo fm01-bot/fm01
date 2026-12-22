@@ -504,18 +504,33 @@
     },
     "firstSetup": {
       "title": "Az fm01 beállítása",
-      "progress": "{step}. lépés a(z) {total} közül",
-      "basics": "Alapok",
-      "basicsDescription": "Hogyan hívják a tagok az fm01-et, és milyen nyelven válaszol.",
-      "automodDescription": "Szűrők, amelyek automatikusan kezelik az üzeneteket. Törlik az üzenetet, és értesítik a tagot.",
-      "loggingDescription": "Válassz egy csatornát minden szervereseménynek. Később külön csatornákra is bonthatod őket.",
+      "skipSetup": "Beállítás kihagyása",
+      "skip": "Kihagyás",
       "back": "Vissza",
       "next": "Tovább",
-      "skip": "Kihagyás",
       "finish": "Befejezés",
       "saving": "Mentés…",
-      "skipSetup": "Beállítás kihagyása",
-      "skipRest": "A többi kihagyása"
+      "off": "Ki",
+      "prefixDescription": "Karakterek a szöveges üzenet elején, amelyek parancsot futtatnak.",
+      "prefixExample": "ban @tag",
+      "languageDescription": "A bot üzeneteinek nyelve.",
+      "suggestionsDescription": "A tagok ebben a csatornában javasolhatnak újdonságokat a /suggest paranccsal.",
+      "loggingDescription": "{count} esemény egyetlen csatornában, tartós és kereshető naplóként.",
+      "retentionDescription": "A moderációs parancsok eseteket nyitnak. Mi történjen velük, amikor lejárnak?",
+      "keep": "Megjelölés lejártként",
+      "keepDescription": "Továbbra is látszanak a tag előzményeiben.",
+      "remove": "Törlés",
+      "removeDescription": "Végleg eltűnnek.",
+      "autoroleDescription": "Rangok, amelyeket minden csatlakozó megkap. Legfeljebb 10 választható.",
+      "automodDescription": "A nem kívánt üzenetek automatikus törlése és a tag értesítése.",
+      "filters": {
+        "phrase": "Az általad megadott szavak és kifejezések.",
+        "link": "Minden link.",
+        "invite": "Meghívók más szerverekre.",
+        "spam": "Több mint 5 üzenet 6 másodpercen belül.",
+        "mention": "Több mint 5 említés egy üzenetben.",
+        "lines": "Több mint 15 sor egy üzenetben."
+      }
     }
   },
   "signin": {

@@ -161,7 +161,7 @@ export default function GuildShell({ children, ...props }: GuildShellProps) {
   );
 }
 
-export function GuildName({ guild, iconSize }: { guild: GuildShellProps["guild"]; iconSize: string }) {
+function GuildName({ guild, iconSize }: { guild: GuildShellProps["guild"]; iconSize: string }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
       {guild.icon ? (

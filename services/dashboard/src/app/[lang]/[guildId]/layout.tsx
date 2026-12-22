@@ -34,7 +34,6 @@ async function GuildContent({ children, params }: { children: ReactNode; params:
   if (!guild || !guild.is_in_server) redirect("/");
 
   const dictionary = await getDictionary(lang);
-  const shown = { id: guild.id, name: guild.name, icon: guild.icon ?? null };
   const ui = { ...dictionary.ui, genericError: dictionary.errors.generic, retry: dictionary.signin.retry };
 
   // Takes the place of every page until someone finishes or skips it.
@@ -49,7 +48,8 @@ async function GuildContent({ children, params }: { children: ReactNode; params:
     ]);
     return (
       <FirstSetup
-        guild={shown}
+        guildId={guildId}
+        lang={lang}
         current={{ prefix, locale, retention, levels }}
         channels={channels}
         roles={roles}
@@ -63,7 +63,7 @@ async function GuildContent({ children, params }: { children: ReactNode; params:
 
   return (
     <GuildShell
-      guild={shown}
+      guild={{ id: guild.id, name: guild.name, icon: guild.icon ?? null }}
       copy={dictionary.guild}
       ui={ui}
       homeHref="/"
