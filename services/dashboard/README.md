@@ -48,13 +48,13 @@ Open `http://localhost:3000/test` (or `http://localhost:3000`). Writes stay in m
    - Set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, and `SESSION_ENCRYPTION_KEY` (a Fernet key).
    - Set `TOKEN` to the bot token for that Discord application.
 2. Add `http://localhost:3000/auth/callback` under **OAuth2 -> Redirects** in the Discord Developer Portal.
-3. Start the backend stack from the repository root:
+3. Start the backend stack from the repository root (if you want the containerized dashboard too, run `just debug` instead, which also overrides `TOKEN` with `DEBUG_TOKEN` on `api` whenever `services/bot/config.yml` has `debug: true`):
 
    ```bash
    docker compose up -d
    ```
 
-   If `services/bot/config.yml` has `debug: true`, the bot runs on `DEBUG_TOKEN` while `compose.yml` passes `TOKEN` to `api`. Start `api` with `DEBUG_TOKEN` so the API and bot share the same Discord application:
+   If you start Compose manually while `services/bot/config.yml` has `debug: true`, the bot runs on `DEBUG_TOKEN` while `compose.yml` passes `TOKEN` to `api`. Start `api` with `DEBUG_TOKEN` so the API and bot share the same Discord application:
 
    ```bash
    TOKEN="$(grep -m1 '^DEBUG_TOKEN=' .env | cut -d= -f2- | tr -d " \r\"'")" docker compose up -d --no-deps api
