@@ -2,15 +2,23 @@
 
 from __future__ import annotations
 
-from api import GuildServerStats, ServerStatsConfig, Snowflake
+import logging
+
+from api import DashboardServerStatsConfig, GuildServerStats, ServerStatsConfig, Snowflake, StatsChannel
 from fastapi import APIRouter
 
 from app.auth import ManagedGuildId, Origin, State
+from app.errors import ApiError
 
 __all__ = ("dashboard", "internal")
 
+logger = logging.getLogger(__name__)
+
 internal = APIRouter(tags=["server_stats"])
 dashboard = APIRouter(prefix="/guilds/{guild_id}/settings/server-stats", tags=["server_stats"])
+
+_DISCORD_VOICE_CHANNEL = 2
+_DISCORD_CONNECT_PERMISSION = 1 << 20
 
 
 @internal.get("/settings/server-stats")
@@ -40,6 +48,38 @@ async def get_server_stats(guild_id: ManagedGuildId, state: State) -> ServerStat
 
 
 @dashboard.put("")
-async def set_server_stats(guild_id: ManagedGuildId, body: ServerStatsConfig, state: State) -> ServerStatsConfig:
-	"""Replace a guild's server stats channels."""
-	return await state.server_stats.set(guild_id, body, origin=None)
+async def set_server_stats(
+	guild_id: ManagedGuildId, body: DashboardServerStatsConfig, state: State
+) -> ServerStatsConfig:
+	"""Replace a guild's server stats channels, creating locked voice channels for entries without ``channel_id``."""
+	resolved: list[StatsChannel] = []
+	created_ids: list[int] = []
+	try:
+		for entry in body.channels:
+			channel_id = entry.channel_id
+			if channel_id is None:
+				created = await state.discord.create_guild_channel(
+					guild_id,
+					{
+						"name": entry.template.replace("{count}", "0")[:100],
+						"type": _DISCORD_VOICE_CHANNEL,
+						"permission_overwrites": [
+							{
+								"id": str(guild_id),
+								"type": 0,
+								"deny": str(_DISCORD_CONNECT_PERMISSION),
+							}
+						],
+					},
+				)
+				channel_id = int(created["id"])
+				created_ids.append(channel_id)
+			resolved.append(StatsChannel(channel_id=channel_id, metric=entry.metric, template=entry.template))
+		return await state.server_stats.set(guild_id, ServerStatsConfig(channels=resolved), origin=None)
+	except Exception:
+		for cid in created_ids:
+			try:
+				await state.discord.delete_channel(cid)
+			except ApiError:
+				logger.warning("Failed to clean up created stats channel %s in guild %s", cid, guild_id)
+		raise

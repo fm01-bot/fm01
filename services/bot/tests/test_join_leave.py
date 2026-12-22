@@ -6,6 +6,7 @@ import discord
 import pytest
 from cogs.join_leave import JoinLeave
 from core.settings import GuildSettings
+from helpers.formatting import format_member_template
 from tests.fake_api import FakeAutoRole
 
 from api import GreetingConfig
@@ -87,46 +88,50 @@ def create_mock_member(
 
 
 def test_format_message_with_args_attributes():
-	cog = JoinLeave(MagicMock())
 	member = create_mock_member()
 
 	# Template using args/ dataclass fields
 	template = "Welcome {user.name} ({user.mention}) to {guild.name}! Member #{guild.members}"
-	result = cog.format_message(template, member)
+	result = format_member_template(template, member)
 	assert result == "Welcome alice (<@99999>) to Test Server! Member #42"
 
 
 def test_format_message_with_member_and_user_objects():
-	cog = JoinLeave(MagicMock())
 	member = create_mock_member()
 
 	# {user} or {member} string representation
 	template = "Hello {user}! You joined {guild}."
-	result = cog.format_message(template, member)
+	result = format_member_template(template, member)
 	assert "Hello Alice In Wonderland! You joined Test Server." in result
 
 
 def test_format_message_legacy_placeholders():
-	cog = JoinLeave(MagicMock())
 	member = create_mock_member()
 
 	template = "Goodbye {username}, server now has {member_count} members."
-	result = cog.format_message(template, member)
+	result = format_member_template(template, member)
 	assert result == "Goodbye alice, server now has 42 members."
 
 
+def test_format_role_and_ignored_nickname():
+	member = create_mock_member(display_name="[VIP] alice")
+	role = MagicMock(spec=discord.Role)
+	role.name = "VIP"
+	template = "[{role.name}] {user} {display_name} {guild.name}"
+	assert format_member_template(template, member, role=role, ignore_nickname=True) == "[VIP] alice alice Test Server"
+	assert format_member_template("{role}", member) == "{role}"
+
+
 def test_format_message_malformed_template_fallback():
-	cog = JoinLeave(MagicMock())
 	member = create_mock_member()
 
 	# Unclosed brace should gracefully return the template without raising an unhandled exception
 	template = "Welcome {user.name to the server!"
-	result = cog.format_message(template, member)
+	result = format_member_template(template, member)
 	assert result == template
 
 
 def test_format_message_with_channel_and_server_and_extra_kwargs():
-	cog = JoinLeave(MagicMock())
 	member = create_mock_member()
 
 	channel = MagicMock(spec=discord.TextChannel)
@@ -149,7 +154,7 @@ def test_format_message_with_channel_and_server_and_extra_kwargs():
 	channel.overwrites = {}
 
 	template = "Welcome {user} to {server.name} in {channel.name} ({channel.mention})!"
-	result = cog.format_message(template, member, channel=channel)
+	result = format_member_template(template, member, channel=channel)
 	assert result == "Welcome Alice In Wonderland to Test Server in general (<#112233>)!"
 
 

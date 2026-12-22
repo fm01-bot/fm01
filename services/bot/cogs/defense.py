@@ -15,14 +15,17 @@ import subprocess
 import tempfile
 import time
 import wave
+from collections import defaultdict
+from collections.abc import Awaitable
 from typing import TYPE_CHECKING, Any, Literal
 
 import discord
 from discord.ext import commands
-from helpers.formatting import SafeFormatter
+from helpers.formatting import format_member_template
+from helpers.scheduler import is_guild_on_shard
 from PIL import Image, ImageDraw, ImageFont
 
-from api import AUTONICK_SETTING, DEFENSE_SETTING, AutoNickConfig, ServerDefenseConfig
+from api import AUTONICK_SETTING, DEFENSE_SETTING, AutoNickConfig, ServerDefenseConfig, VerificationConfig
 
 if TYPE_CHECKING:
 	from core import Bot
@@ -35,6 +38,7 @@ __all__ = (
 	"autonick_setting",
 	"defense_setting",
 	"generate_code",
+	"needs_verification_reconcile",
 	"render_audio_captcha",
 	"render_image_captcha",
 )
@@ -47,13 +51,41 @@ _LINUX_FONT = pathlib.Path("/usr/share/fonts/truetype/open-sans/OpenSans-Variabl
 _LOCAL_FONT = pathlib.Path("assets/fonts/OpenSans-VariableFont_wdth,wght.ttf")
 
 
-def defense_setting(settings: GuildSettings, api: ApiClient) -> GuildSetting[ServerDefenseConfig]:
-	"""Register a guild's server defense setting behind the API."""
+def needs_verification_reconcile(cfg: ServerDefenseConfig) -> bool:
+	"""Check whether the guild's verification panel message needs to be posted, moved, or deleted."""
+	v = cfg.verification
+	wanted = v.channel_id if v.enabled and v.channel_id is not None and v.role_id is not None else None
+	if v.message_id is not None and (wanted is None or v.message_channel_id != wanted):
+		return True
+	return wanted is not None and v.message_id is None
+
+
+def defense_setting(
+	settings: GuildSettings, api: ApiClient, bot: Bot | None = None
+) -> GuildSetting[ServerDefenseConfig]:
+	"""Register a guild's server defense setting behind the API, preloaded so verification panels reconcile."""
 
 	async def save(guild_id: int, value: ServerDefenseConfig) -> None:
 		await api.defense.set(guild_id, value)
 
-	return settings.add_remote(DEFENSE_SETTING, api.defense.get, save)
+	async def load_all() -> dict[int, ServerDefenseConfig]:
+		return {
+			entry.guild_id: ServerDefenseConfig(
+				antialt=entry.antialt,
+				whitelist=entry.whitelist,
+				verification=entry.verification,
+			)
+			for entry in await api.defense.all()
+		}
+
+	def on_change(guild_id: int, value: ServerDefenseConfig | None) -> None:
+		if bot is None:
+			return
+		cog = bot.get_cog("Defense")
+		if isinstance(cog, Defense) and value is not None and needs_verification_reconcile(value):
+			cog.schedule_reconcile(guild_id)
+
+	return settings.add_remote(DEFENSE_SETTING, api.defense.get, save, load_all=load_all, on_change=on_change)
 
 
 def autonick_setting(settings: GuildSettings, api: ApiClient) -> GuildSetting[AutoNickConfig]:
@@ -228,12 +260,109 @@ class Defense(commands.Cog, name="Defense"):
 
 	def __init__(self, client: Bot) -> None:
 		self.client = client
-		self.defense: GuildSetting[ServerDefenseConfig] = defense_setting(client.settings, client.api)
+		self.defense: GuildSetting[ServerDefenseConfig] = defense_setting(client.settings, client.api, client)
 		self.autonick: GuildSetting[AutoNickConfig] = autonick_setting(client.settings, client.api)
 		self._challenges: dict[tuple[int, int], tuple[str, int, float]] = {}
+		self._locks: defaultdict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
+		self._background: set[asyncio.Task[Any]] = set()
 
 	async def cog_load(self) -> None:
 		self.client.add_dynamic_items(VerifyPanelButton)
+		for guild_id, cfg in self.defense.cache.items():
+			if needs_verification_reconcile(cfg):
+				self.schedule_reconcile(guild_id)
+
+	async def cog_unload(self) -> None:
+		self.client.remove_dynamic_items(VerifyPanelButton)
+		for task in self._background:
+			task.cancel()
+
+	def _spawn(self, coro: Awaitable[Any]) -> None:
+		async def runner() -> None:
+			try:
+				await coro
+			except Exception:
+				logger.exception("Defense background task failed")
+
+		task = asyncio.create_task(runner())
+		self._background.add(task)
+		task.add_done_callback(self._background.discard)
+
+	def schedule_reconcile(self, guild_id: int) -> None:
+		"""Reconcile a guild's verification panel in the background if this instance handles its shard."""
+		if is_guild_on_shard(self.client, guild_id):
+			self._spawn(self.reconcile_verification(guild_id))
+
+	async def reconcile_verification(self, guild_id: int, *, verify: bool = False) -> bool:
+		"""Make the verification panel message match the guild's verification config."""
+		await self.client.wait_until_ready()
+		if not is_guild_on_shard(self.client, guild_id):
+			return False
+		guild = self.client.get_guild(guild_id)
+		if guild is None:
+			return False
+		async with self._locks[guild_id]:
+			cfg = await self.defense.get(guild_id)
+			v = cfg.verification
+			wanted = v.channel_id if v.enabled and v.channel_id is not None and v.role_id is not None else None
+			if v.message_id is not None and (
+				wanted is None
+				or v.message_channel_id != wanted
+				or (verify and not await self._message_exists(guild, v))
+			):
+				await self._delete_panel_message(guild, v)
+				cfg = await self.client.api.defense.set_verification_message(guild_id, None, None)
+				self.defense.remember(guild_id, cfg)
+				v = cfg.verification
+			if wanted is None or v.message_id is not None:
+				return True
+			channel = guild.get_channel(wanted)
+			if not isinstance(channel, discord.TextChannel):
+				logger.warning(f"Disabling verification in {guild_id}: channel {wanted} is not a text channel")
+				await self._disable_verification(guild_id, cfg)
+				return False
+			perms = channel.permissions_for(guild.me)
+			if not (perms.view_channel and perms.send_messages):
+				logger.warning(f"Disabling verification in {guild_id}: missing permissions in channel {wanted}")
+				await self._disable_verification(guild_id, cfg)
+				return False
+			try:
+				await self.post_verification_panel(guild, channel)
+			except discord.HTTPException:
+				logger.warning(f"Disabling verification in {guild_id}: failed to post panel in {wanted}", exc_info=True)
+				await self._disable_verification(guild_id, cfg)
+				return False
+			return True
+
+	async def _message_exists(self, guild: discord.Guild, vcfg: VerificationConfig) -> bool:
+		channel = guild.get_channel(vcfg.message_channel_id or vcfg.channel_id or 0)
+		if not isinstance(channel, discord.TextChannel) or vcfg.message_id is None:
+			return False
+		try:
+			await channel.fetch_message(vcfg.message_id)
+		except discord.NotFound:
+			return False
+		except discord.HTTPException:
+			return True
+		return True
+
+	async def _delete_panel_message(self, guild: discord.Guild, vcfg: VerificationConfig) -> None:
+		channel = guild.get_channel(vcfg.message_channel_id or vcfg.channel_id or 0)
+		if isinstance(channel, discord.TextChannel) and vcfg.message_id is not None:
+			try:
+				await channel.get_partial_message(vcfg.message_id).delete()
+			except discord.HTTPException:
+				pass
+
+	async def _disable_verification(self, guild_id: int, cfg: ServerDefenseConfig) -> None:
+		disabled = cfg.model_copy(
+			update={
+				"verification": cfg.verification.model_copy(
+					update={"enabled": False, "message_channel_id": None, "message_id": None}
+				)
+			}
+		)
+		await self.defense.set(guild_id, disabled)
 
 	async def _text(self, key: str, target: Any, fallback: str, **kwargs: Any) -> str:
 		raw = await self.client.custom_response.get_message(key, target, **kwargs)
@@ -274,13 +403,7 @@ class Defense(commands.Cog, name="Defense"):
 			return
 		highest = max(matching_roles, key=lambda r: r.position)
 		template = rule_by_role[highest.id]
-		formatted = SafeFormatter().format(
-			template,
-			name=member.name,
-			display_name=member.display_name,
-			global_name=member.global_name or member.name,
-			role=highest.name,
-		)[:32]
+		formatted = format_member_template(template, member, role=highest, ignore_nickname=True)[:32]
 		if not formatted or formatted == member.nick:
 			return
 		reason = await self._text("defense.autonick.reason", guild, "Auto-nickname rule")
@@ -306,7 +429,7 @@ class Defense(commands.Cog, name="Defense"):
 		sent = await channel.send(view=view)
 		# VerifyPanelButton is a DynamicItem, so keeping the LayoutView alive would only leak memory.
 		view.stop()
-		updated = await self.client.api.defense.set_verification_message(guild.id, sent.id)
+		updated = await self.client.api.defense.set_verification_message(guild.id, channel.id, sent.id)
 		self.defense.remember(guild.id, updated)
 		return sent
 

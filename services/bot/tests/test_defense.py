@@ -245,3 +245,68 @@ async def test_member_kicked_by_defense_gets_no_welcome_or_autoroles():
 
 	stranger.add_roles.assert_not_awaited()
 	welcome_channel.send.assert_not_awaited()
+
+
+async def test_verification_reconcile_posts_moves_and_deletes_panel():
+	bot = _make_bot()
+	bot.wait_until_ready = AsyncMock()
+	bot.shard_count = 1
+	bot.shard_ids = [0]
+	bot.shards = {0: MagicMock()}
+	cog = Defense(bot)
+
+	ch1 = MagicMock(spec=discord.TextChannel)
+	ch1.id = 101
+	ch1.permissions_for = MagicMock(return_value=discord.Permissions(view_channel=True, send_messages=True))
+	ch1.send = AsyncMock(return_value=MagicMock(id=5001))
+	old_msg = MagicMock(delete=AsyncMock())
+	ch1.get_partial_message = MagicMock(return_value=old_msg)
+
+	ch2 = MagicMock(spec=discord.TextChannel)
+	ch2.id = 202
+	ch2.permissions_for = MagicMock(return_value=discord.Permissions(view_channel=True, send_messages=True))
+	ch2.send = AsyncMock(return_value=MagicMock(id=5002))
+	ch2_msg = MagicMock(delete=AsyncMock())
+	ch2.get_partial_message = MagicMock(return_value=ch2_msg)
+
+	guild = MagicMock(spec=discord.Guild)
+	guild.id = GUILD_ID
+	guild.me = MagicMock(spec=discord.Member)
+	guild.get_channel = MagicMock(side_effect={101: ch1, 202: ch2}.get)
+	bot.get_guild = MagicMock(return_value=guild)
+
+	# Dashboard enables verification with no posted message yet -> reconcile posts in ch1.
+	await bot.api.defense.set(
+		GUILD_ID,
+		ServerDefenseConfig(verification=VerificationConfig(enabled=True, channel_id=101, role_id=77)),
+	)
+	assert await cog.reconcile_verification(GUILD_ID) is True
+	ch1.send.assert_awaited_once()
+	stored = await bot.api.defense.get(GUILD_ID)
+	assert stored.verification.message_channel_id == 101
+	assert stored.verification.message_id == 5001
+
+	# Dashboard moves verification to ch2 -> deletes old message from ch1 and posts in ch2.
+	await bot.api.defense.set(
+		GUILD_ID,
+		stored.model_copy(update={"verification": stored.verification.model_copy(update={"channel_id": 202})}),
+	)
+	cog.defense.forget(GUILD_ID)
+	assert await cog.reconcile_verification(GUILD_ID) is True
+	old_msg.delete.assert_awaited_once()
+	ch2.send.assert_awaited_once()
+	stored = await bot.api.defense.get(GUILD_ID)
+	assert stored.verification.message_channel_id == 202
+	assert stored.verification.message_id == 5002
+
+	# Dashboard disables verification -> deletes panel from ch2 and clears message_id.
+	await bot.api.defense.set(
+		GUILD_ID,
+		stored.model_copy(update={"verification": stored.verification.model_copy(update={"enabled": False})}),
+	)
+	cog.defense.forget(GUILD_ID)
+	assert await cog.reconcile_verification(GUILD_ID) is True
+	ch2_msg.delete.assert_awaited_once()
+	stored = await bot.api.defense.get(GUILD_ID)
+	assert stored.verification.message_id is None
+	assert stored.verification.message_channel_id is None

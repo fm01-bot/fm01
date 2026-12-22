@@ -8,9 +8,12 @@ from typing import Any
 
 import asyncpg
 from api import (
+	ESCALATION_SETTING,
 	RETENTION_SETTING,
 	CaseClosed,
 	CaseCreate,
+	CaseEscalationConfig,
+	CaseEscalationRule,
 	CaseFilter,
 	CasePatch,
 	CaseRecord,
@@ -110,6 +113,73 @@ class CaseStore:
 			retention,
 		)
 		await self._announcer.setting_changed(RETENTION_SETTING, guild_id, origin)
+
+	async def escalation(self, guild_id: int) -> CaseEscalationConfig:
+		"""Get a guild's automatic case escalation settings."""
+		enabled = await self._db.fetchval(
+			"SELECT enabled FROM case_escalation_config WHERE guild_id = $1",
+			guild_id,
+		)
+		rows = await self._db.fetch(
+			"SELECT threshold, trigger_types, window_seconds, action_type, action_duration_seconds, action_reason "
+			"FROM case_escalation_rules WHERE guild_id = $1 ORDER BY position, id",
+			guild_id,
+		)
+		return CaseEscalationConfig(
+			enabled=bool(enabled) if enabled is not None else False,
+			rules=[
+				CaseEscalationRule(
+					threshold=int(r["threshold"]),
+					trigger_types=[int(t) for t in (r["trigger_types"] or ())],
+					window_seconds=int(r["window_seconds"]) if r["window_seconds"] is not None else None,
+					action_type=int(r["action_type"]),
+					action_duration_seconds=(
+						int(r["action_duration_seconds"]) if r["action_duration_seconds"] is not None else None
+					),
+					action_reason=r["action_reason"],
+				)
+				for r in rows
+			],
+		)
+
+	async def set_escalation(
+		self, guild_id: int, config: CaseEscalationConfig, origin: str | None
+	) -> CaseEscalationConfig:
+		"""Replace a guild's automatic case escalation settings."""
+		async with self._db.acquire() as conn, conn.transaction():
+			await conn.execute(
+				"SELECT pg_advisory_xact_lock(hashtextextended('case_escalation:' || $1::numeric::text, 0))",
+				guild_id,
+			)
+			await conn.execute(
+				"INSERT INTO case_escalation_config (guild_id, enabled) VALUES ($1, $2) "
+				"ON CONFLICT (guild_id) DO UPDATE SET enabled = EXCLUDED.enabled",
+				guild_id,
+				config.enabled,
+			)
+			await conn.execute("DELETE FROM case_escalation_rules WHERE guild_id = $1", guild_id)
+			if config.rules:
+				await conn.executemany(
+					"INSERT INTO case_escalation_rules "
+					"(guild_id, position, threshold, trigger_types, window_seconds, action_type, "
+					"action_duration_seconds, action_reason) "
+					"VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+					[
+						(
+							guild_id,
+							index,
+							rule.threshold,
+							list(rule.trigger_types),
+							rule.window_seconds,
+							rule.action_type,
+							rule.action_duration_seconds,
+							rule.action_reason,
+						)
+						for index, rule in enumerate(config.rules)
+					],
+				)
+		await self._announcer.setting_changed(ESCALATION_SETTING, guild_id, origin)
+		return config
 
 	async def get(self, case_id: int, guild_id: int | None = None) -> CaseRecord | None:
 		"""Get a case.

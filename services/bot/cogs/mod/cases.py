@@ -9,23 +9,36 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import itertools
 import logging
+import secrets
+import time
 from collections.abc import Callable, Sequence
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 import discord
 from args import FormatDateTime, Guild, Member, User
+from core.settings import GuildSettings
 from discord.utils import MISSING
 from helpers import custom_response
+from helpers.formatting import SafeFormatter
 from helpers.scheduler import ExpiryScheduler
 
-from api import RETENTION_SETTING, CaseCreate, CaseRecord, CaseUpdate
+from api import (
+	ESCALATION_SETTING,
+	RETENTION_SETTING,
+	CaseCreate,
+	CaseEscalationConfig,
+	CaseEscalationRule,
+	CaseRecord,
+	CaseUpdate,
+)
 
 if TYPE_CHECKING:
 	from core import Bot
 	from core.api import ApiClient
-	from core.settings import GuildSetting, GuildSettings
+	from core.settings import GuildSetting
 
 __all__ = (
 	"Ban",
@@ -40,10 +53,16 @@ __all__ = (
 	"Retention",
 	"Softban",
 	"Warn",
+	"escalation_setting",
 	"retention_setting",
 )
 
 logger = logging.getLogger(__name__)
+
+_DISCORD_EPOCH_MS = 1420070400000
+_ESCALATION_SEQ = itertools.count()
+_MAX_ESCALATION_DEPTH = 3
+_ESCALATION_SEVERITY: dict[int, int] = {1: 1, 2: 2, 3: 3, 5: 4, 4: 5}
 
 type Retention = Literal["keep", "delete"]
 type CaseStatus = Literal["active", "expired", "all"]
@@ -404,6 +423,26 @@ def retention_setting(settings: GuildSettings, api: ApiClient) -> GuildSetting[R
 	return settings.add_remote(RETENTION_SETTING, api.cases.retention, api.cases.set_retention)
 
 
+def escalation_setting(settings: GuildSettings, api: ApiClient) -> GuildSetting[CaseEscalationConfig]:
+	"""Register the guild's automatic case escalation rules, stored behind the API."""
+
+	async def save(guild_id: int, value: CaseEscalationConfig) -> None:
+		await api.cases.set_escalation(guild_id, value)
+
+	return settings.add_remote(ESCALATION_SETTING, api.cases.escalation, save)
+
+
+def _as_utc(dt: datetime.datetime) -> datetime.datetime:
+	return dt.replace(tzinfo=datetime.UTC) if dt.tzinfo is None else dt.astimezone(datetime.UTC)
+
+
+def _generate_escalation_case_id() -> int:
+	"""Generate a unique Discord-shaped snowflake for an automatically escalated case."""
+	now_ms = int(time.time() * 1000)
+	seq = next(_ESCALATION_SEQ) & 0xFFF
+	return ((now_ms - _DISCORD_EPOCH_MS) << 22) | (seq << 10) | secrets.randbits(10)
+
+
 class CaseStore:
 	"""Reads, opens, closes, edits and expires moderation cases through the API.
 
@@ -418,6 +457,10 @@ class CaseStore:
 		self._bot = bot
 		self._api = bot.api.cases
 		self._scheduler: CaseScheduler = scheduler or CaseExpirationManager(bot, self)
+		settings = getattr(bot, "settings", None)
+		self._escalation: GuildSetting[CaseEscalationConfig] | None = (
+			escalation_setting(settings, bot.api) if isinstance(settings, GuildSettings) else None
+		)
 
 	def start(self) -> None:
 		"""Start expiring cases."""
@@ -452,7 +495,13 @@ class CaseStore:
 		records = await self._api.for_user(guild.id, user.id, status)
 		return await self._from_records(list(reversed(records)), guild, user)
 
-	async def open(self, case: Case) -> Case | None:
+	async def open(
+		self,
+		case: Case,
+		*,
+		_escalation_depth: int = 0,
+		_triggered_rules: frozenset[int] = frozenset(),
+	) -> Case | None:
 		"""Record a new case and perform its side effects.
 
 		Returns:
@@ -487,7 +536,101 @@ class CaseStore:
 
 		if case.active and case.expires:
 			self._scheduler.schedule_at(case.id, case._guild.id, case.expires)
+		await self._maybe_escalate(case, _escalation_depth, _triggered_rules)
 		return case
+
+	async def _load_escalation(self, guild_id: int) -> CaseEscalationConfig:
+		if self._escalation is not None:
+			return await self._escalation.get(guild_id)
+		loader = getattr(self._api, "escalation", None)
+		if loader is None:
+			return CaseEscalationConfig()
+		config = await loader(guild_id)
+		return config if isinstance(config, CaseEscalationConfig) else CaseEscalationConfig()
+
+	async def _maybe_escalate(self, case: Case, depth: int, triggered_rules: frozenset[int]) -> None:
+		"""Open an escalated case when a guild's case escalation rule reaches its threshold."""
+		if depth >= _MAX_ESCALATION_DEPTH:
+			return
+		guild = case._guild
+		target = case._user
+		if getattr(target, "bot", False) or target.id == guild.owner_id:
+			return
+		try:
+			config = await self._load_escalation(guild.id)
+			if not config.enabled or not config.rules:
+				return
+			candidates = [
+				(idx, rule)
+				for idx, rule in enumerate(config.rules)
+				if idx not in triggered_rules and (not rule.trigger_types or case.type.value in rule.trigger_types)
+			]
+			if not candidates:
+				return
+			records = await self._api.for_user(guild.id, target.id, "all")
+			now = datetime.datetime.now(tz=datetime.UTC)
+			matched: list[tuple[int, CaseEscalationRule, int]] = []
+			for idx, rule in candidates:
+				cutoff = (
+					now - datetime.timedelta(seconds=rule.window_seconds) if rule.window_seconds is not None else None
+				)
+				count = sum(
+					1
+					for record in records
+					if (not rule.trigger_types or record.type in rule.trigger_types)
+					and (cutoff is None or _as_utc(record.created) >= cutoff)
+				)
+				if count >= rule.threshold and count % rule.threshold == 0:
+					matched.append((idx, rule, count))
+			if not matched:
+				return
+			rule_idx, rule, count = max(
+				matched,
+				key=lambda item: (_ESCALATION_SEVERITY[item[1].action_type], item[1].threshold, -item[0]),
+			)
+			action_type = CaseType(rule.action_type)
+			moderator: discord.User | discord.Member | None = guild.me
+			if moderator is None and self._bot.user is not None:
+				moderator = self._bot.get_user(self._bot.user.id)
+			if moderator is None:
+				return
+			member = guild.get_member(target.id)
+			if action_type != CaseType.BAN and member is None:
+				return
+			if action_type != CaseType.WARN and member is not None:
+				if guild.me is not None and member.top_role >= guild.me.top_role:
+					return
+				if action_type == CaseType.MUTE and member.guild_permissions.administrator:
+					return
+			if rule.action_reason:
+				reason = SafeFormatter().format(rule.action_reason, count=count)[:500]
+			else:
+				localized = await custom_response.CustomResponse(self._bot, "mod").get_message(
+					"mod.escalation.default_reason", guild, count=count
+				)
+				reason = localized if isinstance(localized, str) else f"Case escalation ({count} cases)"
+			expires = (
+				now + datetime.timedelta(seconds=rule.action_duration_seconds)
+				if rule.action_duration_seconds is not None
+				and action_type in (CaseType.WARN, CaseType.MUTE, CaseType.BAN)
+				else None
+			)
+			escalated = CASE_CLASSES[action_type](
+				_id=_generate_escalation_case_id(),
+				bot=self._bot,
+				guild=guild,
+				user=member or target,
+				moderator=moderator,
+				reason=reason,
+				expires=expires,
+			)
+			await self.open(
+				escalated,
+				_escalation_depth=depth + 1,
+				_triggered_rules=triggered_rules | {rule_idx},
+			)
+		except Exception:
+			logger.exception(f"Case escalation failed for user {target.id} in guild {guild.id}")
 
 	async def close(self, case: Case) -> CloseOutcome:
 		"""Close a case according to the guild's retention policy.

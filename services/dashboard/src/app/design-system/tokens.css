@@ -1,0 +1,72 @@
+/* fm01 Dashboard: design tokens (dark only), from the designer's mockups.
+ * Every token is a Tailwind v4 theme value, so utilities such as bg-bg, border-field-border and text-text-muted come
+ * from here. Sizes use Tailwind's default scale. */
+
+@font-face {
+  font-family: "Allo";
+  src: url("/fonts/AlloVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Allo";
+  src: url("/fonts/Allo-Oblique.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Allo";
+  src: url("/fonts/Allo-SemiBoldOblique.woff2") format("woff2");
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Allo";
+  src: url("/fonts/Allo-BoldOblique.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Twemoji";
+  src: url("/fonts/Twemoji.Mozilla.woff2") format("woff2");
+  font-display: swap;
+}
+
+@theme {
+  --color-bg: #18191a;
+  --color-surface-sidebar: #0e0e0f;
+  --color-menu: #222325;
+  --color-bar: #0e0f10;
+  --color-tooltip-bg: #111214;
+
+  --color-field-fill: rgb(255 255 255 / 0.04);
+  --color-field-border: rgb(255 255 255 / 0.09);
+  --color-fill: rgb(255 255 255 / 0.08);
+  --color-fill-hover: rgb(255 255 255 / 0.12);
+  --color-divider: rgb(255 255 255 / 0.08);
+
+  --color-primary: #5b8def;
+  --color-btn: #4374ca;
+  --color-btn-hover: #5182d8;
+  --color-save-green: #1f8b4c;
+  --color-save-green-hover: #249e57;
+  --color-warning: #ff9500;
+  --color-error: #f87171;
+
+  --color-text: #f2f3f5;
+  --color-text-nav: rgb(242 243 245 / 0.68);
+  --color-text-secondary: rgb(242 243 245 / 0.56);
+  --color-text-muted: rgb(242 243 245 / 0.42);
+
+  --font-sans: "Allo", "Twemoji", system-ui, sans-serif;
+  --font-emoji: "Twemoji", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}

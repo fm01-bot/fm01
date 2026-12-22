@@ -1,6 +1,5 @@
 """Log configuration: which server events the bot logs, and where."""
 
-import re
 
 from pydantic import BaseModel, field_validator
 
@@ -78,8 +77,6 @@ LOG_MODULES: frozenset[str] = frozenset(
 	}
 )
 
-_WEBHOOK_URL_RE = re.compile(r"https://discord\.com/api/webhooks/\d+/[A-Za-z0-9._-]+")
-
 
 class LogConfig(BaseModel):
 	"""A guild's log configuration."""
@@ -91,7 +88,6 @@ class LogConfig(BaseModel):
 	"""Event name -> the channel that event is logged in."""
 	modules: list[str] = [ALL_LOG_MODULES]
 	"""The events that are logged."""
-	webhook_url: str | None = None
 	excluded_channels: list[Snowflake] = []
 	"""Channel IDs whose events are skipped by logging."""
 
@@ -107,15 +103,7 @@ class LogConfigUpdate(BaseModel):
 
 	enabled: bool | None = None
 	channel_id: Snowflake | None = None
-	webhook_url: str | None = None
 	excluded_channels: list[Snowflake] | None = None
-
-	@field_validator("webhook_url")
-	@classmethod
-	def _validate_webhook_url(cls, value: str | None) -> str | None:
-		if value is not None and _WEBHOOK_URL_RE.fullmatch(value) is None:
-			raise ValueError("webhook_url must match https://discord.com/api/webhooks/<id>/<token>")
-		return value
 
 
 class LogModulesUpdate(BaseModel):

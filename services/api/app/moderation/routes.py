@@ -7,6 +7,7 @@ from typing import Annotated
 from api import (
 	CaseClosed,
 	CaseCreate,
+	CaseEscalationConfig,
 	CaseFilter,
 	CasePatch,
 	CaseRecord,
@@ -20,13 +21,21 @@ from api import (
 )
 from fastapi import APIRouter, Query, Response
 
-from app.auth import ManagedGuildId, Origin, State
+from app.auth import CurrentSession, ManagedGuildId, Origin, State
+from app.dashboard.access import BAN_MEMBERS, KICK_MEMBERS, MODERATE_MEMBERS
 from app.errors import ApiError
 
 __all__ = ("dashboard", "internal")
 
 internal = APIRouter(tags=["moderation"])
 dashboard = APIRouter(prefix="/guilds/{guild_id}", tags=["moderation"])
+
+_ESCALATION_ACTION_PERMISSIONS: dict[int, int] = {
+	2: MODERATE_MEMBERS,
+	3: KICK_MEMBERS,
+	4: BAN_MEMBERS,
+	5: BAN_MEMBERS,
+}
 
 
 @internal.get("/guilds/{guild_id}/settings/case-retention")
@@ -62,6 +71,20 @@ async def internal_set_case_retention(
 	"""
 	await state.cases.set_retention(guild_id, body.retention, origin)
 	return body
+
+
+@internal.get("/guilds/{guild_id}/settings/case-escalation")
+async def internal_case_escalation(guild_id: Snowflake, state: State) -> CaseEscalationConfig:
+	"""Get a guild's automatic case escalation settings."""
+	return await state.cases.escalation(guild_id)
+
+
+@internal.put("/guilds/{guild_id}/settings/case-escalation")
+async def internal_set_case_escalation(
+	guild_id: Snowflake, body: CaseEscalationConfig, state: State, origin: Origin = None
+) -> CaseEscalationConfig:
+	"""Replace a guild's automatic case escalation settings."""
+	return await state.cases.set_escalation(guild_id, body, origin)
 
 
 @internal.get("/cases/pending")
@@ -269,6 +292,30 @@ async def set_case_retention(guild_id: ManagedGuildId, body: CaseRetention, stat
 	"""
 	await state.cases.set_retention(guild_id, body.retention, origin=None)
 	return body
+
+
+@dashboard.get("/settings/case-escalation")
+async def case_escalation(guild_id: ManagedGuildId, state: State) -> CaseEscalationConfig:
+	"""Get a guild's automatic case escalation settings."""
+	return await state.cases.escalation(guild_id)
+
+
+@dashboard.put("/settings/case-escalation")
+async def set_case_escalation(
+	guild_id: ManagedGuildId, body: CaseEscalationConfig, state: State, session: CurrentSession
+) -> CaseEscalationConfig:
+	"""Replace a guild's automatic case escalation settings.
+
+	Rules whose action mutes, kicks, or bans require the matching Discord moderation permission.
+	"""
+	needed = 0
+	for rule in body.rules:
+		needed |= _ESCALATION_ACTION_PERMISSIONS.get(rule.action_type, 0)
+	if needed:
+		for bit in (MODERATE_MEMBERS, KICK_MEMBERS, BAN_MEMBERS):
+			if needed & bit:
+				await state.access.require_manager(session, guild_id, bit)
+	return await state.cases.set_escalation(guild_id, body, origin=None)
 
 
 @dashboard.get("/cases")

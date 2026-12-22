@@ -175,6 +175,19 @@ async def test_concurrent_requests_refresh_the_discord_token_once(api, discord):
 	assert [response.status_code for response in responses] == [200, 200, 200]
 	# Discord rotates refresh tokens, so a second refresh with the old one would fail and end the session.
 	assert discord.calls.count("POST /oauth2/token") == 2  # the sign-in, then one refresh
+	assert discord.calls.count("GET /users/@me/guilds") == 1
+
+
+async def test_concurrent_guild_requests_coalesce_discord_checks(api, discord):
+	auth = await sign_in(api)
+
+	responses = await asyncio.gather(
+		*(api.client.get(f"/dashboard/guilds/{OWNED}/settings/prefix", headers=auth) for _ in range(6))
+	)
+
+	assert [response.status_code for response in responses] == [200] * 6
+	assert discord.calls.count("GET /users/@me/guilds") == 1
+	assert discord.calls.count(f"GET /guilds/{OWNED}") == 1
 
 
 async def test_dashboard_routes_need_a_session(api):
@@ -213,3 +226,36 @@ async def test_dashboard_log_settings_roundtrip(api, discord):
 	r = await api.client.get(f"/dashboard/guilds/{OWNED}/settings/log/config", headers=auth)
 	assert r.status_code == 200
 	assert r.json()["enabled"] is False
+
+
+async def test_user_lookup_fetches_uncached_and_caches_hits_and_misses(api, discord):
+	discord.users_by_id[1001] = {"id": "1001", "username": "lumi", "global_name": "Lumi", "avatar": "hash_lumi"}
+	discord.users_by_id[1002] = {"id": "1002", "username": "alex", "global_name": None, "avatar": None}
+	auth = await sign_in(api)
+
+	# Unauthenticated requests are rejected.
+	assert (await api.client.post("/dashboard/users/lookup", json={"user_ids": ["1001"]})).status_code == 401
+
+	# First call fetches uncached IDs from Discord, deduplicating repeats and omitting 404s.
+	r = await api.client.post(
+		"/dashboard/users/lookup",
+		headers=auth,
+		json={"user_ids": ["1001", "9999", "1002", "1001"]},
+	)
+	assert r.status_code == 200, r.text
+	assert r.json() == [
+		{"id": "1001", "username": "lumi", "global_name": "Lumi", "avatar": "hash_lumi"},
+		{"id": "1002", "username": "alex", "global_name": None, "avatar": None},
+	]
+	assert sorted(c for c in discord.calls if c.startswith("GET /users/") and "@me" not in c) == [
+		"GET /users/1001",
+		"GET /users/1002",
+		"GET /users/9999",
+	]
+
+	# Second call serves both hits and negative-cached 404s from Redis with zero Discord calls.
+	discord.calls.clear()
+	r2 = await api.client.post("/dashboard/users/lookup", headers=auth, json={"user_ids": ["1002", "9999", "1001"]})
+	assert r2.status_code == 200
+	assert [u["id"] for u in r2.json()] == ["1002", "1001"]
+	assert discord.calls == []

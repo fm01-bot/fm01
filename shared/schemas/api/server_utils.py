@@ -12,6 +12,8 @@ __all__ = (
 	"MAX_USER_REMINDERS",
 	"NAMEDAY_SETTING",
 	"STATS_SETTING",
+	"DashboardServerStatsConfig",
+	"DashboardStatsChannel",
 	"GuildNamedayConfig",
 	"GuildServerStats",
 	"NamedayConfig",
@@ -39,6 +41,20 @@ class StatsChannel(BaseModel):
 	template: str = Field(min_length=1, max_length=100)
 
 
+class DashboardStatsChannel(BaseModel):
+	"""A server-statistics counter submitted from the dashboard. Omitting ``channel_id`` creates a new voice channel."""
+
+	channel_id: Snowflake | None = None
+	metric: StatsMetric
+	template: str = Field(min_length=1, max_length=100)
+
+	@model_validator(mode="after")
+	def _require_count_placeholder(self) -> Self:
+		if "{count}" not in self.template:
+			raise ValueError("template must include {count}")
+		return self
+
+
 class ServerStatsConfig(BaseModel):
 	"""A guild's configured server stats channels."""
 
@@ -47,6 +63,19 @@ class ServerStatsConfig(BaseModel):
 	@model_validator(mode="after")
 	def _unique_channels(self) -> Self:
 		ids = [c.channel_id for c in self.channels]
+		if len(set(ids)) != len(ids):
+			raise ValueError("each channel can appear at most once in server stats")
+		return self
+
+
+class DashboardServerStatsConfig(BaseModel):
+	"""Server stats configuration written by the dashboard; entries without ``channel_id`` create locked voice channels."""
+
+	channels: Annotated[list[DashboardStatsChannel], Field(max_length=MAX_STATS_CHANNELS)] = []
+
+	@model_validator(mode="after")
+	def _unique_channels(self) -> Self:
+		ids = [c.channel_id for c in self.channels if c.channel_id is not None]
 		if len(set(ids)) != len(ids):
 			raise ValueError("each channel can appear at most once in server stats")
 		return self

@@ -7,6 +7,8 @@ names and paths through the bot's clients, and ignore format specs with numbers 
 
 from __future__ import annotations
 
+import datetime
+import logging
 import re
 import string
 from collections.abc import Mapping, Sequence
@@ -16,9 +18,15 @@ import aiohttp
 import discord
 import discord.gateway
 import discord.http
+from args.channel import convert_to_custom_channel
+from args.guild import Guild
+from args.member import Member
+from args.role import Role
 from discord.ext import localization
 
-__all__ = ("MAX_SPEC_NUMBER", "SafeFormatter", "StrictFormatter")
+__all__ = ("MAX_SPEC_NUMBER", "SafeFormatter", "StrictFormatter", "format_member_template")
+
+logger = logging.getLogger(__name__)
 
 MAX_SPEC_NUMBER = 256
 """The largest width or precision a format spec may ask for."""
@@ -122,3 +130,52 @@ class StrictFormatter(_Guarded):
 			return self._resolve(field_name, args, kwargs)
 		except RefusedFieldError as exc:
 			raise KeyError(field_name) from exc
+
+
+def format_member_template(
+	template: str,
+	member: discord.Member,
+	*,
+	channel: discord.abc.Messageable | None = None,
+	role: discord.Role | None = None,
+	ignore_nickname: bool = False,
+) -> str:
+	"""Format a template about a member with the ``args/`` wrappers, like a localized response.
+
+	Args:
+		template: The template, e.g. ``Welcome {user.mention} to {guild.name}!``.
+		member: Available as ``member``, ``user`` and ``author``; their guild as ``guild`` and ``server``.
+		channel: Available as ``channel``.
+		role: Available as ``role``.
+		ignore_nickname: Use the account's display name as the member's, for templates that set the nickname:
+			reading it back would add the template's text again on every change.
+
+	Returns:
+		The formatted text, or the template as typed if it is malformed.
+	"""
+	try:
+		member_arg = Member.from_member(member)
+		if ignore_nickname:
+			member_arg.display_name = member_arg.global_name
+		guild_arg = Guild.from_guild(member.guild) if member.guild else None
+		is_channel = isinstance(channel, (discord.abc.GuildChannel, discord.Thread))
+		return SafeFormatter().format(
+			template,
+			member=member_arg,
+			user=member_arg,
+			author=member_arg,
+			guild=guild_arg,
+			server=guild_arg,
+			channel=convert_to_custom_channel(channel) if is_channel else None,
+			role=Role.from_role(role) if role else "{role}",
+			now=datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+			# The names templates used before the wrappers.
+			name=member.name,
+			username=member.name,
+			display_name=member_arg.display_name,
+			global_name=member_arg.global_name,
+			member_count=member.guild.member_count if member.guild else 1,
+		)
+	except Exception as e:
+		logger.warning(f"Failed to format member template '{template}': {e}")
+		return template

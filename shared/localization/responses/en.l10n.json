@@ -3977,6 +3977,9 @@
         ]
       }
     },
+    "escalation": {
+      "default_reason": "Case escalation ({count} cases)"
+    },
     "info": {
       "errors": {
         "not_found": {

@@ -68,11 +68,17 @@ async def test_defense_and_autonick_internal_round_trip(api, events):
 	assert saved.status_code == 200
 	msg = await api.client.put(
 		f"/internal/guilds/{GUILD}/settings/defense/verification-message",
-		json={"message_id": "999"},
+		json={"channel_id": "50", "message_id": "999"},
 		headers=api.internal,
 	)
 	assert msg.status_code == 200
+	assert msg.json()["verification"]["message_channel_id"] == "50"
 	assert msg.json()["verification"]["message_id"] == "999"
+
+	all_def = (await api.client.get("/internal/settings/defense", headers=api.internal)).json()
+	assert len(all_def) == 1
+	assert all_def[0]["guild_id"] == str(GUILD)
+	assert all_def[0]["verification"]["message_channel_id"] == "50"
 
 	an = await api.client.put(
 		f"/internal/guilds/{GUILD}/settings/autonick",

@@ -162,3 +162,29 @@ async def test_debug_mode_prefix_gate_accepts_only_the_debug_prefix(mock_bot):
 	msg.content = "hello"
 	await mock_bot.on_message(msg)
 	mock_bot.process_commands.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("api_error", [None, RuntimeError("API down")])
+async def test_joining_a_guild_starts_its_first_setup_before_the_dashboard_can_open_it(api_error):
+	bot = MagicMock()
+	bot.state_store = InMemoryStateStore()
+	guild = MagicMock(spec=discord.Guild)
+	guild.id = 8888
+	guild.icon = None
+	guild.mfa_level = discord.MFALevel.disabled
+	guild.channels = []
+	guild.roles = []
+
+	async def start(guild_id: int) -> None:
+		assert guild_id == 8888
+		assert await bot.state_store.is_bot_guild(8888) is False
+		if api_error:
+			raise api_error
+
+	bot.api.settings.start_first_setup = AsyncMock(side_effect=start)
+
+	await StateSync(bot).on_guild_join(guild)
+
+	bot.api.settings.start_first_setup.assert_awaited_once_with(8888)
+	assert await bot.state_store.is_bot_guild(8888) is True

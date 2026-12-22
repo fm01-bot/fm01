@@ -15,6 +15,7 @@ from api import (
 	AutoRoles,
 	CaseClosed,
 	CaseCreate,
+	CaseEscalationConfig,
 	CaseFilter,
 	CaseRecord,
 	CaseUpdate,
@@ -23,6 +24,7 @@ from api import (
 	GreetingUpdate,
 	GuildLogConfig,
 	GuildNamedayConfig,
+	GuildServerDefense,
 	GuildServerStats,
 	InvalidateSetting,
 	LogConfig,
@@ -54,6 +56,7 @@ class FakeCases:
 	def __init__(self) -> None:
 		self.cases: dict[int, CaseRecord] = {}
 		self.retentions: dict[int, Retention] = {}
+		self.escalations: dict[int, CaseEscalationConfig] = {}
 		self.temp_roles: dict[int, TempRole] = {}
 		self._next_temp_role_id = 1
 
@@ -62,6 +65,13 @@ class FakeCases:
 
 	async def set_retention(self, guild_id: int, retention: Retention) -> None:
 		self.retentions[guild_id] = retention
+
+	async def escalation(self, guild_id: int) -> CaseEscalationConfig:
+		return self.escalations.get(guild_id, CaseEscalationConfig())
+
+	async def set_escalation(self, guild_id: int, config: CaseEscalationConfig) -> CaseEscalationConfig:
+		self.escalations[guild_id] = config
+		return config
 
 	async def get(self, guild_id: int, case_id: int) -> CaseRecord | None:
 		case = self.cases.get(case_id)
@@ -239,6 +249,9 @@ class FakeDefense:
 		self.configs: dict[int, ServerDefenseConfig] = {}
 		self.autonicks: dict[int, AutoNickConfig] = {}
 
+	async def all(self) -> list[GuildServerDefense]:
+		return [GuildServerDefense(guild_id=gid, **cfg.model_dump()) for gid, cfg in self.configs.items()]
+
 	async def get(self, guild_id: int) -> ServerDefenseConfig:
 		return self.configs.get(guild_id, ServerDefenseConfig())
 
@@ -246,10 +259,16 @@ class FakeDefense:
 		self.configs[guild_id] = config
 		return config
 
-	async def set_verification_message(self, guild_id: int, message_id: int | None) -> ServerDefenseConfig:
+	async def set_verification_message(
+		self, guild_id: int, channel_id: int | None, message_id: int | None
+	) -> ServerDefenseConfig:
 		current = await self.get(guild_id)
 		updated = current.model_copy(
-			update={"verification": current.verification.model_copy(update={"message_id": message_id})}
+			update={
+				"verification": current.verification.model_copy(
+					update={"message_channel_id": channel_id, "message_id": message_id}
+				)
+			}
 		)
 		self.configs[guild_id] = updated
 		return updated

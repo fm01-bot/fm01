@@ -7,7 +7,8 @@
     "dev": "pnpm schemas && next dev",
     "build": "pnpm schemas && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test src/lib/__tests__/helpers.test.ts"
   },
   "dependencies": {
     "next": "16.4.6",
