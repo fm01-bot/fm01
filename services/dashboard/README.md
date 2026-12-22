@@ -34,6 +34,8 @@ pnpm install --frozen-lockfile
 Use this mode when you work on layout or components and do not need a running API or Discord sign-in.
 
 ```bash
+just dashboard-preview
+# or directly:
 cd services/dashboard
 DASHBOARD_DEV_PREVIEW=1 pnpm dev
 ```
@@ -69,6 +71,8 @@ Open `http://localhost:3000/test` (or `http://localhost:3000`). Writes stay in m
 5. Start the dashboard dev server:
 
    ```bash
+   just dashboard
+   # or directly:
    cd services/dashboard
    pnpm dev
    ```
@@ -85,16 +89,29 @@ To test directly from a phone or another device on your LAN or Tailscale network
 
 ## Production
 
-The dashboard runs as a Next.js Node server behind an HTTPS reverse proxy (such as Caddy). It does not have a Dockerfile or `compose.yml` service yet.
+The dashboard runs as a Next.js Node server behind an HTTPS reverse proxy (such as Caddy, which routes `DASHBOARD_DOMAIN` to `dashboard:3000` in `services/proxy/Caddyfile`). You can run it via Docker Compose (`COMPOSE_PROFILES=dashboard`) or directly with Node.
 
 ### Requirements
 
 - **HTTPS termination:** When `NODE_ENV=production`, the `fm01_session` and `fm01_oauth_state` cookies set `Secure`. Serve the dashboard over HTTPS and set `DASHBOARD_URL` to the `https://` origin.
-- **Private API reachability:** Point `API_URL` at `services/api` on loopback or a private network (`http://127.0.0.1:8000` or `http://api:8000`). Keep `/dashboard/*` off the public internet (`services/proxy/Caddyfile` exposes only `/public/*`).
+- **Private API reachability:** Point `API_URL` at `services/api` on loopback or the Compose network (`http://api:8000` in Compose, `http://127.0.0.1:8000` on the host). Keep `/dashboard/*` off the public internet (`services/proxy/Caddyfile` exposes only `/public/*`).
 - **Discord OAuth2:** Register `<DASHBOARD_URL>/auth/callback` in the Discord Developer Portal and verify that `services/api` has matching `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `SESSION_ENCRYPTION_KEY`, and `TOKEN` values.
-- **Full repository checkout at build time:** `pnpm build` reads `shared/localization/dashboard/` and runs `pnpm schemas` against `services/api`. Rebuild and restart the server after changing localization files or API schemas.
+- **Full repository checkout at build time:** The build reads `shared/localization/dashboard/` and exports the OpenAPI schema from `services/api`. Rebuild and restart the server after changing localization files or API schemas.
 
-### Build and start
+### Option 1: Docker Compose (recommended)
+
+1. Set `DASHBOARD_URL` (for example `https://dash.fm01.bot`), `DASHBOARD_DOMAIN` (for Caddy, for example `dash.fm01.bot`), and `DISCORD_CLIENT_ID` in the repository root `.env`.
+2. Build and start the `dashboard` service (opt-in profile `dashboard`, published only on `127.0.0.1:${DASHBOARD_PORT:-3000}`):
+
+   ```bash
+   just dashboard-up
+   # or:
+   docker compose --profile dashboard up -d --build dashboard
+   ```
+
+   If you run the bundled Caddy proxy (`COMPOSE_PROFILES=proxy,dashboard`), Caddy proxies `DASHBOARD_DOMAIN` to `dashboard:3000` with TLS and security headers.
+
+### Option 2: Direct Node process
 
 1. Install dependencies and build the production bundle from `services/dashboard`:
 

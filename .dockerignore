@@ -12,6 +12,7 @@
 **/justfile
 **/*.md
 services/bot/config.yml
+services/dashboard
 services/website
 services/migrations
 compose.yml

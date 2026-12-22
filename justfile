@@ -38,6 +38,34 @@ test *ARGS:
 dev:
   uv run uvicorn app.main:app --reload --port 8000
 
+# Runs the dashboard locally (uses services/dashboard/.env.local if present)
+[unix]
+[working-directory: 'services/dashboard']
+dashboard *ARGS:
+  if command -v pnpm >/dev/null 2>&1; then pnpm dev {{ARGS}}; else npx --yes pnpm@12.6.0 dev {{ARGS}}; fi
+
+# Runs the dashboard locally (uses services/dashboard/.env.local if present)
+[windows]
+[working-directory: 'services/dashboard']
+dashboard *ARGS:
+  if (Get-Command pnpm -ErrorAction SilentlyContinue) { pnpm dev {{ARGS}} } else { npx --yes pnpm@12.6.0 dev {{ARGS}} }
+
+# Runs the dashboard locally with in-memory fixture data (no API or Discord login needed)
+[unix]
+[working-directory: 'services/dashboard']
+dashboard-preview *ARGS:
+  if command -v pnpm >/dev/null 2>&1; then DASHBOARD_DEV_PREVIEW=1 pnpm dev {{ARGS}}; else DASHBOARD_DEV_PREVIEW=1 npx --yes pnpm@12.6.0 dev {{ARGS}}; fi
+
+# Runs the dashboard locally with in-memory fixture data (no API or Discord login needed)
+[windows]
+[working-directory: 'services/dashboard']
+dashboard-preview *ARGS:
+  $env:DASHBOARD_DEV_PREVIEW="1"; if (Get-Command pnpm -ErrorAction SilentlyContinue) { pnpm dev {{ARGS}} } else { npx --yes pnpm@12.6.0 dev {{ARGS}} }
+
+# Builds and starts the production dashboard container (COMPOSE_PROFILES=dashboard)
+dashboard-up *ARGS:
+  docker compose --profile dashboard up -d --build dashboard {{ARGS}}
+
 # Generates shared/schemas/openapi/openapi.json and the TypeScript types in shared/schemas/ts/ (both gitignored)
 [working-directory: 'services/api']
 schemas:
