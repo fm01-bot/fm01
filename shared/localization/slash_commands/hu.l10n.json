@@ -2,10 +2,13 @@
   "achievement_say": {
     "args": {
       "message": {
-        "desc": "Az üzenet amit a bot ki fog mondani",
-        "name": "tartalom"
+        "desc": "Az üzenet, amit a bot ki fog mondani",
+        "name": "üzenet"
       }
-    }
+    },
+    "desc": "Mondass ki valamit a bottal Minecraft mérföldkőként",
+    "name": "mérföldkő",
+    "usage": "say achievement [üzenet: 1...2000]"
   },
   "addmoney": {
     "args": {
@@ -38,14 +41,25 @@
     "name": "afk",
     "usage": "afk (indok)"
   },
-  "asciisay": {
+  "ascii_say": {
     "args": {
       "message": {
-        "desc": "Az üzenet, amit szeretnél látni",
+        "desc": "Az üzenet, amit a bot ki fog mondani",
         "name": "üzenet"
       }
     },
-    "desc": "Mondj ki valamit ASCII art stílusban",
+    "desc": "Mondass ki valamit a bottal ASCII art stílusban",
+    "name": "ascii",
+    "usage": "say ascii [üzenet: 1...2000]"
+  },
+  "asciisay": {
+    "args": {
+      "message": {
+        "desc": "Az üzenet, amit ASCII arttá szeretnél alakítani",
+        "name": "üzenet"
+      }
+    },
+    "desc": "Küldj egy szöveget ASCII art stílusban",
     "name": "ascii",
     "usage": "say ascii [üzenet: 1...20]"
   },
@@ -56,19 +70,19 @@
         "name": "tag"
       }
     },
-    "desc": "Ellenőrizd a saját, vagy mások egyenlegét",
-    "name": "balance",
+    "desc": "Ellenőrizd a saját vagy mások egyenlegét",
+    "name": "egyenleg",
     "usage": "balance (tag)"
   },
   "ban": {
     "args": {
       "expires": {
         "desc": "A kitiltás hossza (pl. 1d5h)",
-        "name": "duration"
+        "name": "hossz"
       },
       "reason": {
         "desc": "A kitiltás oka",
-        "name": "reason"
+        "name": "indok"
       },
       "user": {
         "desc": "A kitiltandó felhasználó",
@@ -79,6 +93,61 @@
     "name": "ban",
     "usage": "ban [felhasználó] (hossz) (indok)"
   },
+  "blackjack": {
+    "args": {
+      "bet": {
+        "desc": "Opcionális készpénzes tét (alapértelmezett: 0)",
+        "name": "tét"
+      }
+    },
+    "desc": "Játssz Blackjacket az osztó ellen",
+    "name": "blackjack",
+    "usage": "blackjack (tét)"
+  },
+  "blacklist": {
+    "desc": "Feketelistás felhasználók és szerverek listázása (csak fejlesztőknek)",
+    "fallback": "lista",
+    "name": "feketelista",
+    "usage": "blacklist"
+  },
+  "blacklist_add": {
+    "args": {
+      "kind": {
+        "desc": "A célpont felhasználó vagy szerver",
+        "guild": "Szerver",
+        "name": "típus",
+        "user": "Felhasználó"
+      },
+      "reason": {
+        "desc": "A feketelistázás indoka",
+        "name": "indok"
+      },
+      "target": {
+        "desc": "A felhasználó vagy szerver azonosítója",
+        "name": "célpont"
+      }
+    },
+    "desc": "Felhasználó vagy szerver kitiltása a bot parancsaiból és vezérlőpultjából (csak fejlesztőknek)",
+    "name": "hozzáadás",
+    "usage": "blacklist add [típus] [célpont] (indok)"
+  },
+  "blacklist_remove": {
+    "args": {
+      "kind": {
+        "desc": "A célpont felhasználó vagy szerver",
+        "guild": "Szerver",
+        "name": "típus",
+        "user": "Felhasználó"
+      },
+      "target": {
+        "desc": "A felhasználó vagy szerver azonosítója",
+        "name": "célpont"
+      }
+    },
+    "desc": "Felhasználó vagy szerver levétele a feketelistáról (csak fejlesztőknek)",
+    "name": "eltávolítás",
+    "usage": "blacklist remove [típus] [célpont]"
+  },
   "botinfo": {
     "desc": "Információ a botról",
     "name": "bot"
@@ -87,29 +156,29 @@
     "args": {
       "item_name": {
         "desc": "Az elem, amit meg szeretnél venni",
-        "name": "item"
+        "name": "elem"
       }
     },
     "desc": "Vegyél valamit a szerver boltjából",
-    "name": "buy",
-    "usage": "shop buy [item]"
+    "name": "vásárlás",
+    "usage": "shop buy [elem]"
   },
   "casedel": {
     "args": {
       "case_id": {
-        "desc": "A törlendő eset azonosítója",
-        "name": "eset_id"
+        "desc": "A törlendő szankció azonosítója",
+        "name": "szankció_id"
       }
     },
-    "desc": "Törölj egy esetet",
-    "name": "delete",
-    "usage": "case delete [eset_id]"
+    "desc": "Törölj egy szankciót",
+    "name": "törlés",
+    "usage": "case delete [szankció_id]"
   },
   "caseedit": {
     "args": {
       "case_id": {
-        "desc": "A szerkesztendő eset azonosítója",
-        "name": "eset_id"
+        "desc": "A szerkesztendő szankció azonosítója",
+        "name": "szankció_id"
       },
       "new_value": {
         "desc": "A mező új értéke",
@@ -123,73 +192,134 @@
         "reason": "indok"
       }
     },
-    "desc": "Szerkessz egy esetet",
-    "name": "edit",
-    "usage": "case edit [eset_id] [mező] [új_érték]"
+    "desc": "Szerkessz egy szankciót",
+    "name": "szerkesztés",
+    "usage": "case edit [szankció_id] [mező] [új_érték]"
   },
   "caseinfo": {
     "args": {
       "case_id": {
-        "desc": "Az eset azonosítója, amiről szeretnél infókat kapni",
-        "name": "eset_id"
+        "desc": "A szankció azonosítója, amiről információt szeretnél",
+        "name": "szankció_id"
       }
     },
-    "desc": "Kérj le információkat egy esettel kapcsolatban",
+    "desc": "Kérj le információkat egy szankcióról",
     "fallback": "infó",
-    "name": "eset",
-    "usage": "case [eset_id]"
+    "name": "szankció",
+    "usage": "case [szankció_id]"
   },
   "caselist": {
     "args": {
+      "filter": {
+        "active": "aktív",
+        "all": "mind",
+        "desc": "Szankciók szűrése állapot szerint: aktív, lejárt vagy mind",
+        "expired": "lejárt",
+        "name": "szűrő"
+      },
       "user": {
-        "desc": "A felhasználó, akinek szeretnéd látni az eseteit",
+        "desc": "A felhasználó, akinek a szankcióit szeretnéd látni",
         "name": "felhasználó"
       }
     },
-    "desc": "Listázd ki egy felhasználó összes esetét",
+    "desc": "Listázd ki egy felhasználó vagy saját magad összes szankcióját",
     "name": "lista",
-    "usage": "case list (felhasználó)"
+    "usage": "case list (felhasználó) (szűrő)"
+  },
+  "caserem": {
+    "args": {
+      "case_id": {
+        "desc": "Az eltávolítandó vagy inaktívvá teendő szankció azonosítója",
+        "name": "szankció_id"
+      }
+    },
+    "desc": "Jelölj meg egy szankciót inaktívként",
+    "name": "eltávolítás",
+    "usage": "case remove [szankció_id]"
+  },
+  "channel_say": {
+    "args": {
+      "channel": {
+        "desc": "A csatorna, ahová a bot küldje az üzenetet",
+        "name": "csatorna"
+      },
+      "message": {
+        "desc": "Az üzenet, amit a bot ki fog mondani",
+        "name": "üzenet"
+      }
+    },
+    "desc": "Mondass ki valamit a bottal egy csatornában",
+    "name": "csatorna",
+    "usage": "say channel [csatorna] [üzenet: 1...2000]"
   },
   "chinfo": {
     "args": {
       "channel": {
-        "desc": "A csatorna, amiről szeretnél információkat látni",
-        "name": "channel"
+        "desc": "A csatorna, amiről információkat szeretnél látni",
+        "name": "csatorna"
       }
     },
-    "desc": "Kapj információkat egy csatornáról",
-    "name": "channel",
+    "desc": "Információk egy csatornáról",
+    "name": "csatorna",
     "usage": "info channel (csatorna)"
   },
   "chsay": {
     "args": {
       "channel": {
-        "desc": "A csatorna, ahová szeretnéd küldeni az üzenetet",
-        "name": "channel"
+        "desc": "A csatorna, ahová az üzenetet küldöd",
+        "name": "csatorna"
       },
-      "message": {
-        "desc": "Az üzenet tartalma",
-        "name": "message"
-      }
-    },
-    "desc": "Mondass ki valamit egy csatornában",
-    "name": "channel",
-    "usage": "say channel [csatorna] [üzenet: 1...2000]"
-  },
-  "clapsay": {
-    "args": {
       "message": {
         "desc": "Az üzenet tartalma",
         "name": "üzenet"
       }
     },
-    "desc": "Mondj 👏 ki 👏 valamit 👏 tapsolva",
-    "name": "clap",
+    "desc": "Mondass ki valamit egy adott csatornában",
+    "name": "csatorna",
+    "usage": "say channel [csatorna] [üzenet: 1...2000]"
+  },
+  "clap_say": {
+    "args": {
+      "message": {
+        "desc": "Az üzenet, amit a bot ki fog mondani",
+        "name": "üzenet"
+      }
+    },
+    "desc": "Mondass ki valamit a bottal taps emojikkal",
+    "name": "taps",
     "usage": "say clap [üzenet: 1...2000]"
+  },
+  "clapsay": {
+    "args": {
+      "message": {
+        "desc": "Az👏üzenet👏amit👏tapsolva👏mondasz",
+        "name": "üzenet"
+      }
+    },
+    "desc": "Mondj👏ki👏valamit👏tapsolva",
+    "name": "taps",
+    "usage": "say clap [üzenet: 1...500]"
   },
   "clear": {
     "desc": "Minden zenét kiszed a lejátszási sorból",
     "name": "töröl"
+  },
+  "coinflip": {
+    "args": {
+      "bet": {
+        "desc": "Opcionális készpénzes tét (alapértelmezett: 0)",
+        "name": "tét"
+      },
+      "choice": {
+        "desc": "Válassz: fej vagy írás",
+        "heads": "Fej",
+        "name": "választás",
+        "tails": "Írás"
+      }
+    },
+    "desc": "Pénzfeldobás, opcionálisan készpénzes téttel",
+    "name": "pénzfeldobás",
+    "usage": "coinflip [heads|tails] (tét)"
   },
   "config": {
     "args": {
@@ -199,15 +329,40 @@
       }
     },
     "desc": "Kezeld a botot, mintha egy parancssorból tennéd",
-    "name": "config"
+    "name": "config",
+    "usage": "config [flagek_és_paraméterek]"
+  },
+  "convert": {
+    "args": {
+      "amount": {
+        "desc": "Az átváltandó mennyiség",
+        "name": "mennyiség"
+      },
+      "to": {
+        "desc": "A cél mértékegység, valuta vagy kriptovaluta",
+        "name": "cél"
+      },
+      "unit": {
+        "desc": "A forrás mértékegység, valuta vagy kriptovaluta (pl. km, lb, EUR, BTC)",
+        "name": "egység"
+      }
+    },
+    "desc": "Átváltás távolságok, súlyok, valuták és kriptovaluták között",
+    "name": "átváltás",
+    "usage": "convert [mennyiség] [egység] [cél]"
   },
   "crime": {
-    "desc": "Szerezz pénz virtuális bűnözéssel (500-2000 Ft)",
+    "desc": "Szerezz pénzt virtuális bűnözéssel (500-2000 Ft)",
     "name": "crime"
   },
   "daily": {
     "desc": "Napi zsebpénz (5000 Ft)",
     "name": "daily"
+  },
+  "dailymessage": {
+    "desc": "Napi üzenet lekérése",
+    "name": "napiüzenet",
+    "usage": "dailymessage"
   },
   "deposit": {
     "args": {
@@ -219,6 +374,48 @@
     "desc": "Rakj félre pénzt a bankodba",
     "name": "deposit",
     "usage": "deposit [mennyiség]"
+  },
+  "dice": {
+    "args": {
+      "sides": {
+        "desc": "A dobókocka oldalainak száma (alapértelmezett: 6)",
+        "name": "oldalak"
+      }
+    },
+    "desc": "Dobj egy dobókockával",
+    "name": "kocka",
+    "usage": "dice (oldalak)"
+  },
+  "download": {
+    "args": {
+      "audio": {
+        "desc": "Csak a hang letöltése",
+        "name": "hang"
+      },
+      "link": {
+        "desc": "A letöltendő poszt, videó vagy zene linkje",
+        "name": "link"
+      }
+    },
+    "desc": "Videó, kép vagy hang letöltése linkről",
+    "name": "letöltés",
+    "usage": "download [link] (hang)"
+  },
+  "economy": "gazdaság",
+  "edit_message": {
+    "args": {
+      "content": {
+        "desc": "Az üzenet új tartalma",
+        "name": "tartalom"
+      },
+      "message_link": {
+        "desc": "A szerkesztendő üzenet linkje",
+        "name": "üzenet_link"
+      }
+    },
+    "desc": "Szerkessz egy üzenetet",
+    "name": "szerkesztés",
+    "usage": "edit [üzenet_link] [tartalom: 1...2000]"
   },
   "editmsg": {
     "args": {
@@ -232,13 +429,35 @@
       }
     },
     "desc": "Szerkeszd a bot egyik üzenetének tartalmát",
-    "name": "edit",
+    "name": "szerkesztés",
     "usage": "say edit [üzenet] [tartalom: 1...2000]"
+  },
+  "eightball": {
+    "args": {
+      "question": {
+        "desc": "Az eldöntendő kérdés a varázsgömbnek",
+        "name": "kérdés"
+      }
+    },
+    "desc": "Tegyél fel egy kérdést a varázsgömbnek",
+    "name": "varázsgömb",
+    "usage": "eightball [kérdés]"
+  },
+  "emoji_say": {
+    "args": {
+      "message": {
+        "desc": "Az üzenet, amit a bot ki fog mondani",
+        "name": "üzenet"
+      }
+    },
+    "desc": "Mondass ki valamit a bottal emojikkal",
+    "name": "emoji",
+    "usage": "say emoji [üzenet: 1...2000]"
   },
   "emojiinfo": {
     "args": {
       "emoji_name": {
-        "desc": "Az emoji, amiről szeretnéd az infókat",
+        "desc": "Az emoji, amiről infókat szeretnél",
         "name": "emoji"
       }
     },
@@ -253,26 +472,121 @@
         "name": "üzenet"
       }
     },
-    "desc": "Mondj ki valamit csak emojikkal",
+    "desc": "Mondj ki valamit Discord emojikkal",
     "name": "emoji",
     "usage": "say emoji [üzenet: 1...20]"
   },
+  "games": "játékok",
   "giveaway": {
-    "desc": "Start a giveaway",
-    "name": "giveaway"
+    "desc": "Nyereményjátékok indítása és kezelése",
+    "name": "nyereményjáték"
+  },
+  "giveawaycancel": {
+    "args": {
+      "message": {
+        "desc": "A nyereményjáték üzenetének ID-ja vagy linkje (alapértelmezetten a válaszolt vagy legutóbbi)",
+        "name": "üzenet"
+      }
+    },
+    "desc": "Aktív nyereményjáték megszakítása ebben a csatornában sorsolás nélkül",
+    "name": "megszakítás",
+    "usage": "giveaway cancel (üzenet)"
+  },
+  "giveawayend": {
+    "args": {
+      "message": {
+        "desc": "A nyereményjáték üzenetének ID-ja vagy linkje (alapértelmezetten a válaszolt vagy legutóbbi)",
+        "name": "üzenet"
+      }
+    },
+    "desc": "Aktív nyereményjáték azonnali lezárása ebben a csatornában",
+    "name": "lezárás",
+    "usage": "giveaway end (üzenet)"
+  },
+  "giveawayreroll": {
+    "args": {
+      "count": {
+        "desc": "Hány nyertest sorsolj újra (alapértelmezetten az összeset)",
+        "name": "darab"
+      },
+      "message": {
+        "desc": "A nyereményjáték üzenetének ID-ja vagy linkje (alapértelmezetten a válaszolt vagy legutóbbi)",
+        "name": "üzenet"
+      }
+    },
+    "desc": "Lezárt nyereményjáték nyerteseinek újrasorsolása ebben a csatornában",
+    "name": "újrasorsolás",
+    "usage": "giveaway reroll (üzenet) (darab)"
+  },
+  "giveawaystart": {
+    "args": {
+      "duration": {
+        "desc": "Meddig tartson a nyereményjáték (pl. 1d12h)",
+        "name": "időtartam"
+      },
+      "level": {
+        "desc": "A részvételhez szükséges minimum szint",
+        "name": "szint"
+      },
+      "messages": {
+        "desc": "A nyereményjáték indulása után küldendő üzenetek száma",
+        "name": "üzenetek"
+      },
+      "prize": {
+        "desc": "A nyeremény",
+        "name": "nyeremény"
+      },
+      "role": {
+        "desc": "A részvételhez szükséges rang",
+        "name": "rang"
+      },
+      "winners": {
+        "desc": "Hány nyertest sorsoljon (1-50)",
+        "name": "nyertesek"
+      }
+    },
+    "desc": "Nyereményjáték indítása ebben a csatornában",
+    "name": "indítás",
+    "usage": "giveaway start [időtartam] [nyertesek] [\"nyeremény\"] (szint) (rang) (üzenetek)"
   },
   "global": {
     "bank": "bank",
     "cash": "készpénz"
   },
+  "guessmovie": {
+    "args": {
+      "bet": {
+        "desc": "Opcionális készpénzes tét (alapértelmezett: 0)",
+        "name": "tét"
+      }
+    },
+    "desc": "Találd ki a filmet emoji nyomok alapján",
+    "name": "filmtipp",
+    "usage": "guessmovie (tét)"
+  },
+  "hangman": {
+    "args": {
+      "bet": {
+        "desc": "Opcionális készpénzes tét (alapértelmezett: 0)",
+        "name": "tét"
+      },
+      "multiplayer": {
+        "desc": "Bárki tippelhessen a csatornában",
+        "name": "többszemélyes"
+      }
+    },
+    "desc": "Játssz akasztófát magyar szavakkal",
+    "name": "akasztófa",
+    "usage": "hangman (tét) (többszemélyes)"
+  },
   "info": {
     "args": {
       "argument": {
-        "desc": "A cucc, amiről szeretnél információkat",
+        "desc": "A cucc, amiről információkat szeretnél",
         "name": "cucc"
       }
     },
-    "desc": "Kérd le egy tag, felhasználó, rang vagy csatorna információit",
+    "desc": "Kérd le egy felhasználó, csatorna, rang vagy emoji információit",
     "name": "info",
     "usage": "info [cucc]"
   },
@@ -302,9 +616,24 @@
     "name": "kick",
     "usage": "kick [tag] (indok)"
   },
+  "l10n_reload": {
+    "desc": "Nyelvi fájlok újratöltése (csak fejlesztőknek)",
+    "name": "l10n_reload"
+  },
+  "l10nreload": {
+    "args": {
+      "path": {
+        "desc": "A nyelvi fájlok elérési útja (alapértelmezett: ./localization)",
+        "name": "útvonal"
+      }
+    },
+    "desc": "Nyelvi fájlok újratöltése (csak fejlesztőknek)",
+    "name": "l10nreload",
+    "usage": "l10nreload (útvonal)"
+  },
   "leaderboard": {
-    "desc": "Egy ranglista a szerver leggazdagabb felhasználóiról",
-    "name": "leaderboard"
+    "desc": "Ranglista a szerver leggazdagabb felhasználóiról",
+    "name": "ranglista"
   },
   "level": {
     "args": {
@@ -325,45 +654,129 @@
       }
     },
     "desc": "A szerver szintlépési ranglistájának megjelenítése",
-    "name": "ranglista",
-    "usage": "ranglista (oldal)"
+    "name": "szintlista",
+    "usage": "levels (oldal)"
+  },
+  "load": {
+    "args": {
+      "cog": {
+        "desc": "A betöltendő modul (cog)",
+        "name": "modul"
+      }
+    },
+    "desc": "Betölt egy modult (csak fejlesztőknek)",
+    "name": "load",
+    "usage": "load [modul]"
+  },
+  "lock": {
+    "args": {
+      "channel": {
+        "desc": "A lezárandó csatorna (alapértelmezett: jelenlegi csatorna)",
+        "name": "csatorna"
+      },
+      "role": {
+        "desc": "A rang, amelytől megvonod az írási jogot (alapértelmezett: @everyone)",
+        "name": "rang"
+      }
+    },
+    "desc": "Megtiltja egy rangnak az üzenetküldést egy csatornában",
+    "name": "lezárás",
+    "usage": "lock (csatorna) (rang)"
+  },
+  "log": {
+    "args": {
+      "channel": {
+        "desc": "A csatorna, ahová a napló kerül",
+        "name": "csatorna"
+      },
+      "state": {
+        "desc": "A naplózás be- vagy kikapcsolása",
+        "name": "állapot"
+      }
+    },
+    "desc": "Naplózás beállítása a szerveren",
+    "fallback": "beállítás",
+    "name": "napló",
+    "usage": "log [on|off] (csatorna)"
+  },
+  "log_module_add": {
+    "args": {
+      "module": {
+        "desc": "A naplózáshoz hozzáadandó modul",
+        "name": "modul"
+      }
+    },
+    "desc": "Modul hozzáadása a naplózáshoz",
+    "name": "napló_hozzáad",
+    "usage": "log add [modul]"
+  },
+  "log_module_remove": {
+    "args": {
+      "module": {
+        "desc": "A naplózásból eltávolítandó modul",
+        "name": "modul"
+      }
+    },
+    "desc": "Modul eltávolítása a naplózásból",
+    "name": "napló_eltávolít",
+    "usage": "log remove [modul]"
   },
   "loop": {
     "args": {
       "mode": {
-        "desc": "Ismétlési mód: off, track, vagy queue",
-        "name": "mód"
+        "desc": "Ismétlési mód: ki, zene vagy sor",
+        "name": "mód",
+        "off": "ki",
+        "queue": "sor",
+        "track": "zene"
       }
     },
-    "desc": "Beállítja az ismétlési módot (off, track, vagy queue)",
-    "name": "loop",
+    "desc": "Beállítja a lejátszás ismétlési módját",
+    "name": "ismétlés",
     "usage": "loop (mód)"
   },
   "luck": {
-    "desc": "Try your luck (wins/loses $200-$1000)",
-    "name": "luck"
+    "desc": "Próbálj szerencsét (nyerj/veszíts 200-1000 Ft-ot)",
+    "name": "szerencse"
   },
   "mcsay": {
     "args": {
       "message": {
-        "desc": "Az üzenet, amit szeretnél látni",
+        "desc": "Az üzenet, amit Minecraft mérföldkővé szeretnél alakítani",
         "name": "üzenet"
       }
     },
     "desc": "Mondj ki valamit Minecraft mérföldkő stílusban",
-    "name": "achievement",
-    "usage": "say achievement [üzenet: 1...2000]"
+    "name": "mérföldkő",
+    "usage": "say achievement [üzenet: 1...50]"
+  },
+  "mcstats": {
+    "args": {
+      "address": {
+        "desc": "A Minecraft szerver címe (host vagy host:port)",
+        "name": "cím"
+      },
+      "edition": {
+        "bedrock": "Bedrock",
+        "desc": "Szerver kiadás (Java vagy Bedrock)",
+        "java": "Java",
+        "name": "kiadás"
+      }
+    },
+    "desc": "Minecraft szerver állapotának lekérdezése",
+    "name": "minecraft",
+    "usage": "info minecraft [cím] (kiadás)"
   },
   "mod": "mod",
   "mute": {
     "args": {
       "expires": {
-        "desc": "A némítás hossza (ex. 1d5h)",
+        "desc": "A némítás hossza (pl. 1d5h)",
         "name": "hossz"
       },
       "member": {
         "desc": "A tag, akit le szeretnél némítani",
-        "name": "member"
+        "name": "tag"
       },
       "reason": {
         "desc": "A némítás indoka",
@@ -372,15 +785,41 @@
     },
     "desc": "Lenémít egy felhasználót",
     "name": "mute",
-    "usage": "mute [tag] [hossz] (indok)"
+    "usage": "mute [tag] (hossz) (indok)"
+  },
+  "nameday": {
+    "args": {
+      "date": {
+        "desc": "Opcionális hónap-nap dátum (pl. 08-20; alapértelmezetten a mai)",
+        "name": "dátum"
+      }
+    },
+    "desc": "Magyar névnapok megjelenítése (csak magyar közösségi szervereken)",
+    "name": "névnap",
+    "usage": "nameday (HH-NN)"
+  },
+  "nick": {
+    "args": {
+      "member": {
+        "desc": "A tag, akinek a becenevét módosítod",
+        "name": "tag"
+      },
+      "nickname": {
+        "desc": "Az új becenév (hagyd üresen a visszaállításhoz)",
+        "name": "becenév"
+      }
+    },
+    "desc": "Egy tag becenevének módosítása vagy visszaállítása",
+    "name": "becenév",
+    "usage": "nick [tag] (becenév)"
   },
   "np": {
-    "desc": "Megjeleníti a jelenleg szóló zene adatait",
+    "desc": "Megjeleníti a jelenleg szóló zene adatait és haladását",
     "name": "most"
   },
   "pause": {
     "desc": "Megállítja a lejátszást",
-    "name": "pause"
+    "name": "szünet"
   },
   "pay": {
     "args": {
@@ -394,7 +833,7 @@
       }
     },
     "desc": "Pénz átutalása egy másik tagnak",
-    "name": "pay",
+    "name": "utalás",
     "usage": "pay [tag] [mennyiség]"
   },
   "ping": {
@@ -408,15 +847,26 @@
         "name": "keresés"
       }
     },
-    "desc": "Lejátszik egy zenét a YouTube Music-ról",
-    "name": "play",
+    "desc": "Lejátszik egy zenét vagy lejátszási listát YouTube-ról vagy linkről",
+    "name": "lejátszás",
     "usage": "play [keresés]"
+  },
+  "pokeinfo": {
+    "args": {
+      "pokemon_name": {
+        "desc": "A Pokémon, amiről információkat szeretnél",
+        "name": "pokemon"
+      }
+    },
+    "desc": "Információk egy Pokémonról",
+    "name": "pokemon",
+    "usage": "info pokemon [pokemon]"
   },
   "prefix": {
     "args": {
       "mention": {
-        "desc": "Meg lehessen említeni a botot extra prefixként?",
-        "name": "mention"
+        "desc": "Meg lehessen-e említeni a botot extra prefixként",
+        "name": "említés"
       },
       "prefix": {
         "desc": "Az új prefix",
@@ -427,11 +877,39 @@
     "name": "prefix",
     "usage": "prefix [prefix]"
   },
+  "purge": {
+    "args": {
+      "amount": {
+        "desc": "Hány egyező üzenetet töröljön (1-1000; a 14 napnál régebbiek kimaradnak)",
+        "name": "mennyiség"
+      },
+      "contains": {
+        "desc": "Csak az ezt a szöveget tartalmazó üzeneteket törölje",
+        "name": "tartalmaz"
+      },
+      "filter": {
+        "attachments": "csatolmányok",
+        "bots": "botok",
+        "desc": "Csak az ilyen típusú üzeneteket törölje",
+        "embeds": "beágyazások",
+        "humans": "emberek",
+        "links": "linkek",
+        "name": "szűrő"
+      },
+      "user": {
+        "desc": "Csak ettől a felhasználótól származó üzeneteket töröljön",
+        "name": "felhasználó"
+      }
+    },
+    "desc": "Legutóbbi üzenetek tömeges törlése ebben a csatornában",
+    "name": "tisztítás",
+    "usage": "purge [mennyiség: 1...1000] (felhasználó) (szűrő) (tartalmaz...)"
+  },
   "qr_code": {
     "args": {
       "data": {
         "desc": "A QR-kódban tárolt adat",
-        "name": "data"
+        "name": "adat"
       }
     },
     "desc": "Készíts egy QR-kódot",
@@ -441,13 +919,39 @@
   "queue": {
     "args": {
       "page": {
-        "desc": "Egy oldalon maximum 10 zene jeleníthető meg.",
+        "desc": "A megtekinteni kívánt oldalszám",
         "name": "oldal"
       }
     },
     "desc": "Megjeleníti a zenéket a lejátszási sorban",
-    "name": "queue",
+    "name": "sor",
     "usage": "queue (oldal)"
+  },
+  "reload": {
+    "args": {
+      "cog": {
+        "desc": "Az újratöltendő modul (cog)",
+        "name": "modul"
+      }
+    },
+    "desc": "Újratölt egy modult (csak fejlesztőknek)",
+    "name": "reload",
+    "usage": "reload [modul]"
+  },
+  "remind": {
+    "args": {
+      "duration": {
+        "desc": "Mikor emlékeztessen (pl. 10m, 2h, 3d)",
+        "name": "időtartam"
+      },
+      "message": {
+        "desc": "Amire emlékeztetni szeretnél",
+        "name": "üzenet"
+      }
+    },
+    "desc": "Személyes emlékeztető beállítása",
+    "name": "emlékeztető",
+    "usage": "remind [időtartam] [üzenet]"
   },
   "remove_item": {
     "args": {
@@ -480,36 +984,102 @@
     "usage": "removemoney [tag] [mennyiség] (fiók)"
   },
   "resume": {
-    "desc": "Folytatja a lejátszást",
-    "name": "resume"
+    "desc": "Folytatja a szüneteltetett lejátszást",
+    "name": "folytatás"
+  },
+  "reverse_say": {
+    "args": {
+      "message": {
+        "desc": "Az üzenet, amit a bot ki fog mondani",
+        "name": "üzenet"
+      }
+    },
+    "desc": "Mondass ki valamit a bottal fordítva",
+    "name": "fordítva",
+    "usage": "say reverse [üzenet: 1...2000]"
   },
   "reversesay": {
     "args": {
       "message": {
-        "desc": "A hátrafordítandó üzenet",
+        "desc": "A megfordítandó üzenet",
         "name": "üzenet"
       }
     },
     "desc": "Mondj ki valamit - avtídrof!",
-    "name": "reverse",
+    "name": "fordítva",
     "usage": "say reverse [üzenet: 1...2000]"
+  },
+  "rob": {
+    "args": {
+      "member": {
+        "desc": "A tag, akinek a készpénzét el akarod lopni",
+        "name": "tag"
+      }
+    },
+    "desc": "Próbálj készpénzt lopni egy másik tagtól",
+    "name": "rablás",
+    "usage": "rob [tag]"
+  },
+  "roleall": {
+    "args": {
+      "role": {
+        "desc": "A minden tagnak odaadandó rang",
+        "name": "rang"
+      }
+    },
+    "desc": "Rang kiosztása a szerver minden tagjának",
+    "name": "rangmindenkinek",
+    "usage": "roleall [rang]"
   },
   "roleinfo": {
     "args": {
       "role": {
-        "desc": "A rang, amiről infókat szeretnél látni",
-        "name": "role"
+        "desc": "A rang, amiről infókat szeretnél látni (alapértelmezett: legmagasabb rangod)",
+        "name": "rang"
       }
     },
     "desc": "Kérd le egy rang információit",
     "name": "rang",
     "usage": "info role (rang)"
   },
+  "roleremovall": {
+    "args": {
+      "role": {
+        "desc": "A minden tagtól elveendő rang",
+        "name": "rang"
+      }
+    },
+    "desc": "Rang elvétele a szerver minden tagjától",
+    "name": "rangelvételmind",
+    "usage": "roleremovall [rang]"
+  },
+  "rps": {
+    "args": {
+      "bet": {
+        "desc": "Opcionális készpénzes tét (alapértelmezett: 0)",
+        "name": "tét"
+      },
+      "choice": {
+        "desc": "A választásod",
+        "name": "választás",
+        "paper": "Papír",
+        "rock": "Kő",
+        "scissors": "Olló"
+      },
+      "opponent": {
+        "desc": "Opcionális ellenfél, akit kihívsz",
+        "name": "ellenfél"
+      }
+    },
+    "desc": "Játssz kő-papír-ollót a bot vagy egy másik tag ellen",
+    "name": "kőpapírolló",
+    "usage": "rps (rock|paper|scissors) (ellenfél) (tét)"
+  },
   "say": {
     "args": {
       "message": {
         "desc": "Az üzenet, amit a bot ki fog mondani",
-        "name": "message"
+        "name": "üzenet"
       }
     },
     "desc": "Mondass ki valamit a bottal",
@@ -520,12 +1090,12 @@
   "seek": {
     "args": {
       "seconds": {
-        "desc": "Az előre-/visszatekerés mértéke",
+        "desc": "Az előre-/visszatekerés mértéke másodpercben",
         "name": "másodperc"
       }
     },
     "desc": "Előre-/visszatekerés a zenében másodpercben megadva",
-    "name": "seek",
+    "name": "tekerés",
     "usage": "seek [másodperc]"
   },
   "serverinfo": {
@@ -552,7 +1122,7 @@
       }
     },
     "desc": "Adj hozzá egy elemet a szerver boltjához",
-    "name": "set_item",
+    "name": "elem_beállítás",
     "usage": "shop set_item [elem] [ár] [leírás] (rang)"
   },
   "shop": {
@@ -562,11 +1132,11 @@
   },
   "shuffle": {
     "desc": "Megkeveri a zenéket a lejátszási sorban",
-    "name": "shuffle"
+    "name": "keverés"
   },
   "skip": {
     "desc": "Átugrik a következő zenére",
-    "name": "skip"
+    "name": "ugrás"
   },
   "slots": {
     "args": {
@@ -582,7 +1152,7 @@
   "sm": {
     "args": {
       "channel": {
-        "desc": "Melyik csatornában állítod a lassítást?",
+        "desc": "Melyik csatornában állítod a lassítást (alapértelmezett: jelenlegi)",
         "name": "csatorna"
       },
       "duration": {
@@ -590,7 +1160,7 @@
         "name": "időtartam"
       }
     },
-    "desc": "Állítsd be a lassítást a csatornának, vagy ellenőrizd azt",
+    "desc": "Állítsd be a lassítást a csatornában, vagy ellenőrizd a jelenlegit",
     "name": "slowmode",
     "usage": "slowmode (időtartam) (csatorna)"
   },
@@ -607,18 +1177,116 @@
       }
     },
     "desc": "Tölts be egy Snapshotot a szerverre",
-    "name": "load",
+    "name": "betöltés",
     "usage": "snapshot load [snapshot]"
   },
   "stop": {
     "desc": "Megállítja a lejátszást és törli a lejátszási listát",
     "name": "stop"
   },
+  "suggest": {
+    "args": {
+      "content": {
+        "desc": "Az ötleted a szerverhez",
+        "name": "tartalom"
+      }
+    },
+    "desc": "Küldj be egy ötletet a szerverhez",
+    "name": "ötlet",
+    "usage": "suggest [tartalom: 1...1000]"
+  },
+  "suggestion": {
+    "desc": "Döntés a beküldött ötletekről",
+    "name": "ötletkezelés"
+  },
+  "suggestionapprove": {
+    "args": {
+      "number": {
+        "desc": "Az ötlet sorszáma",
+        "name": "sorszám"
+      },
+      "reason": {
+        "desc": "A döntés indoka",
+        "name": "indok"
+      }
+    },
+    "desc": "Ötlet elfogadása és a szavazás lezárása",
+    "name": "elfogadás",
+    "usage": "suggestion approve [sorszám] (indok: 1...500)"
+  },
+  "suggestiondeny": {
+    "args": {
+      "number": {
+        "desc": "Az ötlet sorszáma",
+        "name": "sorszám"
+      },
+      "reason": {
+        "desc": "A döntés indoka",
+        "name": "indok"
+      }
+    },
+    "desc": "Ötlet elutasítása és a szavazás lezárása",
+    "name": "elutasítás",
+    "usage": "suggestion deny [sorszám] (indok: 1...500)"
+  },
+  "sync": {
+    "args": {
+      "guilds": {
+        "desc": "A szinkronizálandó szerverek ID-jai szóközökkel elválasztva",
+        "name": "szerverek"
+      },
+      "scope": {
+        "desc": "Helyi (~), globális (*) vagy újraszinkronizálás (^). Alapértelmezetten globális.",
+        "global": "Globális szinkronizálás",
+        "local": "Helyi szinkronizálás",
+        "name": "hatókör",
+        "resync": "Újraszinkronizálás",
+        "slash": "Slash parancs fordítások újratöltése"
+      }
+    },
+    "desc": "Parancsfa szinkronizálása (csak fejlesztőknek)",
+    "name": "sync",
+    "usage": "sync (szerverek...) (hatókör[~/*/^])"
+  },
+  "temprole": {
+    "args": {
+      "duration": {
+        "desc": "Meddig maradjon meg a rang a tagnál (pl. 1h, 7d)",
+        "name": "időtartam"
+      },
+      "member": {
+        "desc": "A tag, aki az ideiglenes rangot kapja",
+        "name": "tag"
+      },
+      "role": {
+        "desc": "Az ideiglenesen adandó rang",
+        "name": "rang"
+      }
+    },
+    "desc": "Rang ideiglenes megadása egy tagnak",
+    "name": "ideiglenesrang",
+    "usage": "temprole [tag] [rang] [időtartam]"
+  },
+  "tictactoe": {
+    "args": {
+      "bet": {
+        "desc": "Opcionális készpénzes tét játékosonként (alapértelmezett: 0)",
+        "name": "tét"
+      },
+      "opponent": {
+        "desc": "A tag, akit kihívsz",
+        "name": "ellenfél"
+      }
+    },
+    "desc": "Játssz amőbát (Tic-Tac-Toe) egy másik tag ellen",
+    "name": "amőba",
+    "usage": "tictactoe [ellenfél] (tét)"
+  },
   "tmplteinfo": {
     "args": {
       "template": {
         "desc": "A sablon, amiről információkat szeretnél",
-        "name": "template"
+        "name": "sablon"
       }
     },
     "desc": "Kérd le egy Discord sablon vagy fm01 Snapshot információit",
@@ -636,6 +1304,37 @@
     "name": "unban",
     "usage": "unban [felhasználó]"
   },
+  "unbanall": {
+    "desc": "A szerver összes kitiltott felhasználójának feloldása",
+    "name": "unbanall",
+    "usage": "unbanall"
+  },
+  "unload": {
+    "args": {
+      "cog": {
+        "desc": "A kikapcsolandó modul (cog)",
+        "name": "modul"
+      }
+    },
+    "desc": "Kikapcsol egy modult (csak fejlesztőknek)",
+    "name": "unload",
+    "usage": "unload [modul]"
+  },
+  "unlock": {
+    "args": {
+      "channel": {
+        "desc": "A feloldandó csatorna (alapértelmezett: jelenlegi csatorna)",
+        "name": "csatorna"
+      },
+      "role": {
+        "desc": "A feloldandó rang (alapértelmezett: @everyone)",
+        "name": "rang"
+      }
+    },
+    "desc": "Visszaállítja egy rang üzenetküldési jogát egy csatornában",
+    "name": "feloldás",
+    "usage": "unlock (csatorna) (rang)"
+  },
   "unmute": {
     "args": {
       "member": {
@@ -650,7 +1349,7 @@
   "userinfo": {
     "args": {
       "user": {
-        "desc": "Akiről szeretnél információkat",
+        "desc": "Akiről információkat szeretnél (alapértelmezett: te!)",
         "name": "felhasználó"
       }
     },
@@ -658,6 +1357,7 @@
     "name": "felhasználó",
     "usage": "info user (felhasználó|tag)"
   },
+  "utility": "eszközök",
   "voice": "zene",
   "voice_remove": {
     "args": {
@@ -666,8 +1366,8 @@
         "name": "sorszám"
       }
     },
-    "desc": "Eltávolít egy zenét a sorszáma alapján",
-    "name": "remove",
+    "desc": "Eltávolít egy zenét a sorból a sorszáma alapján",
+    "name": "eltávolítás",
     "usage": "remove [sorszám]"
   },
   "volume": {
@@ -677,8 +1377,8 @@
         "name": "szint"
       }
     },
-    "desc": "Beállítja a hangerőt (0-150%)",
-    "name": "volume",
+    "desc": "Hangerő ellenőrzése vagy beállítása (0-150%)",
+    "name": "hangerő",
     "usage": "volume (szint)"
   },
   "warn": {
@@ -699,6 +1399,17 @@
     "desc": "Tag figyelmeztetése",
     "name": "warn",
     "usage": "warn [tag] (hossz) (indok)"
+  },
+  "weather": {
+    "args": {
+      "location": {
+        "desc": "A lekérdezendő város vagy település neve",
+        "name": "helyszín"
+      }
+    },
+    "desc": "Az aktuális időjárás megjelenítése egy helyszínre",
+    "name": "időjárás",
+    "usage": "info weather [helyszín]"
   },
   "withdraw": {
     "args": {
