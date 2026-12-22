@@ -1,7 +1,7 @@
 import type { Dictionary } from "@/lib/i18n";
 
-/** `id` is the `<Section id>` on the module's page. */
-export type GuildSection = { id: string; labelKey: keyof Dictionary["guild"]["sections"] };
+/** `id` is the `<Section id>` on the module's page. `optional` hides the link when the section isn't mounted. */
+export type GuildSection = { id: string; labelKey: keyof Dictionary["guild"]["sections"]; optional?: true };
 
 /** The server pages in sidebar order. `index` is the position in `guild.nav` and in `NAV_ICONS`. */
 export const GUILD_MODULES: readonly { index: number; key: string; slug: string; sections: readonly GuildSection[] }[] = [
@@ -22,7 +22,7 @@ export const GUILD_MODULES: readonly { index: number; key: string; slug: string;
       { id: "prefix", labelKey: "prefix" },
       { id: "language", labelKey: "language" },
       { id: "greetings", labelKey: "greetings" },
-      { id: "namedays", labelKey: "namedays" },
+      { id: "namedays", labelKey: "namedays", optional: true },
       { id: "server-stats", labelKey: "serverStats" },
       { id: "suggestions", labelKey: "suggestions" },
       { id: "starboards", labelKey: "starboards" },
@@ -87,6 +87,7 @@ export const GUILD_MODULES: readonly { index: number; key: string; slug: string;
       { id: "anti-alt", labelKey: "antiAlt" },
       { id: "whitelist", labelKey: "whitelist" },
       { id: "automod", labelKey: "automod" },
+      { id: "case-escalation", labelKey: "caseEscalation" },
       { id: "bear-trap", labelKey: "bearTrap" },
     ],
   },

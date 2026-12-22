@@ -14,6 +14,7 @@ __all__ = (
 	"AntiAltConfig",
 	"AutoNickConfig",
 	"AutoNickRule",
+	"GuildServerDefense",
 	"ServerDefenseConfig",
 	"VerificationConfig",
 	"VerificationMessage",
@@ -54,10 +55,11 @@ class WhitelistConfig(BaseModel):
 
 
 class VerificationConfig(BaseModel):
-	"""In-server CAPTCHA verification panel settings."""
+	"""In-server verification panel settings."""
 
 	enabled: bool = False
 	channel_id: Snowflake | None = None
+	message_channel_id: Snowflake | None = None
 	message_id: Snowflake | None = None
 	role_id: Snowflake | None = None
 	mode: VerificationMode = "code"
@@ -65,8 +67,9 @@ class VerificationConfig(BaseModel):
 
 
 class VerificationMessage(BaseModel):
-	"""The posted verification panel message ID."""
+	"""The posted verification panel message location."""
 
+	channel_id: Snowflake | None = None
 	message_id: Snowflake | None = None
 
 
@@ -76,6 +79,12 @@ class ServerDefenseConfig(BaseModel):
 	antialt: AntiAltConfig = Field(default_factory=AntiAltConfig)
 	whitelist: WhitelistConfig = Field(default_factory=WhitelistConfig)
 	verification: VerificationConfig = Field(default_factory=VerificationConfig)
+
+
+class GuildServerDefense(ServerDefenseConfig):
+	"""Server defense configuration with its guild ID."""
+
+	guild_id: Snowflake
 
 
 class AutoNickRule(BaseModel):

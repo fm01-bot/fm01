@@ -233,6 +233,30 @@ class DiscordClient:
 		"""
 		return await self._bot_get(f"/users/{user_id}")
 
+	async def create_guild_channel(self, guild_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+		"""Create a channel in a guild as the bot.
+
+		Args:
+			guild_id: The guild.
+			payload: Discord's channel create payload (``name``, ``type``, ``permission_overwrites``).
+
+		Returns:
+			Discord's created channel object.
+
+		Raises:
+			ApiError: ``forbidden`` if the bot lacks Manage Channels, ``not_found`` if the bot isn't in the guild,
+				``invalid_request`` on 400, ``discord_unavailable`` otherwise.
+		"""
+		return await self._bot_request("POST", f"/guilds/{guild_id}/channels", json=payload)
+
+	async def delete_channel(self, channel_id: int) -> None:
+		"""Delete a channel as the bot, ignoring missing-channel or permission errors."""
+		try:
+			await self._bot_request("DELETE", f"/channels/{channel_id}")
+		except ApiError as exc:
+			if exc.code not in (ErrorCode.NOT_FOUND, ErrorCode.FORBIDDEN):
+				raise
+
 	async def bot_user_id(self) -> int:
 		"""Get the bot's own user ID, fetched once.
 
@@ -293,6 +317,30 @@ class DiscordClient:
 			expires_at=datetime.now(UTC) + timedelta(seconds=int(data["expires_in"])),
 			scopes=frozenset(str(data.get("scope", "")).split()),
 		)
+
+	async def _bot_request(self, method: str, path: str, *, json: dict[str, Any] | None = None) -> Any:
+		"""Send a non-GET request to Discord as the bot, retrying short 429s once."""
+		headers = {"Authorization": f"Bot {self._bot_token}"}
+		for attempt in range(2):
+			try:
+				response = await self._http.request(method, f"{self._base}{path}", headers=headers, json=json)
+			except httpx.HTTPError as exc:
+				raise ApiError(ErrorCode.DISCORD_UNAVAILABLE, "Discord could not be reached") from exc
+			if response.status_code == 429 and attempt == 0:
+				delay = _retry_after_seconds(response)
+				if delay is not None and delay <= _MAX_RATE_LIMIT_RETRY_SECONDS:
+					await asyncio.sleep(delay)
+					continue
+			break
+		if response.status_code == 400:
+			raise ApiError(ErrorCode.INVALID_REQUEST, "Discord rejected the request")
+		if response.status_code == 403:
+			raise ApiError(ErrorCode.FORBIDDEN, "Discord denied the bot access")
+		if response.status_code == 404:
+			raise ApiError(ErrorCode.NOT_FOUND)
+		if response.is_error:
+			raise ApiError(ErrorCode.DISCORD_UNAVAILABLE, f"Discord answered {response.status_code}")
+		return None if response.status_code == 204 else response.json()
 
 	async def _get(self, path: str, authorization: str, *, user_call: bool) -> Any:
 		"""Send a GET request to Discord.

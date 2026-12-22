@@ -33,6 +33,7 @@ __all__ = (
 	"MANAGE_GUILD",
 	"MANAGE_NICKNAMES",
 	"MANAGE_ROLES",
+	"MODERATE_MEMBERS",
 	"GuildAccess",
 	"has_permission",
 	"is_guild_manager",
@@ -44,6 +45,7 @@ ADMINISTRATOR = 1 << 3
 MANAGE_GUILD = 1 << 5
 MANAGE_NICKNAMES = 1 << 27
 MANAGE_ROLES = 1 << 28
+MODERATE_MEMBERS = 1 << 40
 _REFRESH_MARGIN = timedelta(minutes=1)
 _BOT_GUILDS_KEY = "fm01:bot:guilds"
 """The guilds the bot is in, across every cluster: the Redis set the bot's ``RedisStateStore`` keeps."""
@@ -226,6 +228,19 @@ class GuildAccess:
 			ApiError: ``not_found`` if the bot is not in the guild.
 		"""
 		return await list_guild_emojis(self._redis, self._discord, guild_id, self._ttl)
+
+	async def guild_preferred_locale(self, guild_id: int) -> str | None:
+		"""Return a guild's Discord preferred locale from Redis StateSync, falling back to Discord REST."""
+		raw = await self._redis.get(f"fm01:guild:{guild_id}")
+		if raw is not None:
+			parsed = json.loads(raw)
+			if isinstance(parsed, dict) and parsed.get("preferred_locale"):
+				return str(parsed["preferred_locale"])
+		guild = await self._discord.guild(guild_id)
+		if guild is None:
+			return None
+		preferred = guild.get("preferred_locale")
+		return str(preferred) if preferred else None
 
 	async def resolve_users(self, user_ids: Iterable[int]) -> list[DashboardUser]:
 		"""Resolve Discord user IDs to usernames and avatars, backed by Redis cache.

@@ -50,6 +50,7 @@ async function ConfigurationContent({ params }: Pick<PageProps<"/[lang]/[guildId
         namedays: greeting(namedays),
         suggestions: { channel_id: suggestions.channel_id ?? null, threads: suggestions.threads },
       }}
+      serverLocale={locale.server_locale ?? null}
       stats={serverStats.channels ?? []}
       starboards={starboards}
       channels={channels}

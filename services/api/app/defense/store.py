@@ -13,6 +13,7 @@ from api import (
 	AntiAltConfig,
 	AutoNickConfig,
 	AutoNickRule,
+	GuildServerDefense,
 	ServerDefenseConfig,
 	VerificationConfig,
 	VerificationMode,
@@ -42,6 +43,7 @@ def _defense_from_row(row: Mapping[str, Any]) -> ServerDefenseConfig:
 		verification=VerificationConfig(
 			enabled=bool(row["verification_enabled"]),
 			channel_id=snowflake(row["verification_channel_id"]),
+			message_channel_id=snowflake(row["verification_message_channel_id"]),
 			message_id=snowflake(row["verification_message_id"]),
 			role_id=snowflake(row["verification_role_id"]),
 			mode=mode,
@@ -61,11 +63,24 @@ class DefenseStore:
 		"""Get a guild's server defense configuration (defaults if unconfigured)."""
 		row = await self._db.fetchrow(
 			"SELECT antialt_enabled, antialt_min_days, whitelist_enabled, whitelist_user_ids, "
-			"verification_enabled, verification_channel_id, verification_message_id, verification_role_id, "
-			"verification_mode, verification_max_attempts FROM server_defense WHERE guild_id = $1",
+			"verification_enabled, verification_channel_id, verification_message_channel_id, "
+			"verification_message_id, verification_role_id, verification_mode, verification_max_attempts "
+			"FROM server_defense WHERE guild_id = $1",
 			guild_id,
 		)
 		return _defense_from_row(row) if row else ServerDefenseConfig()
+
+	async def all(self) -> list[GuildServerDefense]:
+		"""List every guild's stored server defense configuration."""
+		rows = await self._db.fetch(
+			"SELECT guild_id, antialt_enabled, antialt_min_days, whitelist_enabled, whitelist_user_ids, "
+			"verification_enabled, verification_channel_id, verification_message_channel_id, "
+			"verification_message_id, verification_role_id, verification_mode, verification_max_attempts "
+			"FROM server_defense"
+		)
+		return [
+			GuildServerDefense(guild_id=int(row["guild_id"]), **_defense_from_row(row).model_dump()) for row in rows
+		]
 
 	async def verified_guild_ids(self, guild_ids: Sequence[int]) -> builtins.set[int]:
 		"""Return the subset of ``guild_ids`` with verification enabled and both channel and role configured."""
@@ -85,9 +100,9 @@ class DefenseStore:
 		"""Replace a guild's server defense configuration."""
 		await self._db.execute(
 			"INSERT INTO server_defense (guild_id, antialt_enabled, antialt_min_days, whitelist_enabled, "
-			"whitelist_user_ids, verification_enabled, verification_channel_id, verification_message_id, "
-			"verification_role_id, verification_mode, verification_max_attempts) "
-			"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) "
+			"whitelist_user_ids, verification_enabled, verification_channel_id, verification_message_channel_id, "
+			"verification_message_id, verification_role_id, verification_mode, verification_max_attempts) "
+			"VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) "
 			"ON CONFLICT (guild_id) DO UPDATE SET "
 			"antialt_enabled = EXCLUDED.antialt_enabled, "
 			"antialt_min_days = EXCLUDED.antialt_min_days, "
@@ -95,6 +110,7 @@ class DefenseStore:
 			"whitelist_user_ids = EXCLUDED.whitelist_user_ids, "
 			"verification_enabled = EXCLUDED.verification_enabled, "
 			"verification_channel_id = EXCLUDED.verification_channel_id, "
+			"verification_message_channel_id = EXCLUDED.verification_message_channel_id, "
 			"verification_message_id = EXCLUDED.verification_message_id, "
 			"verification_role_id = EXCLUDED.verification_role_id, "
 			"verification_mode = EXCLUDED.verification_mode, "
@@ -106,6 +122,7 @@ class DefenseStore:
 			list(config.whitelist.user_ids),
 			config.verification.enabled,
 			config.verification.channel_id,
+			config.verification.message_channel_id,
 			config.verification.message_id,
 			config.verification.role_id,
 			config.verification.mode,
@@ -115,12 +132,16 @@ class DefenseStore:
 		return config
 
 	async def set_verification_message(
-		self, guild_id: int, message_id: int | None, origin: str | None
+		self, guild_id: int, channel_id: int | None, message_id: int | None, origin: str | None
 	) -> ServerDefenseConfig:
-		"""Record the posted verification panel message ID."""
+		"""Record the posted verification panel message location."""
 		current = await self.get(guild_id)
 		updated = current.model_copy(
-			update={"verification": current.verification.model_copy(update={"message_id": message_id})}
+			update={
+				"verification": current.verification.model_copy(
+					update={"message_channel_id": channel_id, "message_id": message_id}
+				)
+			}
 		)
 		return await self.set(guild_id, updated, origin)
 

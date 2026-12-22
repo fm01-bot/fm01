@@ -203,7 +203,7 @@ function seed(guildId: string) {
     // Endpoints that read and write one object, keyed by their path under `/settings/`.
     settings: {
       prefix: { prefix: "?!", mention: true } as S["Prefix"],
-      locale: { locale: "en" } as S["LocaleOverride"],
+      locale: { locale: "en", server_locale: "en-US" } as S["DashboardLocale"],
       "greetings/join": {
         enabled: true,
         channel_id: channelId.welcome,
@@ -251,6 +251,7 @@ function seed(guildId: string) {
         ],
       } as S["LogConfig"],
       "case-retention/config": { retention: "keep" } as S["CaseRetention"],
+      "case-escalation": { enabled: false, rules: [] } as S["CaseEscalationConfig"],
       "tickets/config": {
         enabled: true,
         category_id: channelId.ticketCategory,
@@ -739,6 +740,18 @@ function settingsRoute(
     let entry = list.find((o) => o.id === id);
     if (!entry) list.push((entry = { id, ignored: false, multiplier: 1 }));
     return Object.assign(entry, body);
+  }
+
+  if (name === "server-stats" && method !== "GET") {
+    const nextChannels = (body.channels ?? []).map((entry: S["DashboardStatsChannel"], i: number) => {
+      if (entry.channel_id) return entry;
+      const id = String(BigInt("390000000000000000") + BigInt(Date.now() % 100_000) * BigInt(10) + BigInt(i));
+      channels.push({ id, name: entry.template.replace("{count}", "0"), type: "voice", position: channels.length, parent_id: null });
+      return { ...entry, channel_id: id };
+    });
+    const saved = { channels: nextChannels } as S["ServerStatsConfig"];
+    data.settings["server-stats"] = saved;
+    return saved;
   }
 
   const key = [name, ...rest].join("/");

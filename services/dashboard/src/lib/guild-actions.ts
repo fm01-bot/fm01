@@ -135,17 +135,19 @@ async function writeConfig(token: string, guildId: string, patch: ConfigPatch) {
 export async function saveConfigPageAction(
   guildId: string,
   ops: ConfigPatch & {
-    serverStats?: S["StatsChannel"][];
+    serverStats?: S["DashboardStatsChannel"][];
     starboards?: { created?: S["Starboard"][]; updated?: { name: string; patch: S["StarboardUpdate"] }[]; deleted?: string[] };
   },
-): Promise<ActionResult> {
+): Promise<ActionResult<{ serverStats: S["ServerStatsConfig"] | null }>> {
   return write(async (token) => {
     await writeConfig(token, guildId, ops);
-    if (ops.serverStats) await dashboardApi.putServerStats(token, guildId, { channels: ops.serverStats });
+    const serverStats = ops.serverStats
+      ? await dashboardApi.putServerStats(token, guildId, { channels: ops.serverStats })
+      : null;
     for (const name of ops.starboards?.deleted ?? []) await dashboardApi.deleteStarboard(token, guildId, name);
     for (const { name, patch } of ops.starboards?.updated ?? []) await dashboardApi.patchStarboard(token, guildId, name, patch);
     for (const board of ops.starboards?.created ?? []) await dashboardApi.createStarboard(token, guildId, board);
-    return null;
+    return { serverStats };
   });
 }
 
@@ -271,7 +273,11 @@ export async function saveSocialsPageAction(
 
 // Protection
 
-type DefensePatch = { defense?: S["ServerDefenseConfig"]; bearTrapChannelId?: string | null };
+type DefensePatch = {
+  defense?: S["ServerDefenseConfig"];
+  bearTrapChannelId?: string | null;
+  escalation?: S["CaseEscalationConfig"];
+};
 
 /** Only what changed. `actions` and `bypasses` carry their own `scope`. */
 type AutoModOps = {
@@ -292,9 +298,9 @@ async function writeAutoMod(token: string, guildId: string, ops: AutoModOps) {
   return dashboardApi.getAutoMod(token, guildId);
 }
 
-async function writeDefense(token: string, guildId: string, { defense, bearTrapChannelId }: DefensePatch) {
+async function writeDefense(token: string, guildId: string, { defense, bearTrapChannelId, escalation }: DefensePatch) {
   if (defense) {
-    // The bot records the verification panel's message here; the form doesn't know it.
+    // The bot records the verification panel's message location here; the form doesn't know it.
     const current = await dashboardApi.getDefense(token, guildId);
     await dashboardApi.putDefense(token, guildId, {
       ...current,
@@ -305,12 +311,16 @@ async function writeDefense(token: string, guildId: string, { defense, bearTrapC
         max_attempts: 3,
         ...current.verification,
         ...defense.verification,
+        message_channel_id: current.verification?.message_channel_id,
         message_id: current.verification?.message_id,
       },
     });
   }
   if (bearTrapChannelId !== undefined) {
     await dashboardApi.putBearTrap(token, guildId, { channel_id: bearTrapChannelId });
+  }
+  if (escalation !== undefined) {
+    await dashboardApi.putCaseEscalation(token, guildId, escalation);
   }
 }
 

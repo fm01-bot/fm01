@@ -45,6 +45,7 @@ def format_guild(guild: discord.Guild) -> dict[str, Any]:
 		"member_count": guild.member_count,
 		"shard_id": guild.shard_id,
 		"mfa_level": mfa_level,
+		"preferred_locale": str(guild.preferred_locale),
 	}
 
 

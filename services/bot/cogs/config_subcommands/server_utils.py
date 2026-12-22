@@ -40,7 +40,7 @@ def setup_server_utils_subcommands(parent_node: CLINode) -> None:
 		m = metric.lower()
 		if m not in _METRICS:
 			raise CLIParseError(f"Unknown metric `{metric}`. Choose from: {', '.join(_METRICS)}.", add_node)
-		setting = stats_setting(ctx.bot.settings, ctx.bot.api)
+		setting = stats_setting(ctx.bot.settings, ctx.bot.api, ctx.bot)
 		cfg = await setting.get(ctx.guild.id)
 		if len(cfg.channels) >= MAX_STATS_CHANNELS:
 			raise CLIParseError(f"A server can have at most {MAX_STATS_CHANNELS} stats channels.", add_node)
@@ -81,7 +81,7 @@ def setup_server_utils_subcommands(parent_node: CLINode) -> None:
 		cid = resolved.id if resolved else int(raw) if raw.isdigit() else None
 		if cid is None:
 			raise CLIParseError(f"Channel `{channel}` was not found.", rem_node)
-		setting = stats_setting(ctx.bot.settings, ctx.bot.api)
+		setting = stats_setting(ctx.bot.settings, ctx.bot.api, ctx.bot)
 		cfg = await setting.get(ctx.guild.id)
 		channels = [c for c in cfg.channels if c.channel_id != cid]
 		await setting.set(ctx.guild.id, cfg.model_copy(update={"channels": channels}))

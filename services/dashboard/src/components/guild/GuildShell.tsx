@@ -295,14 +295,33 @@ function SectionLinks({
   labels: Dictionary["guild"]["sections"];
   current: boolean;
 }) {
+  const [presentOptional, setPresentOptional] = useState<string[]>([]);
+  const visible = sections.filter((section) => !section.optional || (current && presentOptional.includes(section.id)));
   const [active, setActive] = useState(sections[0].id);
-  const activeIndex = Math.max(0, sections.findIndex((section) => section.id === active));
+  const activeIndex = Math.max(0, visible.findIndex((section) => section.id === active));
   // Smooth scroll after a jump-link click can hit the bottom of a short page; hold the clicked section until the user scrolls again.
   const scrollState = useRef<{ scrolling: boolean; settledY: number | null; timer: number | null }>({
     scrolling: false,
     settledY: null,
     timer: null,
   });
+
+  useEffect(() => {
+    const optional = sections.filter((section) => section.optional);
+    if (!current || !optional.length) return;
+    const sync = () => {
+      const next = optional.filter((section) => document.getElementById(section.id)).map((section) => section.id);
+      setPresentOptional((prev) => (prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next));
+    };
+    const frame = requestAnimationFrame(sync);
+    const root = document.querySelector("main") ?? document.body;
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [sections, current]);
 
   useEffect(() => {
     if (!current) return;
@@ -331,9 +350,11 @@ function SectionLinks({
         if (Math.abs(window.scrollY - state.settledY) <= 2) return;
         state.settledY = null;
       }
+      const list = sections.filter((section) => !section.optional || document.getElementById(section.id));
+      if (!list.length) return;
       const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.body.scrollHeight - 4;
-      const passed = sections.filter((section) => (document.getElementById(section.id)?.getBoundingClientRect().top ?? Infinity) <= 120);
-      setActive((atEnd ? sections.at(-1) : (passed.at(-1) ?? sections[0]))!.id);
+      const passed = list.filter((section) => (document.getElementById(section.id)?.getBoundingClientRect().top ?? Infinity) <= 120);
+      setActive((atEnd ? list.at(-1) : (passed.at(-1) ?? list[0]))!.id);
     }
 
     // Drops what was marked on the last visit.
@@ -369,7 +390,7 @@ function SectionLinks({
         className="absolute top-0 -left-0.5 h-[1.625rem] w-0.5 rounded-full bg-text transition-transform duration-200 ease-out"
         style={{ transform: `translateY(${activeIndex * 1.625}rem)` }}
       />
-      {sections.map((section) => (
+      {visible.map((section) => (
         <li key={section.id}>
           <a
             href={`#${section.id}`}

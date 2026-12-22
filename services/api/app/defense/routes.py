@@ -2,27 +2,34 @@
 
 from __future__ import annotations
 
-from api import AutoNickConfig, ErrorCode, ServerDefenseConfig, Snowflake, VerificationMessage
+from api import AutoNickConfig, ErrorCode, GuildServerDefense, ServerDefenseConfig, Snowflake, VerificationMessage
 from fastapi import APIRouter
 
 from app.auth import CurrentSession, ManagedGuildId, Origin, State
 from app.dashboard.access import KICK_MEMBERS, MANAGE_NICKNAMES, MANAGE_ROLES
+from app.dashboard.resources import require_guild_channel
 from app.dashboard.roles import check_roles
 from app.errors import ApiError
 
 __all__ = ("dashboard", "internal")
 
-internal = APIRouter(prefix="/guilds/{guild_id}/settings", tags=["defense"])
+internal = APIRouter(tags=["defense"])
 dashboard = APIRouter(prefix="/guilds/{guild_id}/settings", tags=["defense"])
 
 
-@internal.get("/defense")
+@internal.get("/settings/defense")
+async def internal_all_defense(state: State) -> list[GuildServerDefense]:
+	"""List every guild's server defense configuration."""
+	return await state.defense.all()
+
+
+@internal.get("/guilds/{guild_id}/settings/defense")
 async def internal_get_defense(guild_id: Snowflake, state: State) -> ServerDefenseConfig:
 	"""Get a guild's server defense configuration."""
 	return await state.defense.get(guild_id)
 
 
-@internal.put("/defense")
+@internal.put("/guilds/{guild_id}/settings/defense")
 async def internal_set_defense(
 	guild_id: Snowflake, body: ServerDefenseConfig, state: State, origin: Origin = None
 ) -> ServerDefenseConfig:
@@ -30,21 +37,21 @@ async def internal_set_defense(
 	return await state.defense.set(guild_id, body, origin)
 
 
-@internal.put("/defense/verification-message")
+@internal.put("/guilds/{guild_id}/settings/defense/verification-message")
 async def internal_set_verification_message(
 	guild_id: Snowflake, body: VerificationMessage, state: State, origin: Origin = None
 ) -> ServerDefenseConfig:
-	"""Record the verification panel message ID."""
-	return await state.defense.set_verification_message(guild_id, body.message_id, origin)
+	"""Record the verification panel message location."""
+	return await state.defense.set_verification_message(guild_id, body.channel_id, body.message_id, origin)
 
 
-@internal.get("/autonick")
+@internal.get("/guilds/{guild_id}/settings/autonick")
 async def internal_get_autonick(guild_id: Snowflake, state: State) -> AutoNickConfig:
 	"""Get a guild's role-based auto-nickname rules."""
 	return await state.defense.get_autonick(guild_id)
 
 
-@internal.put("/autonick")
+@internal.put("/guilds/{guild_id}/settings/autonick")
 async def internal_set_autonick(
 	guild_id: Snowflake, body: AutoNickConfig, state: State, origin: Origin = None
 ) -> AutoNickConfig:
@@ -74,6 +81,11 @@ async def set_defense(
 		await state.access.require_manager(session, guild_id, MANAGE_ROLES)
 		if body.verification.role_id is not None:
 			await check_roles(state.discord, guild_id, session.user.id, [body.verification.role_id])
+		if (
+			body.verification.channel_id is not None
+			and body.verification.channel_id != existing.verification.channel_id
+		):
+			await require_guild_channel(state.discord, guild_id, body.verification.channel_id, allowed_types=(0,))
 	return await state.defense.set(guild_id, body, origin=None)
 
 

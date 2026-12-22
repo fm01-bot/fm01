@@ -95,7 +95,7 @@ export const dashboardApi = {
 
   getPrefix: (t: string, id: string) => get<S["Prefix"]>(t, `${settings(id)}/prefix`),
   putPrefix: (t: string, id: string, body: S["Prefix"]) => put<S["Prefix"]>(t, `${settings(id)}/prefix`, body),
-  getLocale: (t: string, id: string) => get<S["LocaleOverride"]>(t, `${settings(id)}/locale`),
+  getLocale: (t: string, id: string) => get<S["DashboardLocale"]>(t, `${settings(id)}/locale`),
   putLocale: (t: string, id: string, body: S["LocaleOverride"]) =>
     put<S["LocaleOverride"]>(t, `${settings(id)}/locale`, body),
   getGreeting: (t: string, id: string, kind: "join" | "leave") =>
@@ -106,7 +106,7 @@ export const dashboardApi = {
   putNamedays: (t: string, id: string, body: S["NamedayConfig"]) =>
     put<S["NamedayConfig"]>(t, `${settings(id)}/namedays`, body),
   getServerStats: (t: string, id: string) => get<S["ServerStatsConfig"]>(t, `${settings(id)}/server-stats`),
-  putServerStats: (t: string, id: string, body: S["ServerStatsConfig"]) =>
+  putServerStats: (t: string, id: string, body: S["DashboardServerStatsConfig"]) =>
     put<S["ServerStatsConfig"]>(t, `${settings(id)}/server-stats`, body),
   getSuggestionsConfig: (t: string, id: string) => get<S["SuggestionConfig"]>(t, `${settings(id)}/suggestions`),
   putSuggestionsConfig: (t: string, id: string, body: S["SuggestionConfig"]) =>
@@ -155,6 +155,9 @@ export const dashboardApi = {
   getCaseRetention: (t: string, id: string) => get<S["CaseRetention"]>(t, `${settings(id)}/case-retention/config`),
   putCaseRetention: (t: string, id: string, body: S["CaseRetention"]) =>
     put<S["CaseRetention"]>(t, `${settings(id)}/case-retention/config`, body),
+  getCaseEscalation: (t: string, id: string) => get<S["CaseEscalationConfig"]>(t, `${settings(id)}/case-escalation`),
+  putCaseEscalation: (t: string, id: string, body: S["CaseEscalationConfig"]) =>
+    put<S["CaseEscalationConfig"]>(t, `${settings(id)}/case-escalation`, body),
   getCases: (t: string, id: string, query?: CaseQuery) => get<S["CaseRecord"][]>(t, `${g(id)}/cases`, query),
   getCase: (t: string, id: string, caseId: string) => get<S["CaseRecord"]>(t, g(id) + path`/cases/${caseId}`),
   patchCase: (t: string, id: string, caseId: string, body: S["CasePatch"]) =>

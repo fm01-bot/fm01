@@ -33,7 +33,7 @@ def setup_defense_subcommands(parent_node: CLINode) -> CLINode:
 
 	async def antialt_enable(ctx: Context, days: str | None = None, **kwargs: Any):
 		assert ctx.guild is not None
-		setting = defense_setting(ctx.bot.settings, ctx.bot.api)
+		setting = defense_setting(ctx.bot.settings, ctx.bot.api, ctx.bot)
 		cfg = await setting.get(ctx.guild.id)
 		min_days = cfg.antialt.min_account_age_days
 		if days is not None:
@@ -52,7 +52,7 @@ def setup_defense_subcommands(parent_node: CLINode) -> CLINode:
 
 	async def antialt_disable(ctx: Context, **kwargs: Any):
 		assert ctx.guild is not None
-		setting = defense_setting(ctx.bot.settings, ctx.bot.api)
+		setting = defense_setting(ctx.bot.settings, ctx.bot.api, ctx.bot)
 		cfg = await setting.get(ctx.guild.id)
 		updated = cfg.model_copy(update={"antialt": cfg.antialt.model_copy(update={"enabled": False})})
 		await setting.set(ctx.guild.id, updated)
@@ -66,7 +66,7 @@ def setup_defense_subcommands(parent_node: CLINode) -> CLINode:
 
 	async def wl_enable(ctx: Context, **kwargs: Any):
 		assert ctx.guild is not None
-		setting = defense_setting(ctx.bot.settings, ctx.bot.api)
+		setting = defense_setting(ctx.bot.settings, ctx.bot.api, ctx.bot)
 		cfg = await setting.get(ctx.guild.id)
 		updated = cfg.model_copy(update={"whitelist": cfg.whitelist.model_copy(update={"enabled": True})})
 		await setting.set(ctx.guild.id, updated)
@@ -78,7 +78,7 @@ def setup_defense_subcommands(parent_node: CLINode) -> CLINode:
 
 	async def wl_disable(ctx: Context, **kwargs: Any):
 		assert ctx.guild is not None
-		setting = defense_setting(ctx.bot.settings, ctx.bot.api)
+		setting = defense_setting(ctx.bot.settings, ctx.bot.api, ctx.bot)
 		cfg = await setting.get(ctx.guild.id)
 		updated = cfg.model_copy(update={"whitelist": cfg.whitelist.model_copy(update={"enabled": False})})
 		await setting.set(ctx.guild.id, updated)
@@ -94,7 +94,7 @@ def setup_defense_subcommands(parent_node: CLINode) -> CLINode:
 		uid = _parse_user_id(user)
 		if uid is None:
 			raise CLIParseError(f"`{user}` is not a valid user ID or mention.", wl_add)
-		setting = defense_setting(ctx.bot.settings, ctx.bot.api)
+		setting = defense_setting(ctx.bot.settings, ctx.bot.api, ctx.bot)
 		cfg = await setting.get(ctx.guild.id)
 		users = list(cfg.whitelist.user_ids)
 		if uid not in users:
@@ -115,7 +115,7 @@ def setup_defense_subcommands(parent_node: CLINode) -> CLINode:
 		uid = _parse_user_id(user)
 		if uid is None:
 			raise CLIParseError(f"`{user}` is not a valid user ID or mention.", wl_rem)
-		setting = defense_setting(ctx.bot.settings, ctx.bot.api)
+		setting = defense_setting(ctx.bot.settings, ctx.bot.api, ctx.bot)
 		cfg = await setting.get(ctx.guild.id)
 		users = [u for u in cfg.whitelist.user_ids if u != uid]
 		updated = cfg.model_copy(update={"whitelist": cfg.whitelist.model_copy(update={"user_ids": users})})
@@ -156,7 +156,7 @@ def setup_defense_subcommands(parent_node: CLINode) -> CLINode:
 				raise CLIParseError("Attempts must be between 1 and 10.", ver_set)
 			max_att = int(attempts)
 
-		setting = defense_setting(ctx.bot.settings, ctx.bot.api)
+		setting = defense_setting(ctx.bot.settings, ctx.bot.api, ctx.bot)
 		cfg = await setting.get(ctx.guild.id)
 		typed_mode: VerificationMode = raw_mode
 		updated = cfg.model_copy(
@@ -175,7 +175,7 @@ def setup_defense_subcommands(parent_node: CLINode) -> CLINode:
 		await setting.set(ctx.guild.id, updated)
 		cog = ctx.bot.get_cog("Defense")
 		if isinstance(cog, Defense):
-			await cog.post_verification_panel(ctx.guild, ch)
+			await cog.reconcile_verification(ctx.guild.id, verify=True)
 		return await ctx.send(
 			content=f"```ansi\n[+] Verification enabled in #{ch.name} (role: @{target_role.name}, mode: {raw_mode})\n```"
 		)
@@ -186,7 +186,7 @@ def setup_defense_subcommands(parent_node: CLINode) -> CLINode:
 
 	async def ver_disable_cb(ctx: Context, **kwargs: Any):
 		assert ctx.guild is not None
-		setting = defense_setting(ctx.bot.settings, ctx.bot.api)
+		setting = defense_setting(ctx.bot.settings, ctx.bot.api, ctx.bot)
 		cfg = await setting.get(ctx.guild.id)
 		updated = cfg.model_copy(update={"verification": cfg.verification.model_copy(update={"enabled": False})})
 		await setting.set(ctx.guild.id, updated)

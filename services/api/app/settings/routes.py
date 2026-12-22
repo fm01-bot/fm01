@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from api import GuildLocale, GuildPrefix, LocaleOverride, Prefix, Snowflake
+from api import DashboardLocale, GuildLocale, GuildPrefix, LocaleOverride, Prefix, Snowflake
 from fastapi import APIRouter
 
 from app.auth import ManagedGuildId, Origin, State
@@ -139,8 +139,8 @@ async def set_prefix(guild_id: ManagedGuildId, body: Prefix, state: State) -> Pr
 
 
 @dashboard.get("/locale")
-async def locale(guild_id: ManagedGuildId, state: State) -> LocaleOverride:
-	"""Get a guild's locale override.
+async def locale(guild_id: ManagedGuildId, state: State) -> DashboardLocale:
+	"""Get a guild's locale override and its Discord preferred locale.
 
 	\f
 	Args:
@@ -148,9 +148,11 @@ async def locale(guild_id: ManagedGuildId, state: State) -> LocaleOverride:
 		state: The app state.
 
 	Returns:
-		The override. Its ``locale`` is ``None`` if there is none.
+		The override (``locale`` is ``None`` if unset) and Discord's ``server_locale``.
 	"""
-	return await state.guild_settings.locale(guild_id)
+	override = await state.guild_settings.locale(guild_id)
+	server_locale = await state.access.guild_preferred_locale(guild_id)
+	return DashboardLocale(locale=override.locale, server_locale=server_locale)
 
 
 @dashboard.put("/locale")

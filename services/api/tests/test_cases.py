@@ -155,3 +155,72 @@ async def test_temp_roles_upsert_get_pending_and_delete(api):
 	deleted = await api.client.delete(f"/internal/guilds/{GUILD}/temp-roles/{tr_id}", headers=api.internal)
 	assert deleted.status_code == 204
 	assert (await api.client.get(f"/internal/temp-roles/{tr_id}", headers=api.internal)).status_code == 404
+
+
+async def test_case_escalation_internal_and_dashboard_round_trip(api, events):
+	from app.dashboard.access import BAN_MEMBERS, KICK_MEMBERS, MANAGE_GUILD, MODERATE_MEMBERS
+
+	default = (await api.client.get(f"/internal/guilds/{GUILD}/settings/case-escalation", headers=api.internal)).json()
+	assert default == {"enabled": False, "rules": []}
+
+	payload = {
+		"enabled": True,
+		"rules": [
+			{
+				"threshold": 3,
+				"trigger_types": [1],
+				"window_seconds": 86400,
+				"action_type": 2,
+				"action_duration_seconds": 3600,
+				"action_reason": "3 warns in 24h",
+			},
+			{
+				"threshold": 5,
+				"trigger_types": [],
+				"window_seconds": None,
+				"action_type": 4,
+				"action_duration_seconds": None,
+				"action_reason": None,
+			},
+		],
+	}
+	saved = await api.client.put(
+		f"/internal/guilds/{GUILD}/settings/case-escalation", json=payload, headers=api.internal
+	)
+	assert saved.status_code == 200
+	assert saved.json() == payload
+	assert [e["key"] for e in await events.drain()] == ["mod.escalation"]
+
+	# Dashboard permissions check: mute/ban rules require the corresponding permissions.
+	api.discord.codes["code"] = "acc"
+	api.discord.users["acc"] = {"id": "1", "username": "alice", "global_name": None, "avatar": None}
+	api.discord.guilds["acc"] = [
+		{"id": str(GUILD), "name": "G", "icon": None, "owner": False, "permissions": str(MANAGE_GUILD)}
+	]
+	api.discord.bot_guilds = {GUILD}
+	token = (
+		await api.client.post(
+			"/dashboard/auth/exchange", json={"code": "code", "redirect_uri": "https://dash.example/cb"}
+		)
+	).json()["token"]
+	auth = {"Authorization": f"Bearer {token}"}
+
+	denied = await api.client.put(f"/dashboard/guilds/{GUILD}/settings/case-escalation", json=payload, headers=auth)
+	assert denied.status_code == 403
+
+	# Grant moderation permissions and refresh the cached guild list.
+	await api.redis.delete(f"dashboard:guilds:{(await api.db.fetchval('SELECT id FROM dashboard_sessions'))}")
+	api.discord.guilds["acc"][0]["permissions"] = str(MANAGE_GUILD | MODERATE_MEMBERS | KICK_MEMBERS | BAN_MEMBERS)
+	ok = await api.client.put(f"/dashboard/guilds/{GUILD}/settings/case-escalation", json=payload, headers=auth)
+	assert ok.status_code == 200
+	fetched = await api.client.get(f"/dashboard/guilds/{GUILD}/settings/case-escalation", headers=auth)
+	assert fetched.status_code == 200
+	assert fetched.json() == payload
+
+	# Mute without duration is rejected.
+	bad = await api.client.put(
+		f"/dashboard/guilds/{GUILD}/settings/case-escalation",
+		json={"enabled": True, "rules": [{"threshold": 2, "action_type": 2}]},
+		headers=auth,
+	)
+	assert bad.status_code == 422

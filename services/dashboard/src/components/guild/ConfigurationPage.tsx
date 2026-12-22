@@ -16,6 +16,7 @@ import {
   MultiSelect,
   NumberStepper,
   PageTitle,
+  PlusIcon,
   Section,
   Select,
   SubSection,
@@ -48,16 +49,35 @@ type Settings = {
   namedays: Greeting;
   suggestions: { channel_id: string | null; threads: boolean };
 };
-type Draft = Settings & { serverStats: S["StatsChannel"][]; starboards: S["Starboard"][] };
+type StatsEntry = {
+  key: string;
+  channel_id: string | null;
+  metric: S["StatsChannel"]["metric"];
+  template: string;
+};
+type Draft = Settings & { serverStats: StatsEntry[]; starboards: S["Starboard"][] };
 
 const METRICS = ["members", "humans", "bots", "online", "roles", "channels", "boosts"] as const;
 const MAX_STATS_CHANNELS = 5;
 const MAX_STARBOARDS = 5;
 const BOARD_NAME = /^[a-z0-9_-]{1,32}$/;
 
+const isHungarianLocale = (override: string | null, serverLocale: string | null) => {
+  const effective = (override ?? serverLocale ?? "").toLowerCase();
+  return effective === "hu" || effective.startsWith("hu-");
+};
+
+const toStatsEntry = (stat: S["StatsChannel"]): StatsEntry => ({
+  key: stat.channel_id,
+  channel_id: stat.channel_id,
+  metric: stat.metric,
+  template: stat.template,
+});
+
 type Props = {
   guildId: string;
   settings: Settings;
+  serverLocale: string | null;
   stats: S["StatsChannel"][];
   starboards: S["Starboard"][];
   channels: S["GuildChannel"][];
@@ -80,17 +100,21 @@ const normalizeDraft = (draft: Draft) => ({
   join: { ...draft.join, message: draft.join.message || null },
   leave: { ...draft.leave, message: draft.leave.message || null },
   namedays: { ...draft.namedays, message: draft.namedays.message || null },
-  serverStats: Object.fromEntries(draft.serverStats.map((stat) => [stat.channel_id, stat])),
+  serverStats: draft.serverStats.map(({ channel_id, metric, template }) => ({ channel_id, metric, template })),
   starboards: Object.fromEntries(
     draft.starboards.map((board) => [board.name, { ...normalizeBoard(board), channel_ids: new Set(board.channel_ids ?? []) }]),
   ),
 });
 
 export default function ConfigurationPage(props: Props) {
-  const { guildId, settings, stats, starboards, channels, title, copy, common, unsaved, genericError } = props;
-  const form = useDirtyState<Draft>({ ...settings, serverStats: stats, starboards: starboards.map(normalizeBoard) }, normalizeDraft);
+  const { guildId, settings, serverLocale, stats, starboards, channels, title, copy, common, unsaved, genericError } = props;
+  const form = useDirtyState<Draft>(
+    { ...settings, serverStats: stats.map(toStatsEntry), starboards: starboards.map(normalizeBoard) },
+    normalizeDraft,
+  );
   const { draft, saved } = form;
   const action = useAction(genericError);
+  const showNamedays = isHungarianLocale(draft.locale, serverLocale);
 
   // Boards deleted here. A board that appeared on the server while the form was dirty is not in the draft either,
   // and must survive the save.
@@ -100,6 +124,14 @@ export default function ConfigurationPage(props: Props) {
     form.setDraft((current) => ({ ...current, [key]: value }));
   }
 
+  function setLocale(locale: string | null) {
+    form.setDraft((current) => ({
+      ...current,
+      locale,
+      ...(!isHungarianLocale(locale, serverLocale) && !saved.namedays.enabled ? { namedays: saved.namedays } : {}),
+    }));
+  }
+
   const messageChannels = channelOptions(channels, ["text", "news"]);
   // An empty box clears the stored message.
   const greeting = (value: Greeting) => ({ ...value, message: value.message || null });
@@ -107,6 +139,10 @@ export default function ConfigurationPage(props: Props) {
   function save() {
     const sent = draft;
     const changed = <K extends keyof Draft>(key: K) => !isEqual(sent[key], saved[key]);
+    const statsChanged = !isEqual(
+      sent.serverStats.map(({ channel_id, metric, template }) => ({ channel_id, metric, template })),
+      saved.serverStats.map(({ channel_id, metric, template }) => ({ channel_id, metric, template })),
+    );
     action.run(
       () =>
         saveConfigPageAction(guildId, {
@@ -114,14 +150,23 @@ export default function ConfigurationPage(props: Props) {
           ...(changed("locale") && { locale: sent.locale }),
           ...(changed("join") && { join: greeting(sent.join) }),
           ...(changed("leave") && { leave: greeting(sent.leave) }),
-          ...(changed("namedays") && { namedays: greeting(sent.namedays) }),
+          ...(changed("namedays") && (showNamedays || !sent.namedays.enabled) && { namedays: greeting(sent.namedays) }),
           ...(changed("suggestions") && { suggestions: sent.suggestions }),
-          ...(changed("serverStats") && { serverStats: sent.serverStats }),
+          ...(statsChanged && {
+            serverStats: sent.serverStats.map(({ channel_id, metric, template }) => ({
+              ...(channel_id ? { channel_id } : {}),
+              metric,
+              template,
+            })),
+          }),
           ...(changed("starboards") && { starboards: diffStarboards(saved.starboards, sent.starboards, removedBoards.current) }),
         }),
-      () => {
+      (data) => {
         removedBoards.current.clear();
-        form.markSaved(sent, sent);
+        const next: Draft = data.serverStats
+          ? { ...sent, serverStats: (data.serverStats.channels ?? []).map(toStatsEntry) }
+          : sent;
+        form.markSaved(next, sent);
       },
     );
   }
@@ -176,7 +221,7 @@ export default function ConfigurationPage(props: Props) {
           aria-label={copy.language}
           options={languageOptions}
           value={draft.locale}
-          onChange={(locale) => set("locale", locale)}
+          onChange={setLocale}
           placeholder={common.select}
           clearable
         />
@@ -193,11 +238,15 @@ export default function ConfigurationPage(props: Props) {
         </SubSection>
       </Section>
 
-      <Divider />
+      {showNamedays && (
+        <>
+          <Divider />
 
-      <Section id="namedays" title={copy.namedays} description={copy.namedaysDescription} action={greetingToggle("namedays", copy.namedays)}>
-        {greetingFields("namedays", 500, copy.namedayPlaceholder)}
-      </Section>
+          <Section id="namedays" title={copy.namedays} description={copy.namedaysDescription} action={greetingToggle("namedays", copy.namedays)}>
+            {greetingFields("namedays", 500, copy.namedayPlaceholder)}
+          </Section>
+        </>
+      )}
 
       <Divider />
 
@@ -270,29 +319,45 @@ function diffStarboards(saved: S["Starboard"][], draft: S["Starboard"][], remove
   };
 }
 
-function ServerStats({ stats, onChange, channels, copy, common }: Props & { onChange: (stats: S["StatsChannel"][]) => void }) {
+function ServerStats({
+  stats,
+  onChange,
+  channels,
+  copy,
+  common,
+}: Omit<Props, "stats"> & { stats: StatsEntry[]; onChange: (stats: StatsEntry[]) => void }) {
   const ui = useUiCopy();
-  const [channelId, setChannelId] = useState<string | null>(null);
+  const nextKey = useRef(0);
   const [picked, setPicked] = useState<S["StatsChannel"]["metric"] | null>(null);
   const [template, setTemplate] = useState("");
 
   const metric = picked ?? METRICS.find((item) => !stats.some((stat) => stat.metric === item)) ?? "members";
   const full = stats.length >= MAX_STATS_CHANNELS;
-  const channelName = (id: string) => channels.find((channel) => channel.id === id)?.name ?? id;
-  const voiceOptions = channels
-    .filter((channel) => channel.type === "voice" && !stats.some((stat) => stat.channel_id === channel.id))
-    .sort((a, b) => a.position - b.position)
-    .map((channel) => ({ value: channel.id, label: channel.name }));
+  const defaultTemplate = (m: S["StatsChannel"]["metric"]) => `${copy.metrics[m]}: {count}`;
+  const channelLabel = (stat: StatsEntry) => {
+    if (stat.channel_id) {
+      const existing = channels.find((channel) => channel.id === stat.channel_id);
+      if (existing) return existing.name;
+    }
+    return stat.template.replace("{count}", "…");
+  };
   const trimmedTemplate = template.trim();
   const missingCount = trimmedTemplate.length > 0 && !trimmedTemplate.includes("{count}");
-  // A reset can bring back the picked channel's counter, so the pick is checked against the free channels.
-  const free = voiceOptions.some((option) => option.value === channelId);
-  const canAdd = !full && free && trimmedTemplate.includes("{count}");
+  const canAdd = !full && !missingCount;
+  const unusedMetrics = METRICS.filter((item) => !stats.some((stat) => stat.metric === item));
+
+  function appendStat(targetMetric: S["StatsChannel"]["metric"], targetTemplate: string) {
+    if (full) return;
+    nextKey.current += 1;
+    onChange([
+      ...stats,
+      { key: `new:${nextKey.current}`, channel_id: null, metric: targetMetric, template: targetTemplate },
+    ]);
+  }
 
   function add() {
-    if (!canAdd || !channelId) return;
-    onChange([...stats, { channel_id: channelId, metric, template: trimmedTemplate }]);
-    setChannelId(null);
+    if (!canAdd) return;
+    appendStat(metric, trimmedTemplate || defaultTemplate(metric));
     setPicked(null);
     setTemplate("");
   }
@@ -303,7 +368,7 @@ function ServerStats({ stats, onChange, channels, copy, common }: Props & { onCh
         <DataTable
           aria-label={copy.serverStats}
           rows={stats}
-          rowKey={(stat) => stat.channel_id}
+          rowKey={(stat) => stat.key}
           columns={[
             {
               key: "channel",
@@ -311,7 +376,10 @@ function ServerStats({ stats, onChange, channels, copy, common }: Props & { onCh
               cell: (stat) => (
                 <span className="flex items-center gap-1.5">
                   <VolumeIcon className="size-3.5 text-text-muted" />
-                  {channelName(stat.channel_id)}
+                  <span>{channelLabel(stat)}</span>
+                  {!stat.channel_id && (
+                    <span className="rounded bg-fill px-1.5 py-0.5 text-[0.6875rem] text-text-muted">{copy.newChannelBadge}</span>
+                  )}
                 </span>
               ),
             },
@@ -324,8 +392,8 @@ function ServerStats({ stats, onChange, channels, copy, common }: Props & { onCh
               cell: (stat) => (
                 <button
                   type="button"
-                  aria-label={ui.remove.replace("{name}", channelName(stat.channel_id))}
-                  onClick={() => onChange(stats.filter((other) => other !== stat))}
+                  aria-label={ui.remove.replace("{name}", channelLabel(stat))}
+                  onClick={() => onChange(stats.filter((other) => other.key !== stat.key))}
                   className="text-text-muted hover:text-text"
                 >
                   <XIcon />
@@ -335,20 +403,31 @@ function ServerStats({ stats, onChange, channels, copy, common }: Props & { onCh
           ]}
         />
       )}
-      <Card>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <Field label={common.channel}>
-            <Select options={voiceOptions} value={channelId} onChange={setChannelId} placeholder={common.selectChannel} disabled={full} />
-          </Field>
-          <Field label={copy.metric}>
-            <Select
-              options={METRICS.map((item) => ({ value: item, label: copy.metrics[item] }))}
-              value={metric}
-              onChange={setPicked}
-              disabled={full}
-            />
-          </Field>
+      {!full && unusedMetrics.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs font-semibold text-text-nav">{copy.quickAddMetric}</span>
+          {unusedMetrics.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => appendStat(item, defaultTemplate(item))}
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-field-border bg-field-fill px-2.5 text-xs text-text-nav transition-colors hover:border-primary/60 hover:bg-fill hover:text-text"
+            >
+              <PlusIcon className="size-3" />
+              {copy.metrics[item]}
+            </button>
+          ))}
         </div>
+      )}
+      <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-[11rem_1fr]">
+        <Field label={copy.metric}>
+          <Select
+            options={METRICS.map((item) => ({ value: item, label: copy.metrics[item] }))}
+            value={metric}
+            onChange={setPicked}
+            disabled={full}
+          />
+        </Field>
         <Field label={copy.template} error={missingCount ? copy.templateCountError : undefined}>
           {/* The button sits in the input's row, so an error below doesn't move it. */}
           <div className="flex gap-2">
@@ -358,13 +437,13 @@ function ServerStats({ stats, onChange, channels, copy, common }: Props & { onCh
               onChange={setTemplate}
               onKeyDown={(event) => event.key === "Enter" && add()}
               maxLength={100}
-              placeholder={`${copy.metrics[metric]}: {count}`}
+              placeholder={defaultTemplate(metric)}
               disabled={full}
             />
             <AddButton onClick={add} disabled={!canAdd} />
           </div>
         </Field>
-      </Card>
+      </div>
       <p className="text-[0.6875rem] text-text-muted">{copy.metricsHint}</p>
     </Section>
   );
