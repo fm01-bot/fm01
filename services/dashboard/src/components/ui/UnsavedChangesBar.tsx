@@ -192,10 +192,10 @@ export function UnsavedChangesBar({
         aria-hidden={!dirty}
         inert={!dirty}
         data-highlighted={highlighted ? "true" : undefined}
-        className={`relative flex w-full max-w-[40rem] items-center justify-between gap-4 rounded-xl border px-4 py-2.5 transition-[opacity,translate,scale,background-color,border-color,box-shadow] duration-200 ease-out sm:gap-6 ${
+        className={`relative flex shadow-2xl w-full max-w-160 bg-bar items-center justify-between gap-4 rounded-xl border px-4 py-2.5 transition-[opacity,translate,scale,background-color,border-color,box-shadow] duration-200 ease-out sm:gap-6 ${
           highlighted
-            ? "border-[#f87171] bg-[#c93035] text-white ring-2 ring-[#f87171]/60 shadow-[0_0_28px_rgba(201,48,53,0.55)]"
-            : "border-white/10 bg-bar shadow-2xl"
+            ? "border-error bg-[#3b0909]!"
+            : "border-white/10"
         } ${
           dirty ? "pointer-events-auto translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-4 scale-[0.98] opacity-0"
         }`}
@@ -213,7 +213,7 @@ export function UnsavedChangesBar({
             type="button"
             onClick={onReset}
             disabled={saving}
-            className={`text-[0.8125rem] hover:underline disabled:opacity-50 ${highlighted ? "text-white" : "text-primary"}`}
+            className={`text-[0.8125rem] hover:underline disabled:opacity-50 text-primary`}
           >
             {copy.reset}
           </button>
