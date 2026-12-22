@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ProtectionPage from "@/components/guild/ProtectionPage";
+import { ProtectionSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi, resolveMembers } from "@/lib/api";
 import { parseAutoModSettings } from "@/lib/automod";
 import { getDictionary, isLocale } from "@/lib/i18n";
@@ -8,7 +9,7 @@ import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/protection">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ProtectionSkeleton />}>
       <Content params={params} />
     </Suspense>
   );

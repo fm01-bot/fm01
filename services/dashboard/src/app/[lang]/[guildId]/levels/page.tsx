@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import LevelingPage from "@/components/guild/LevelingPage";
+import { LevelingSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi, resolveMembers } from "@/lib/api";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/levels">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LevelingSkeleton />}>
       <Leveling params={params} />
     </Suspense>
   );

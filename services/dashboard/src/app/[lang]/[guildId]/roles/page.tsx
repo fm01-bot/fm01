@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import RolesPage from "@/components/guild/RolesPage";
+import { RolesSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi } from "@/lib/api";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/roles">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<RolesSkeleton />}>
       <Content params={params} />
     </Suspense>
   );

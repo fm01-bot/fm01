@@ -5,6 +5,7 @@ export * from "./DataTable";
 export * from "./Field";
 export * from "./Icons";
 export * from "./Select";
+export * from "./Skeleton";
 export * from "./Tooltip";
 export * from "./UnsavedChangesBar";
 export * from "./useAction";

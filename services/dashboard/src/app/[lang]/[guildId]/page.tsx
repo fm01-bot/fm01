@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import HomePage from "@/components/guild/HomePage";
+import { HomeSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi } from "@/lib/api";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<HomeSkeleton />}>
       <HomeContent params={params} />
     </Suspense>
   );

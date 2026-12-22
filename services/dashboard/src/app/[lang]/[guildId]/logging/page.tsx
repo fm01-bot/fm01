@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import LoggingPage from "@/components/guild/LoggingPage";
+import { LoggingSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi } from "@/lib/api";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/logging">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoggingSkeleton />}>
       <Content params={params} />
     </Suspense>
   );

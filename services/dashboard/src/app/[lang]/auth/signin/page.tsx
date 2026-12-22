@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import LanguageSelector from "@/components/LanguageSelector";
 import LegalLinks from "@/components/LegalLinks";
+import { SignInSkeleton } from "@/components/guild/Skeletons";
 import { signOut } from "@/lib/actions";
 import { getDictionary, isLocale } from "@/lib/i18n";
 
@@ -11,7 +12,7 @@ import { getDictionary, isLocale } from "@/lib/i18n";
  */
 export default function SignIn(props: PageProps<"/[lang]/auth/signin">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SignInSkeleton />}>
       <SignInContent {...props} />
     </Suspense>
   );

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import ServerSelection from "@/components/ServerSelection";
+import { ServerSelectionSkeleton } from "@/components/guild/Skeletons";
 import { ApiError, dashboardApi } from "@/lib/api";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
@@ -8,7 +9,7 @@ import { requireSession } from "@/lib/session";
 /** The signed-in home page: the server selection. Reads the session and guilds on every request. */
 export default function Home({ params }: PageProps<"/[lang]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ServerSelectionSkeleton />}>
       <HomeContent params={params} />
     </Suspense>
   );

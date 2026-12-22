@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import ModerationPage from "@/components/guild/ModerationPage";
+import { ModerationSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi, resolveMembers } from "@/lib/api";
 import { formatRelativeExpiry } from "@/lib/guilds";
 import { getDictionary, isLocale } from "@/lib/i18n";
@@ -9,7 +10,7 @@ import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/moderation">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ModerationSkeleton />}>
       <Content params={params} />
     </Suspense>
   );

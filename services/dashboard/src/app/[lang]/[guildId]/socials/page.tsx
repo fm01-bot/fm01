@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { SocialsSkeleton } from "@/components/guild/Skeletons";
 import SocialsPage from "@/components/guild/SocialsPage";
 import { dashboardApi } from "@/lib/api";
 import { getDictionary, isLocale } from "@/lib/i18n";
@@ -7,7 +8,7 @@ import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/socials">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SocialsSkeleton />}>
       <Content params={params} />
     </Suspense>
   );

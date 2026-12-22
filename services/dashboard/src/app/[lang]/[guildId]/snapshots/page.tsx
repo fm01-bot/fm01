@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { SnapshotsSkeleton } from "@/components/guild/Skeletons";
 import SnapshotsPage from "@/components/guild/SnapshotsPage";
 import { dashboardApi, resolveMembers } from "@/lib/api";
 import { formatShortDate } from "@/lib/guilds";
@@ -8,7 +9,7 @@ import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/snapshots">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SnapshotsSkeleton />}>
       <Snapshots params={params} />
     </Suspense>
   );

@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import GuildShell from "@/components/guild/GuildShell";
+import { GuildShellSkeleton } from "@/components/guild/Skeletons";
 import { ApiError, dashboardApi } from "@/lib/api";
 import { DOCS_URL } from "@/lib/config";
 import { getDictionary, isLocale } from "@/lib/i18n";
@@ -12,7 +13,7 @@ import { requireSession } from "@/lib/session";
  */
 export default function GuildLayout({ children, params }: { children: ReactNode; params: Promise<{ lang: string; guildId: string }> }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<GuildShellSkeleton />}>
       <GuildContent params={params}>{children}</GuildContent>
     </Suspense>
   );
