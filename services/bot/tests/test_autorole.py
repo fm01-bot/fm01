@@ -134,7 +134,6 @@ async def test_a_refused_grant_doesnt_stop_the_join_message():
 	member = make_member(guild)
 	member.add_roles.side_effect = discord.Forbidden(MagicMock(status=403), "Missing Permissions")
 	cog = JoinLeave(bot)
-	cog.format_message = MagicMock(return_value="hi")
 
 	await cog.on_member_join(member)
 

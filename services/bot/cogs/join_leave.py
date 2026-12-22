@@ -1,16 +1,12 @@
 from __future__ import annotations
 
-import datetime
 import logging
 from typing import TYPE_CHECKING
 
 import discord
-from args.channel import convert_to_custom_channel
-from args.guild import Guild
-from args.member import Member
 from cogs.defense import Defense
 from discord.ext import commands
-from helpers.formatting import SafeFormatter
+from helpers.formatting import format_member_template
 
 from api import AUTOROLE_SETTING, AutoRoles, GreetingConfig, GreetingKind, GreetingUpdate
 
@@ -79,33 +75,6 @@ class JoinLeave(commands.Cog, name="JoinLeave"):
 		self.leave: GuildSetting[GreetingConfig | None] = greeting_setting(client.settings, client.api, "leave")
 		self.autorole: GuildSetting[AutoRoles] = autorole_setting(client.settings, client.api)
 
-	def format_message(
-		self, template: str, member: discord.Member, channel: discord.abc.Messageable | None = None
-	) -> str:
-		try:
-			member_arg = Member.from_member(member)
-			guild_arg = Guild.from_guild(member.guild) if member.guild else None
-			channel_arg = (
-				convert_to_custom_channel(channel)
-				if isinstance(channel, (discord.abc.GuildChannel, discord.Thread))
-				else None
-			)
-			return SafeFormatter().format(
-				template,
-				member=member_arg,
-				user=member_arg,
-				author=member_arg,
-				guild=guild_arg,
-				server=guild_arg,
-				channel=channel_arg,
-				now=datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
-				username=member.name,
-				member_count=member.guild.member_count if member.guild else 1,
-			)
-		except Exception as e:
-			logger.warning(f"Failed to format member event template '{template}': {e}")
-			return template
-
 	async def _greet(self, kind: GreetingKind, cfg: GreetingConfig | None, member: discord.Member) -> None:
 		"""Sends the join or leave message for ``member``, if the guild has one configured and enabled."""
 		if not cfg or not cfg.enabled or not cfg.channel_id or not cfg.message:
@@ -114,7 +83,7 @@ class JoinLeave(commands.Cog, name="JoinLeave"):
 		if not isinstance(channel, discord.abc.Messageable):
 			return
 		try:
-			await channel.send(self.format_message(cfg.message, member, channel=channel))
+			await channel.send(format_member_template(cfg.message, member, channel=channel))
 		except discord.HTTPException:
 			logger.debug(f"Failed to send {kind} message in {cfg.channel_id} for guild {member.guild.id}")
 

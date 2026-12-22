@@ -196,9 +196,9 @@ def setup_defense_subcommands(parent_node: CLINode) -> CLINode:
 
 	# --- Auto-nickname ---
 	an_node = root.create_subcommand("autonick", description="Configure role-based auto-nicknames.")
-	an_set = an_node.create_subcommand("set", description="Set a nickname template for a role (e.g. '[VIP] {name}').")
+	an_set = an_node.create_subcommand("set", description="Set a nickname template for a role (e.g. '[VIP] {user}').")
 	an_set.add_argument("role", required=True, help="Role mention, ID, or name")
-	an_set.add_argument("template", required=True, help="Nickname template using {name}, {display_name}, {role}")
+	an_set.add_argument("template", required=True, help="Nickname template using {user}, {user.name}, {role}, {guild}")
 
 	async def an_set_cb(ctx: Context, role: str | None = None, template: str | None = None, **kwargs: Any):
 		assert ctx.guild is not None and template is not None

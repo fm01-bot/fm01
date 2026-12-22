@@ -171,7 +171,7 @@ export default function ConfigurationPage(props: Props) {
     );
   }
 
-  function greetingFields(key: "join" | "leave" | "namedays", maxLength: number, placeholder: string) {
+  function greetingFields(key: "join" | "leave" | "namedays", maxLength: number, placeholder: string, hint?: string) {
     const value = draft[key];
     return (
       <>
@@ -183,7 +183,7 @@ export default function ConfigurationPage(props: Props) {
             placeholder={common.selectChannel}
           />
         </Field>
-        <Field label={common.message}>
+        <Field label={common.message} hint={hint}>
           <TextArea value={value.message} onChange={(message) => set(key, { ...value, message })} maxLength={maxLength} placeholder={placeholder} />
         </Field>
       </>
@@ -231,10 +231,10 @@ export default function ConfigurationPage(props: Props) {
 
       <Section id="greetings" title={copy.greetings} description={copy.greetingsDescription}>
         <SubSection title={copy.joinMessage} action={greetingToggle("join", copy.joinMessage)}>
-          {greetingFields("join", 2000, copy.joinPlaceholder)}
+          {greetingFields("join", 2000, copy.joinPlaceholder, copy.greetingPlaceholders)}
         </SubSection>
         <SubSection title={copy.leaveMessage} action={greetingToggle("leave", copy.leaveMessage)}>
-          {greetingFields("leave", 2000, copy.leavePlaceholder)}
+          {greetingFields("leave", 2000, copy.leavePlaceholder, copy.greetingPlaceholders)}
         </SubSection>
       </Section>
 

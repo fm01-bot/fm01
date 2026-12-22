@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import discord
 from discord.ext import commands
-from helpers.formatting import SafeFormatter
+from helpers.formatting import format_member_template
 from helpers.scheduler import is_guild_on_shard
 from PIL import Image, ImageDraw, ImageFont
 
@@ -403,13 +403,7 @@ class Defense(commands.Cog, name="Defense"):
 			return
 		highest = max(matching_roles, key=lambda r: r.position)
 		template = rule_by_role[highest.id]
-		formatted = SafeFormatter().format(
-			template,
-			name=member.name,
-			display_name=member.display_name,
-			global_name=member.global_name or member.name,
-			role=highest.name,
-		)[:32]
+		formatted = format_member_template(template, member, role=highest, ignore_nickname=True)[:32]
 		if not formatted or formatted == member.nick:
 			return
 		reason = await self._text("defense.autonick.reason", guild, "Auto-nickname rule")
