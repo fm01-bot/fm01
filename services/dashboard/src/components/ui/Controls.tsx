@@ -74,6 +74,8 @@ type NumberStepperProps = {
   step?: number;
   /** Decimal places shown and kept: `1` shows `1.0`. */
   precision?: number;
+  /** Shows `1` and `0.5` instead of `1.00` and `0.50`. */
+  trimZeros?: boolean;
   /** An empty box means `null`, explained by `placeholder` (such as "Any age"). */
   nullable?: boolean;
   placeholder?: string;
@@ -83,7 +85,7 @@ type NumberStepperProps = {
 };
 
 export function NumberStepper(props: NumberStepperProps) {
-  const { value, onChange, min = -Infinity, max = Infinity, step = 1, precision = 0, nullable, disabled } = props;
+  const { value, onChange, min = -Infinity, max = Infinity, step = 1, precision = 0, trimZeros, nullable, disabled } = props;
   const field = useField();
   const copy = useUiCopy();
   // What is being typed. `null` shows the value, formatted.
@@ -120,7 +122,7 @@ export function NumberStepper(props: NumberStepperProps) {
         aria-describedby={field?.describedBy}
         aria-invalid={field?.invalid || undefined}
         inputMode={precision ? "decimal" : "numeric"}
-        value={text ?? (value === null ? "" : value.toFixed(precision))}
+        value={text ?? (value === null ? "" : trimZeros ? String(value) : value.toFixed(precision))}
         placeholder={props.placeholder}
         disabled={disabled}
         onChange={(event) => type(event.target.value)}

@@ -42,6 +42,7 @@ import {
 } from "@/lib/automod";
 import type { FeatureUpdate } from "@/lib/api";
 import type { MemberSummary } from "@/lib/dev-preview";
+import { amountRange, pickUnit, toAmount, toSeconds, UNIT_SECONDS, type DurationUnit } from "@/lib/duration";
 import { isEqual } from "@/lib/equal";
 import { saveProtectionPageAction } from "@/lib/guild-actions";
 import { formatNumber } from "@/lib/guilds";
@@ -389,6 +390,70 @@ function autoModOps(saved: AutoModForm, next: AutoModForm): NonNullable<Paramete
 
 const BYPASS_CHANNEL_TYPES = ["text", "news", "voice", "category"];
 
+type Rules = AutoModSettings["rules"];
+export type SetRule = <F extends AutoModFeature>(feature: F, patch: Partial<Rules[F]>) => void;
+
+/** One filter's own settings. */
+export function AutoModRuleInputs({ feature, rules, setRule, copy }: { feature: AutoModFeature; rules: Rules; setRule: SetRule; copy: Copy }) {
+  switch (feature) {
+    case "phrase":
+      return (
+        <TagInput
+          aria-label={copy.features.phrase}
+          value={rules.phrase.phrases}
+          onChange={(phrases) => setRule("phrase", { phrases })}
+          placeholder={copy.addPhrase}
+          max={500}
+        />
+      );
+    case "link":
+    case "invite":
+      return (
+        <Field label={feature === "link" ? copy.allowedDomains : copy.allowedServers}>
+          <TagInput
+            value={rules[feature].allowlist}
+            onChange={(allowlist) => setRule(feature, { allowlist })}
+            placeholder={feature === "link" ? copy.addDomain : copy.addServer}
+            max={500}
+          />
+        </Field>
+      );
+    case "spam":
+      return (
+        <div className="grid grid-cols-2 gap-2.5">
+          <Field label={copy.maxMessages}>
+            <NumberStepper
+              min={2}
+              max={100}
+              value={rules.spam.max_messages}
+              onChange={(n) => n !== null && setRule("spam", { max_messages: n })}
+            />
+          </Field>
+          <Field label={copy.within}>
+            <NumberStepper
+              min={1}
+              max={300}
+              value={rules.spam.window_seconds}
+              onChange={(n) => n !== null && setRule("spam", { window_seconds: n })}
+            />
+          </Field>
+        </div>
+      );
+    case "mention":
+    case "lines":
+      return (
+        <Field label={feature === "mention" ? copy.maxMentions : copy.maxLines}>
+          <NumberStepper
+            min={1}
+            max={feature === "mention" ? 100 : 200}
+            value={rules[feature].limit}
+            onChange={(n) => n !== null && setRule(feature, { limit: n })}
+          />
+        </Field>
+      );
+  }
+}
+
 function AutoMod({
   draft,
   saved,
@@ -427,67 +492,6 @@ function AutoMod({
   }
   function setBypass(patch: Partial<typeof global>) {
     update((s) => ({ ...s, bypasses: { ...s.bypasses, global: { ...s.bypasses.global, ...patch } } }));
-  }
-
-  function inputs(feature: AutoModFeature) {
-    const { rules } = settings;
-    switch (feature) {
-      case "phrase":
-        return (
-          <TagInput
-            aria-label={copy.features.phrase}
-            value={rules.phrase.phrases}
-            onChange={(phrases) => setRule("phrase", { phrases })}
-            placeholder={copy.addPhrase}
-            max={500}
-          />
-        );
-      case "link":
-      case "invite":
-        return (
-          <Field label={feature === "link" ? copy.allowedDomains : copy.allowedServers}>
-            <TagInput
-              value={rules[feature].allowlist}
-              onChange={(allowlist) => setRule(feature, { allowlist })}
-              placeholder={feature === "link" ? copy.addDomain : copy.addServer}
-              max={500}
-            />
-          </Field>
-        );
-      case "spam":
-        return (
-          <div className="grid grid-cols-2 gap-2.5">
-            <Field label={copy.maxMessages}>
-              <NumberStepper
-                min={2}
-                max={100}
-                value={rules.spam.max_messages}
-                onChange={(n) => n !== null && setRule("spam", { max_messages: n })}
-              />
-            </Field>
-            <Field label={copy.within}>
-              <NumberStepper
-                min={1}
-                max={300}
-                value={rules.spam.window_seconds}
-                onChange={(n) => n !== null && setRule("spam", { window_seconds: n })}
-              />
-            </Field>
-          </div>
-        );
-      case "mention":
-      case "lines":
-        return (
-          <Field label={feature === "mention" ? copy.maxMentions : copy.maxLines}>
-            <NumberStepper
-              min={1}
-              max={feature === "mention" ? 100 : 200}
-              value={rules[feature].limit}
-              onChange={(n) => n !== null && setRule(feature, { limit: n })}
-            />
-          </Field>
-        );
-    }
   }
 
   const categories = new Set(channels.filter((c) => c.type === "category").map((c) => c.id));
@@ -530,7 +534,7 @@ function AutoMod({
                 onChange={(enabled) => setRule(feature, { enabled })}
               />
             </div>
-            {inputs(feature)}
+            <AutoModRuleInputs feature={feature} rules={settings.rules} setRule={setRule} copy={copy} />
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               <Checkbox checked={action.delete} onChange={(value) => setAction(feature, { delete: value })}>
                 {copy.deleteMessage}
@@ -629,25 +633,8 @@ const CASE_TYPE_OPTIONS = [
   { value: 5, key: "softban" },
 ] as const;
 
-type DurationUnit = keyof Copy["units"];
-
-const UNIT_SECONDS: Record<DurationUnit, number> = {
-  minutes: 60,
-  hours: 3_600,
-  days: 86_400,
-  weeks: 604_800,
-};
-
 const WINDOW_UNITS: readonly DurationUnit[] = ["minutes", "hours", "days", "weeks"];
 const MUTE_UNITS: readonly DurationUnit[] = ["minutes", "hours", "days"];
-
-function pickUnit(seconds: number | null, units: readonly DurationUnit[], fallback: DurationUnit): DurationUnit {
-  if (seconds === null) return fallback;
-  for (let i = units.length - 1; i >= 0; i--) {
-    if (seconds % UNIT_SECONDS[units[i]] === 0) return units[i];
-  }
-  return "minutes";
-}
 
 function DurationInput({
   seconds,
@@ -668,38 +655,33 @@ function DurationInput({
   defaultUnit: DurationUnit;
   labels: Copy["units"];
 }) {
-  const [unit, setUnit] = useState<DurationUnit>(() => pickUnit(seconds, units, defaultUnit));
-  const preferred = units.includes(unit) ? unit : defaultUnit;
-  const effectiveUnit =
-    seconds !== null && seconds % UNIT_SECONDS[preferred] !== 0 ? pickUnit(seconds, units, defaultUnit) : preferred;
-  const unitSec = UNIT_SECONDS[effectiveUnit];
-  const maxAmount = Math.max(1, Math.floor(maxSeconds / unitSec));
-  const amount = seconds === null ? null : Math.max(1, Math.round(seconds / unitSec));
+  // A saved duration opens in its largest whole unit: 12 hours, not 0.5 days.
+  const [chosen, setChosen] = useState<DurationUnit>(
+    () => (seconds !== null && units.findLast((u) => seconds % UNIT_SECONDS[u] === 0)) || defaultUnit,
+  );
+  const unit = pickUnit(seconds, units, units.includes(chosen) ? chosen : defaultUnit);
+  const amount = seconds === null ? null : toAmount(seconds, unit);
 
   return (
-    <div className="grid grid-cols-[1fr_7.5rem] gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-2">
       <NumberStepper
-        min={1}
-        max={maxAmount}
+        {...amountRange(unit, maxSeconds)}
+        precision={2}
+        trimZeros
         nullable={nullable}
         placeholder={placeholder}
         value={amount}
-        onChange={(next) => {
-          if (next === null) onChange(nullable ? null : unitSec);
-          else onChange(Math.min(maxSeconds, next * unitSec));
-        }}
+        onChange={(next) => onChange(next === null ? null : toSeconds(next, unit))}
       />
       <Select
         options={units.map((u) => ({ value: u, label: labels[u] }))}
-        value={effectiveUnit}
-        onChange={(nextUnit) => {
-          if (!nextUnit) return;
-          setUnit(nextUnit);
-          if (amount !== null) {
-            const nextSec = UNIT_SECONDS[nextUnit];
-            const clamped = Math.min(Math.floor(maxSeconds / nextSec), amount);
-            onChange(Math.max(1, clamped) * nextSec);
-          }
+        value={unit}
+        onChange={(next) => {
+          if (!next) return;
+          setChosen(next);
+          if (amount === null) return;
+          const { min, max } = amountRange(next, maxSeconds);
+          onChange(toSeconds(Math.min(max, Math.max(min, amount)), next));
         }}
       />
     </div>

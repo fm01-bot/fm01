@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { caseFlags, caseFromFlags, parseAutoModSettings, quoteLargeSnowflakeInts } from "../automod.ts";
+import { amountRange, pickUnit, toAmount, toSeconds } from "../duration.ts";
 import { isEqual } from "../equal.ts";
 import { isSnowflake, roleColorHex, sortGuilds } from "../guilds.ts";
 import { levelProgressFromTotalXp, totalXpForLevel } from "../leveling.ts";
@@ -121,4 +122,16 @@ test("allUndoneChecksDismissed only hides the badge when every unmet check is di
     allUndoneChecksDismissed({ ...unmet, is_setup: true, single_admin_role: true, everyone_no_external_apps: true }, []),
     false,
   );
+});
+
+test("durations take decimals and keep the unit they were typed in", () => {
+  const units = ["minutes", "hours", "days", "weeks"] as const;
+  assert.equal(toSeconds(0.5, "days"), 43_200);
+  assert.equal(toAmount(43_200, "days"), 0.5);
+  assert.equal(pickUnit(43_200, units, "days"), "days");
+  assert.equal(pickUnit(toSeconds(0.33, "days"), units, "days"), "days");
+  // One hour is not a two-decimal number of days.
+  assert.equal(pickUnit(3_600, units, "days"), "hours");
+  for (const unit of units) assert.ok(toSeconds(amountRange(unit, 31_536_000).min, unit) >= 60);
+  assert.ok(toSeconds(amountRange("weeks", 31_536_000).max, "weeks") <= 31_536_000);
 });
