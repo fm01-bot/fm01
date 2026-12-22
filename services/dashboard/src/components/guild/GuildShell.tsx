@@ -5,7 +5,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { NAV_ICONS } from "@/components/guild/nav-icons";
-import { DocsIcon, MenuIcon, PanelLeftCloseIcon, ServersIcon, UiCopyProvider, UnsavedGuardProvider, XIcon, type UiCopyValues } from "@/components/ui";
+import {
+  DocsIcon,
+  MenuIcon,
+  PanelLeftCloseIcon,
+  ServersIcon,
+  shakeElement,
+  UiCopyProvider,
+  UnsavedGuardProvider,
+  XIcon,
+  type UiCopyValues,
+} from "@/components/ui";
 import { guildIconUrl } from "@/lib/avatar";
 import { GUILD_MODULES, type GuildSection } from "@/lib/guild-modules";
 import type { Dictionary } from "@/lib/i18n";
@@ -47,11 +57,7 @@ export default function GuildShell({ children, ...props }: GuildShellProps) {
   useEffect(() => drawer.current?.close(), [segment]);
 
   const shakeShell = useCallback(() => {
-    const el = shellRef.current;
-    if (!el) return;
-    el.classList.remove("fm-shake");
-    void el.offsetWidth;
-    el.classList.add("fm-shake");
+    shakeElement(shellRef.current);
   }, []);
 
   const activeOverride = override && override.forDesktop === isDesktop ? override.collapsed : null;

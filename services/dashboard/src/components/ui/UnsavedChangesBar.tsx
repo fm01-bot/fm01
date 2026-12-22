@@ -3,6 +3,31 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { isEqual } from "@/lib/equal";
 
+const activeShakes = new WeakMap<HTMLElement, Animation>();
+
+/**
+ * Shakes an element horizontally using `left` (never `transform`, so `position: fixed` descendants stay anchored).
+ * Uses Web Animations API so repeated clicks restart cleanly in every browser, including Gecko/Firefox.
+ */
+export function shakeElement(el: HTMLElement | null) {
+  if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  activeShakes.get(el)?.cancel();
+  const animation = el.animate(
+    [
+      { left: "0px" },
+      { left: "-4px", offset: 0.12 },
+      { left: "6px", offset: 0.25 },
+      { left: "-7px", offset: 0.4 },
+      { left: "7px", offset: 0.55 },
+      { left: "-5px", offset: 0.72 },
+      { left: "3px", offset: 0.86 },
+      { left: "0px" },
+    ],
+    { duration: 380, easing: "ease-in-out" },
+  );
+  activeShakes.set(el, animation);
+}
+
 type GuardContextValue = {
   setDirty: (dirty: boolean) => void;
   highlighted: boolean;
@@ -74,7 +99,7 @@ export function UnsavedGuardProvider({
       timerRef.current = window.setTimeout(() => {
         timerRef.current = null;
         setHighlighted(false);
-      }, 750);
+      }, 900);
     }
 
     window.addEventListener("beforeunload", onBeforeUnload);
@@ -141,23 +166,21 @@ export function UnsavedChangesBar({
   onSave: () => void;
 }) {
   const guard = useContext(UnsavedGuardContext);
+  const setDirty = guard?.setDirty;
   const barRef = useRef<HTMLDivElement>(null);
   const seenNudge = useRef(guard?.nudgeCount ?? 0);
 
+  // Depend on the stable `setDirty` callback (not `guard`), so highlighting doesn't fire cleanup and clear itself.
   useEffect(() => {
-    guard?.setDirty(dirty);
-    return () => guard?.setDirty(false);
-  }, [guard, dirty]);
+    setDirty?.(dirty);
+    return () => setDirty?.(false);
+  }, [setDirty, dirty]);
 
   useEffect(() => {
     const count = guard?.nudgeCount ?? 0;
     if (count === seenNudge.current) return;
     seenNudge.current = count;
-    const el = barRef.current;
-    if (!el) return;
-    el.classList.remove("fm-shake");
-    void el.offsetWidth;
-    el.classList.add("fm-shake");
+    shakeElement(barRef.current);
   }, [guard?.nudgeCount]);
 
   const highlighted = dirty && !!guard?.highlighted;
@@ -171,7 +194,7 @@ export function UnsavedChangesBar({
         data-highlighted={highlighted ? "true" : undefined}
         className={`relative flex w-full max-w-[40rem] items-center justify-between gap-4 rounded-xl border px-4 py-2.5 transition-[opacity,translate,scale,background-color,border-color,box-shadow] duration-200 ease-out sm:gap-6 ${
           highlighted
-            ? "border-error bg-[#2a1518] ring-2 ring-error/45 shadow-[0_0_24px_rgba(248,113,113,0.35)]"
+            ? "border-[#f87171] bg-[#c93035] text-white ring-2 ring-[#f87171]/60 shadow-[0_0_28px_rgba(201,48,53,0.55)]"
             : "border-white/10 bg-bar shadow-2xl"
         } ${
           dirty ? "pointer-events-auto translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-4 scale-[0.98] opacity-0"
@@ -180,13 +203,18 @@ export function UnsavedChangesBar({
         <div className="min-w-0 text-[0.8125rem] font-semibold">
           <p>{copy.message}</p>
           {dirty && error && (
-            <p role="alert" className="font-normal text-error">
+            <p role="alert" className={`font-normal ${highlighted ? "text-white/90" : "text-error"}`}>
               {error}
             </p>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <button type="button" onClick={onReset} disabled={saving} className="text-[0.8125rem] text-primary hover:underline disabled:opacity-50">
+          <button
+            type="button"
+            onClick={onReset}
+            disabled={saving}
+            className={`text-[0.8125rem] hover:underline disabled:opacity-50 ${highlighted ? "text-white" : "text-primary"}`}
+          >
             {copy.reset}
           </button>
           <button
