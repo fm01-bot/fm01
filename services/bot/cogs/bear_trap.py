@@ -17,7 +17,7 @@ from typing import Any
 import discord
 from cogs.mod.cases import Case, CaseStore, Softban
 from core import Bot
-from core.api import ApiClient, ApiUnavailable
+from core.api import ApiClient, ApiUnavailable, api_actor
 from core.context import VALID_SEND_KWARGS
 from core.settings import GuildSetting, GuildSettings
 from discord.ext import commands
@@ -178,10 +178,11 @@ class BearTrap(commands.Cog, name="BearTrap"):
 
 	def _spawn(self, coro: Awaitable[Any]) -> None:
 		async def runner() -> None:
-			try:
-				await coro
-			except Exception:
-				logger.exception("Bear trap background task failed")
+			with api_actor(None):
+				try:
+					await coro
+				except Exception:
+					logger.exception("Bear trap background task failed")
 
 		task = asyncio.create_task(runner())
 		self._background.add(task)

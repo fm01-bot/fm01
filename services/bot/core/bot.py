@@ -21,7 +21,7 @@ from discord.utils import MISSING
 from helpers import custom_response, seconds_to_text
 
 from core import Command, Context, SlashCommandLocalizer, slash_localization, update_slash_localizations
-from core.api import ApiClient, ApiUnavailable
+from core.api import ApiClient, ApiUnavailable, api_actor
 from core.blacklist import Blacklist, Blacklisted
 from core.clustering import (
 	ClusterConfig,
@@ -64,6 +64,12 @@ def discover_cogs(directory: Path) -> list[str]:
 	return sorted(names)
 
 
+class _ActorCommandTree(app_commands.CommandTree[Any]):
+	async def _call(self, interaction: discord.Interaction) -> None:
+		with api_actor(interaction.user.id):
+			await super()._call(interaction)
+
+
 class Bot(commands.AutoShardedBot):
 	def __init__(self, config: Config):
 		self.config = config
@@ -91,6 +97,7 @@ class Bot(commands.AutoShardedBot):
 
 		super().__init__(
 			command_prefix=Bot.fetch_prefix,
+			tree_cls=_ActorCommandTree,
 			heartbeat_timeout=150.0,
 			intents=intents,
 			case_insensitive=False,
@@ -167,6 +174,11 @@ class Bot(commands.AutoShardedBot):
 
 	async def get_context(self, origin: discord.Message | discord.Interaction, /, *, cls=None) -> Any:
 		return await super().get_context(origin, cls=Context)
+
+	async def invoke(self, ctx: commands.Context[Any], /) -> None:
+		"""Run a prefix or hybrid text command with its author bound as the Internal API actor."""
+		with api_actor(ctx.author.id):
+			await super().invoke(ctx)
 
 	def add_command(self, command: commands.Command[Any, ..., Any], /) -> None:
 		"""Add a command, plus a top-level `FullAliasCommand` for each full alias in its tree.
