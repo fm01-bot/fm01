@@ -4065,7 +4065,13 @@
         "embeds": [
           {
             "color": 6656243,
-            "description": "Kicked {kick.user.mention} for {kick.reason}.",
+            "description": "Kicked {kick.user.mention}.",
+            "fields": [
+              {
+                "name": "Reason",
+                "value": "{kick.reason}"
+              }
+            ],
             "footer": {
               "text": "{kick.id}"
             },
