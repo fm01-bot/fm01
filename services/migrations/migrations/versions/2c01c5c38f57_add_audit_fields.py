@@ -1,7 +1,7 @@
 """add_audit_fields
 
 Revision ID: 2c01c5c38f57
-Revises: b2c3d4e5f602
+Revises: c7d1e0a4b812
 Create Date: 2026-12-11 10:37:40.371365
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "2c01c5c38f57"
-down_revision: str | Sequence[str] | None = "b2c3d4e5f602"
+down_revision: str | Sequence[str] | None = "c7d1e0a4b812"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -30,6 +30,8 @@ AUDIT_TABLES: dict[str, frozenset[str]] = {
 	"automod_config": _NONE,
 	"ticket_config": _NONE,
 	"mod_config": _NONE,
+	"case_escalation_config": _NONE,
+	"case_escalation_rules": _NONE,
 	"bear_trap": _NONE,
 	"suggestion_config": _NONE,
 	"server_defense": _NONE,

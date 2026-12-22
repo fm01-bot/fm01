@@ -24,6 +24,8 @@ AUDITED_TABLES = frozenset(
 		"automod_config",
 		"ticket_config",
 		"mod_config",
+		"case_escalation_config",
+		"case_escalation_rules",
 		"bear_trap",
 		"suggestion_config",
 		"server_defense",
@@ -145,7 +147,7 @@ def test_audit_fields_on_target_tables(
 			"SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
 		)
 	}
-	assert len(AUDITED_TABLES) == 40
+	assert len(AUDITED_TABLES) == 42
 	assert len(EXCLUDED_TABLES) == 4
 	assert public_tables == AUDITED_TABLES | EXCLUDED_TABLES
 
