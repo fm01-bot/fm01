@@ -6,10 +6,9 @@ on:
       - main
     paths:
       - services/dashboard/**
-      # The dashboard's API types are generated from these.
-      - services/api/app/**
+      # The API's OpenAPI schema generates the dashboard's types, so an API change can break the build.
+      - services/api/**
       - shared/schemas/**
-      # Its texts, and the bot's default AutoMod reasons.
       - shared/localization/dashboard/**
       - shared/localization/responses/**
       - .github/workflows/dashboard-ci.yml
@@ -23,7 +22,7 @@ concurrency:
 
 jobs:
   check:
-    name: Types, lint, tests & build
+    name: Lint, tests & build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -39,6 +38,11 @@ jobs:
         with:
           enable-cache: true
           working-directory: services/api
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
