@@ -23,7 +23,7 @@ import {
 import { isEqual } from "@/lib/equal";
 import { saveQuickSettingsAction } from "@/lib/guild-actions";
 import type { Dictionary } from "@/lib/i18n";
-import { BOT_LANGUAGES } from "@/lib/locales";
+import { BOT_LANGUAGES, serverDefaultLanguage } from "@/lib/locales";
 import {
   readDismissedChecks,
   SETUP_CHECKS,
@@ -83,6 +83,7 @@ type Settings = {
 type Props = {
   guildId: string;
   settings: Settings;
+  serverLocale: string | null;
   setup: S["GuildSetupStatus"];
   channels: S["GuildChannel"][];
   roles: S["GuildRole"][];
@@ -94,7 +95,7 @@ type Props = {
   genericError: string;
 };
 
-export default function HomePage({ guildId, settings, setup, channels, roles, title, sections, copy, common, unsaved, genericError }: Props) {
+export default function HomePage({ guildId, settings, serverLocale, setup, channels, roles, title, sections, copy, common, unsaved, genericError }: Props) {
   const form = useDirtyState(settings, (value) => ({ ...value, roleIds: new Set(value.roleIds) }));
   const { draft, saved } = form;
   const action = useAction(genericError);
@@ -127,7 +128,13 @@ export default function HomePage({ guildId, settings, setup, channels, roles, ti
             <TextInput value={draft.prefix} onChange={(prefix) => set({ prefix })} maxLength={10} />
           </Field>
           <Field label={copy.language}>
-            <Select options={languageOptions} value={draft.locale} onChange={(locale) => set({ locale })} placeholder={common.select} clearable />
+            <Select
+              options={languageOptions}
+              value={draft.locale}
+              onChange={(locale) => set({ locale })}
+              placeholder={serverDefaultLanguage(serverLocale, common.serverDefaultLanguage)}
+              clearable
+            />
           </Field>
         </div>
         <Field label={copy.loggingChannel}>

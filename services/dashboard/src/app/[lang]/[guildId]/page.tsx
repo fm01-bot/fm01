@@ -43,6 +43,7 @@ async function HomeContent({ params }: Pick<PageProps<"/[lang]/[guildId]">, "par
         automodEnabled: automod.enabled,
         whitelistEnabled: defense.whitelist?.enabled ?? false,
       }}
+      serverLocale={locale.server_locale ?? null}
       setup={setup}
       channels={channels}
       roles={roles}

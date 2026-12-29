@@ -16,6 +16,7 @@
     "selectRole": "Válassz rangot…",
     "selectMember": "Válassz tagot…",
     "select": "Válassz…",
+    "serverDefaultLanguage": "Szerver alapértelmezett ({language})",
     "pickEmoji": "Válassz emojit…",
     "addChannel": "Csatorna hozzáadása…",
     "addRole": "Rang hozzáadása…",

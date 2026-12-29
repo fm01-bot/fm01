@@ -16,6 +16,7 @@
     "selectRole": "Select a role…",
     "selectMember": "Select a member…",
     "select": "Select…",
+    "serverDefaultLanguage": "Server default ({language})",
     "pickEmoji": "Pick an emoji…",
     "addChannel": "Add channel…",
     "addRole": "Add role…",
