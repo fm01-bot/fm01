@@ -131,7 +131,7 @@ async def test_dashboard_namedays_requires_hungarian_community_guild(api, discor
 		json={
 			"channels": [
 				{"channel_id": "100", "metric": "members", "template": "Members: {count}"},
-				{"metric": "online", "template": "Online: {count}"},
+				{"metric": "humans", "template": "Humans: {count}"},
 			]
 		},
 		headers=auth,
@@ -144,10 +144,55 @@ async def test_dashboard_namedays_requires_hungarian_community_guild(api, discor
 	assert len(discord.created_channels) == 1
 	assert discord.created_channels[0]["id"] == created_id
 	assert discord.created_channels[0]["type"] == 2
-	assert discord.created_channels[0]["name"] == "Online: 0"
+	assert discord.created_channels[0]["name"] == "Humans: 0"
 	assert discord.created_channels[0]["permission_overwrites"] == [{"id": str(GUILD), "type": 0, "deny": str(1 << 20)}]
 
 	# Dashboard GET /settings/locale includes the guild's Discord preferred_locale.
 	loc = await api.client.get(f"/dashboard/guilds/{GUILD}/settings/locale", headers=auth)
 	assert loc.status_code == 200
 	assert loc.json() == {"locale": None, "server_locale": "hu"}
+
+
+async def test_online_metric_rejected_and_legacy_rows_skipped(api, discord):
+	auth = await _sign_in(api)
+	legacy_body = {"channels": [{"channel_id": "101", "metric": "online", "template": "Online: {count}"}]}
+
+	dash_put = await api.client.put(
+		f"/dashboard/guilds/{GUILD}/settings/server-stats",
+		json=legacy_body,
+		headers=auth,
+	)
+	assert dash_put.status_code == 422
+
+	internal_put = await api.client.put(
+		f"/internal/guilds/{GUILD}/settings/server-stats",
+		json=legacy_body,
+		headers=api.internal,
+	)
+	assert internal_put.status_code == 422
+
+	await api.db.executemany(
+		"INSERT INTO server_stats_channels (guild_id, channel_id, metric, template) VALUES ($1, $2, $3, $4)",
+		[
+			(GUILD, 101, "online", "Online: {count}"),
+			(GUILD, 102, "humans", "Humans: {count}"),
+			(GUILD + 1, 103, "online", "Online: {count}"),
+		],
+	)
+
+	expected_guild = {"channels": [{"channel_id": "102", "metric": "humans", "template": "Humans: {count}"}]}
+	internal_get = await api.client.get(f"/internal/guilds/{GUILD}/settings/server-stats", headers=api.internal)
+	assert internal_get.status_code == 200
+	assert internal_get.json() == expected_guild
+
+	dash_get = await api.client.get(f"/dashboard/guilds/{GUILD}/settings/server-stats", headers=auth)
+	assert dash_get.status_code == 200
+	assert dash_get.json() == expected_guild
+
+	online_only_get = await api.client.get(f"/internal/guilds/{GUILD + 1}/settings/server-stats", headers=api.internal)
+	assert online_only_get.status_code == 200
+	assert online_only_get.json() == {"channels": []}
+
+	listed = await api.client.get("/internal/settings/server-stats", headers=api.internal)
+	assert listed.status_code == 200
+	assert listed.json() == [{"guild_id": str(GUILD), **expected_guild}]

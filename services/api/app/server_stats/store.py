@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Literal, cast
 
 import asyncpg
 from api import STATS_SETTING, GuildServerStats, ServerStatsConfig, StatsChannel, StatsMetric
@@ -12,14 +11,13 @@ from app.events import Announcer
 
 __all__ = ("ServerStatsStore",)
 
-_METRICS: frozenset[str] = frozenset({"members", "humans", "bots", "online", "roles", "channels", "boosts"})
 
-
-def _metric(raw: str) -> StatsMetric:
-	return cast(
-		Literal["members", "humans", "bots", "online", "roles", "channels", "boosts"],
-		raw if raw in _METRICS else "members",
-	)
+def _metric(raw: str) -> StatsMetric | None:
+	match raw:
+		case "members" | "humans" | "bots" | "roles" | "channels" | "boosts":
+			return raw
+		case _:
+			return None
 
 
 class ServerStatsStore:
@@ -33,12 +31,13 @@ class ServerStatsStore:
 		rows = await self._db.fetch(
 			"SELECT channel_id, metric, template FROM server_stats_channels WHERE guild_id = $1 ORDER BY id", guild_id
 		)
-		return ServerStatsConfig(
-			channels=[
-				StatsChannel(channel_id=int(r["channel_id"]), metric=_metric(r["metric"]), template=r["template"])
-				for r in rows
-			]
-		)
+		channels: list[StatsChannel] = []
+		for r in rows:
+			metric = _metric(r["metric"])
+			if metric is None:
+				continue
+			channels.append(StatsChannel(channel_id=int(r["channel_id"]), metric=metric, template=r["template"]))
+		return ServerStatsConfig(channels=channels)
 
 	async def all(self) -> list[GuildServerStats]:
 		rows = await self._db.fetch(
@@ -46,8 +45,11 @@ class ServerStatsStore:
 		)
 		by_guild: dict[int, list[StatsChannel]] = defaultdict(list)
 		for r in rows:
+			metric = _metric(r["metric"])
+			if metric is None:
+				continue
 			by_guild[int(r["guild_id"])].append(
-				StatsChannel(channel_id=int(r["channel_id"]), metric=_metric(r["metric"]), template=r["template"])
+				StatsChannel(channel_id=int(r["channel_id"]), metric=metric, template=r["template"])
 			)
 		return [GuildServerStats(guild_id=gid, channels=chs) for gid, chs in by_guild.items()]
 

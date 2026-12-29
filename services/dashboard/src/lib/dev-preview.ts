@@ -97,7 +97,7 @@ const channelId = {
   clips: "310000000000000017",
   ticketLogs: "310000000000000018",
   statsMembers: "310000000000000019",
-  statsOnline: "310000000000000020",
+  statsHumans: "310000000000000020",
   statsBoosts: "310000000000000021",
   statsSpare: "310000000000000022",
   adminCategory: "310000000000000023",
@@ -135,7 +135,7 @@ const channels = [
     ] as const
   ).map(([id, name], position) => channel(id, name, "text", position)),
   channel(channelId.statsMembers, "Members: 1,204", "voice", 30),
-  channel(channelId.statsOnline, "Online: 312", "voice", 31),
+  channel(channelId.statsHumans, "Humans: 1,180", "voice", 31),
   channel(channelId.statsBoosts, "Boosts: 14", "voice", 32),
   channel(channelId.statsSpare, "Humans", "voice", 33),
   channel(channelId.adminCategory, "Admin", "category", 40),
@@ -221,7 +221,7 @@ function seed(guildId: string) {
       "server-stats": {
         channels: [
           { channel_id: channelId.statsMembers, metric: "members", template: "Members: {count}" },
-          { channel_id: channelId.statsOnline, metric: "online", template: "Online: {count}" },
+          { channel_id: channelId.statsHumans, metric: "humans", template: "Humans: {count}" },
           { channel_id: channelId.statsBoosts, metric: "boosts", template: "Boosts: {count}" },
         ],
       } as S["ServerStatsConfig"],

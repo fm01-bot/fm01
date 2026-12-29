@@ -16,7 +16,7 @@ from .helpers import resolve_channel
 if TYPE_CHECKING:
 	from core import Context
 
-_METRICS = ("members", "humans", "bots", "online", "roles", "channels", "boosts")
+_METRICS = ("members", "humans", "bots", "roles", "channels", "boosts")
 
 
 def setup_server_utils_subcommands(parent_node: CLINode) -> None:

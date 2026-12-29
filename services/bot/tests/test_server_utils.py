@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import discord
 from cogs.namedays import Namedays, is_nameday_eligible, lookup_namedays
-from cogs.server_stats import ServerStats
+from cogs.server_stats import ServerStats, compute_metric
 from cogs.utility import ReminderScheduler, Utility
 from core.clustering import LocalEventBus
 from core.settings import GuildSettings
@@ -57,6 +57,24 @@ async def test_stats_refresh_edits_only_when_name_changes():
 	ch.edit.reset_mock()
 	assert await cog.refresh_guild_stats(guild, cfg) == 0
 	ch.edit.assert_not_awaited()
+
+
+def test_compute_metric_supported_metrics():
+	human = MagicMock(spec=discord.Member, bot=False)
+	bot_member = MagicMock(spec=discord.Member, bot=True)
+	guild = MagicMock(spec=discord.Guild)
+	guild.member_count = 12
+	guild.members = [human, human, bot_member]
+	guild.roles = [MagicMock(), MagicMock(), MagicMock(), MagicMock()]
+	guild.channels = [MagicMock(), MagicMock(), MagicMock()]
+	guild.premium_subscription_count = 5
+
+	assert compute_metric(guild, "members") == 12
+	assert compute_metric(guild, "humans") == 2
+	assert compute_metric(guild, "bots") == 1
+	assert compute_metric(guild, "roles") == 4
+	assert compute_metric(guild, "channels") == 3
+	assert compute_metric(guild, "boosts") == 5
 
 
 async def test_reminder_create_and_dm_only_delivery():

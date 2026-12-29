@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime
 from types import SimpleNamespace
 from typing import Any
@@ -187,7 +188,8 @@ async def test_a_star_that_reaches_the_threshold_posts_and_records_the_post(cog,
 	cog.bot.api.starboard.star.assert_awaited_once_with(GUILD, MESSAGE, "⭐", MEMBER, True)
 	channels[BOARD_CHANNEL].send.assert_awaited_once()
 	cog.bot.api.starboard.set_post.assert_awaited_once_with(
-		GUILD, StarboardPost(board="starboard", message_id=MESSAGE, post_channel_id=BOARD_CHANNEL, post_id=POST)
+		GUILD,
+		StarboardPost(board="starboard", message_id=MESSAGE, post_channel_id=BOARD_CHANNEL, post_id=POST, emoji="⭐"),
 	)
 
 
@@ -387,6 +389,107 @@ async def test_deleting_a_board_emoji_turns_the_board_off(cog, guild):
 	await cog.on_guild_emojis_update(guild, [], [SimpleNamespace(id=1)])
 
 	cog.bot.api.starboard.update.assert_awaited_once_with(GUILD, "starboard", StarboardUpdate(enabled=False))
+
+
+async def test_any_emoji_board_posts_and_renders_triggering_emoji(renderer, channels):
+	renderer.setting = fake(cache={GUILD: [board(emoji=None)]}, remember=MagicMock())
+	renderer.bot.api.starboard.star.return_value = starred(2, emoji="😂")
+	source_message = message(channels[SOURCE])
+	channels[SOURCE].fetch_message = AsyncMock(return_value=source_message)
+
+	await renderer.on_raw_reaction_add(reaction(emoji="😂"))
+
+	renderer.bot.api.starboard.star.assert_awaited_once_with(GUILD, MESSAGE, "😂", MEMBER, True)
+	assert channels[BOARD_CHANNEL].send.await_args.kwargs["content"] == f"😂 2 <#{SOURCE}>"
+	renderer.bot.api.starboard.set_post.assert_awaited_once_with(
+		GUILD,
+		StarboardPost(board="starboard", message_id=MESSAGE, post_channel_id=BOARD_CHANNEL, post_id=POST, emoji="😂"),
+	)
+
+
+@pytest.mark.parametrize("count", [1, 5], ids=["below-threshold", "above-threshold"])
+async def test_other_emoji_does_not_overwrite_or_take_down_any_emoji_post(cog, channels, count):
+	cog.setting.cache[GUILD] = [board(emoji=None)]
+	posted = entry(post_channel_id=BOARD_CHANNEL, post_id=POST, emoji="😂")
+	cog.bot.api.starboard.star.return_value = starred(count, posted, emoji="🔥")
+
+	await cog.on_raw_reaction_add(reaction(emoji="🔥"))
+
+	channels[BOARD_CHANNEL].send.assert_not_awaited()
+	cog._schedule_edit.assert_not_called()
+	cog.bot.api.starboard.set_post.assert_not_awaited()
+	channels[BOARD_CHANNEL].get_partial_message.return_value.delete.assert_not_awaited()
+
+
+async def test_concurrent_emojis_on_an_any_emoji_board_serialize(cog, channels):
+	cog.setting.cache[GUILD] = [board(emoji=None)]
+	in_flight = 0
+	max_in_flight = 0
+
+	async def fake_star(guild_id, message_id, emoji, user_id, starred_flag):
+		nonlocal in_flight, max_in_flight
+		in_flight += 1
+		max_in_flight = max(max_in_flight, in_flight)
+		await asyncio.sleep(0)
+		in_flight -= 1
+		return starred(1, emoji=emoji)
+
+	cog.bot.api.starboard.star.side_effect = fake_star
+
+	await asyncio.gather(
+		cog.on_raw_reaction_add(reaction(emoji="😂")),
+		cog.on_raw_reaction_add(reaction(emoji="🔥")),
+	)
+
+	assert max_in_flight == 1
+
+
+async def test_edit_scheduled_for_one_emoji_skips_any_emoji_entry_for_another(cog, channels, monkeypatch):
+	monkeypatch.setattr(module, "EDIT_DELAY", 0)
+	cog = Starboards(cog.bot)
+	cog.setting = fake(cache={GUILD: [board(), board(name="any", channel_id=TIER_CHANNEL, threshold=2, emoji=None)]})
+	cog.responses = MagicMock()
+	cog.responses.get_message = AsyncMock(side_effect=lambda key, guild, **kw: f"{kw['emoji']} {kw['count']}")
+	cog._spawn = MagicMock()
+	star_entry = entry(post_channel_id=BOARD_CHANNEL, post_id=POST, emoji="⭐")
+	laugh_entry = entry("any", post_channel_id=TIER_CHANNEL, post_id=POST + 1, emoji="😂")
+
+	cog._schedule_edit(GUILD, starred(3, star_entry, laugh_entry, emoji="⭐"))
+	await cog._spawn.call_args.args[0]
+
+	channels[BOARD_CHANNEL].get_partial_message.return_value.edit.assert_awaited_once_with(content="⭐ 3")
+	channels[TIER_CHANNEL].get_partial_message.return_value.edit.assert_not_awaited()
+
+
+async def test_dropping_triggering_emoji_below_threshold_takes_down_any_emoji_post(cog, channels):
+	cog.setting.cache[GUILD] = [board(emoji=None)]
+	posted = entry(post_channel_id=BOARD_CHANNEL, post_id=POST, emoji="😂")
+	cog.bot.api.starboard.star.return_value = starred(1, posted, emoji="😂")
+
+	await cog.on_raw_reaction_remove(reaction(emoji="😂"))
+
+	cog.bot.api.starboard.set_post.assert_awaited_once_with(GUILD, StarboardPost(board="starboard", message_id=MESSAGE))
+	channels[BOARD_CHANNEL].get_partial_message.return_value.delete.assert_awaited_once()
+
+
+async def test_deleting_guild_emojis_ignores_any_emoji_boards(cog, guild):
+	cog.setting.cache[GUILD] = [board(emoji=None)]
+
+	await cog.on_guild_emojis_update(guild, [], [])
+
+	cog.bot.api.starboard.update.assert_not_awaited()
+
+
+async def test_clearing_any_emoji_triggers_clear_when_any_emoji_board_exists(cog, channels):
+	cog.setting.cache[GUILD] = [board(emoji=None)]
+	cog.bot.api.starboard.clear.return_value = [entry(post_channel_id=BOARD_CHANNEL, post_id=POST, emoji="😂")]
+
+	await cog.on_raw_reaction_clear_emoji(
+		SimpleNamespace(guild_id=GUILD, channel_id=SOURCE, message_id=MESSAGE, emoji=discord.PartialEmoji(name="😂"))
+	)
+
+	cog.bot.api.starboard.clear.assert_awaited_once_with(GUILD, MESSAGE, "😂")
+	channels[BOARD_CHANNEL].get_partial_message.return_value.delete.assert_awaited_once()
 
 
 # What a post looks like

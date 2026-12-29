@@ -16,10 +16,10 @@ import {
   MultiSelect,
   NumberStepper,
   PageTitle,
-  PlusIcon,
   Section,
   Select,
   SubSection,
+  TemplateTextArea,
   TextArea,
   TextInput,
   Toggle,
@@ -36,6 +36,7 @@ import { isEqual } from "@/lib/equal";
 import { getStarboardBlocksAction, saveConfigPageAction, unblockStarboardAction } from "@/lib/guild-actions";
 import type { Dictionary } from "@/lib/i18n";
 import { serverDefaultLanguage } from "@/lib/locales";
+import type { TemplatePlaceholder } from "@/lib/template-autocomplete";
 
 type S = components["schemas"];
 type Copy = Dictionary["pages"]["config"];
@@ -58,7 +59,7 @@ type StatsEntry = {
 };
 type Draft = Settings & { serverStats: StatsEntry[]; starboards: S["Starboard"][] };
 
-const METRICS = ["members", "humans", "bots", "online", "roles", "channels", "boosts"] as const;
+const METRICS = ["members", "humans", "bots", "roles", "channels", "boosts"] as const;
 const MAX_STATS_CHANNELS = 5;
 const MAX_STARBOARDS = 5;
 const BOARD_NAME = /^[a-z0-9_-]{1,32}$/;
@@ -92,6 +93,7 @@ type Props = {
 
 const normalizeBoard = (board: S["Starboard"]): S["Starboard"] => ({
   ...board,
+  emoji: board.emoji ?? null,
   max_age_days: board.max_age_days ?? null,
   channel_ids: board.channel_ids ?? [],
 });
@@ -172,7 +174,16 @@ export default function ConfigurationPage(props: Props) {
     );
   }
 
-  function greetingFields(key: "join" | "leave" | "namedays", maxLength: number, placeholder: string, hint?: string) {
+  const greetingPlaceholders: TemplatePlaceholder[] = [
+    { token: "user", description: copy.placeholderDescriptions.user },
+    { token: "user.mention", description: copy.placeholderDescriptions["user.mention"] },
+    { token: "user.name", description: copy.placeholderDescriptions["user.name"] },
+    { token: "server", description: copy.placeholderDescriptions.server },
+    { token: "server.members", description: copy.placeholderDescriptions["server.members"] },
+    { token: "channel.mention", description: copy.placeholderDescriptions["channel.mention"] },
+  ];
+
+  function greetingFields(key: "join" | "leave" | "namedays", maxLength: number, placeholder: string) {
     const value = draft[key];
     return (
       <>
@@ -184,8 +195,18 @@ export default function ConfigurationPage(props: Props) {
             placeholder={common.selectChannel}
           />
         </Field>
-        <Field label={common.message} hint={hint}>
-          <TextArea value={value.message} onChange={(message) => set(key, { ...value, message })} maxLength={maxLength} placeholder={placeholder} />
+        <Field label={common.message}>
+          {key === "namedays" ? (
+            <TextArea value={value.message} onChange={(message) => set(key, { ...value, message })} maxLength={maxLength} placeholder={placeholder} />
+          ) : (
+            <TemplateTextArea
+              value={value.message}
+              onChange={(message) => set(key, { ...value, message })}
+              maxLength={maxLength}
+              placeholder={placeholder}
+              placeholders={greetingPlaceholders}
+            />
+          )}
         </Field>
       </>
     );
@@ -232,10 +253,10 @@ export default function ConfigurationPage(props: Props) {
 
       <Section id="greetings" title={copy.greetings} description={copy.greetingsDescription}>
         <SubSection title={copy.joinMessage} action={greetingToggle("join", copy.joinMessage)}>
-          {greetingFields("join", 2000, copy.joinPlaceholder, copy.greetingPlaceholders)}
+          {greetingFields("join", 2000, copy.joinPlaceholder)}
         </SubSection>
         <SubSection title={copy.leaveMessage} action={greetingToggle("leave", copy.leaveMessage)}>
-          {greetingFields("leave", 2000, copy.leavePlaceholder, copy.greetingPlaceholders)}
+          {greetingFields("leave", 2000, copy.leavePlaceholder)}
         </SubSection>
       </Section>
 
@@ -345,20 +366,14 @@ function ServerStats({
   const trimmedTemplate = template.trim();
   const missingCount = trimmedTemplate.length > 0 && !trimmedTemplate.includes("{count}");
   const canAdd = !full && !missingCount;
-  const unusedMetrics = METRICS.filter((item) => !stats.some((stat) => stat.metric === item));
-
-  function appendStat(targetMetric: S["StatsChannel"]["metric"], targetTemplate: string) {
-    if (full) return;
-    nextKey.current += 1;
-    onChange([
-      ...stats,
-      { key: `new:${nextKey.current}`, channel_id: null, metric: targetMetric, template: targetTemplate },
-    ]);
-  }
 
   function add() {
     if (!canAdd) return;
-    appendStat(metric, trimmedTemplate || defaultTemplate(metric));
+    nextKey.current += 1;
+    onChange([
+      ...stats,
+      { key: `new:${nextKey.current}`, channel_id: null, metric, template: trimmedTemplate || defaultTemplate(metric) },
+    ]);
     setPicked(null);
     setTemplate("");
   }
@@ -403,22 +418,6 @@ function ServerStats({
             },
           ]}
         />
-      )}
-      {!full && unusedMetrics.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-semibold text-text-nav">{copy.quickAddMetric}</span>
-          {unusedMetrics.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => appendStat(item, defaultTemplate(item))}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-field-border bg-field-fill px-2.5 text-xs text-text-nav transition-colors hover:border-primary/60 hover:bg-fill hover:text-text"
-            >
-              <PlusIcon className="size-3" />
-              {copy.metrics[item]}
-            </button>
-          ))}
-        </div>
       )}
       <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-[11rem_1fr]">
         <Field label={copy.metric}>
@@ -476,7 +475,7 @@ function Starboards(props: StarboardsProps) {
         columns={[
           { key: "name", header: common.name, cell: (item) => item.name },
           { key: "channel", header: common.channel, cell: (item) => channelLabel(item.channel_id) },
-          { key: "emoji", header: common.emoji, cell: (item) => <EmojiGlyph emoji={item.emoji} emojis={emojis} /> },
+          { key: "emoji", header: common.emoji, cell: (item) => (item.emoji ? <EmojiGlyph emoji={item.emoji} emojis={emojis} /> : copy.anyEmoji) },
           { key: "minimum", header: copy.minimum, cell: (item) => item.threshold },
           {
             key: "age",
@@ -616,7 +615,13 @@ function StarboardFields({
           />
         </Field>
         <Field label={common.emoji}>
-          <EmojiPicker value={value.emoji} onChange={(emoji) => emoji && edit({ emoji })} emojis={emojis} placeholder={common.pickEmoji} />
+          <EmojiPicker
+            value={value.emoji ?? null}
+            onChange={(emoji) => edit({ emoji })}
+            emojis={emojis}
+            clearable
+            placeholder={copy.anyEmoji}
+          />
         </Field>
         <Field label={copy.threshold}>
           <NumberStepper value={value.threshold} onChange={(threshold) => threshold !== null && edit({ threshold })} min={1} max={100} />
