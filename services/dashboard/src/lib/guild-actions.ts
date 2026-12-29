@@ -13,8 +13,8 @@ import {
   type ReactionRolePanel,
 } from "@/lib/api";
 import { AUTOMOD_FEATURES, type AutoModFeature } from "@/lib/automod";
-import { getDictionary, negotiate } from "@/lib/i18n";
-import { isLocale, LOCALE_COOKIE } from "@/lib/locales";
+import { getDictionary, negotiate, type Locale } from "@/lib/i18n";
+import { effectiveBotLocale, isLocale, LOCALE_COOKIE } from "@/lib/locales";
 import { getSession } from "@/lib/session";
 
 // Every export is a public endpoint: each one re-checks the session, and the API validates the arguments and the
@@ -24,36 +24,52 @@ type S = components["schemas"];
 
 export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: string; code?: string };
 
-async function failure(code: string): Promise<ActionResult<never>> {
+async function resolveErrorLocale(context?: { token: string; guildId: string }): Promise<Locale> {
+  if (context) {
+    try {
+      return effectiveBotLocale(await dashboardApi.getLocale(context.token, context.guildId));
+    } catch {
+      // Fall back to the request locale when the guild locale can't be loaded.
+    }
+  }
   const saved = (await cookies()).get(LOCALE_COOKIE)?.value;
-  const locale = isLocale(saved) ? saved : negotiate((await headers()).get("accept-language"));
+  return isLocale(saved) ? saved : negotiate((await headers()).get("accept-language"));
+}
+
+async function failure(code: string, context?: { token: string; guildId: string }): Promise<ActionResult<never>> {
+  const locale = await resolveErrorLocale(context);
   const errors: Record<string, string> = (await getDictionary(locale)).errors;
   return { ok: false, code, error: errors[code] ?? errors.generic };
 }
 
-async function read<T>(call: (token: string) => Promise<T>): Promise<ActionResult<T>> {
+async function read<T>(call: (token: string) => Promise<T>, guildId?: string): Promise<ActionResult<T>> {
+  let session: Awaited<ReturnType<typeof getSession>> = null;
   try {
-    const session = await getSession();
+    session = await getSession();
     if (!session) return failure("unauthorized");
     return { ok: true, data: await call(session.token) };
   } catch (error) {
     unstable_rethrow(error);
+    const context =
+      session && guildId && !(error instanceof ApiError && error.status === 401)
+        ? { token: session.token, guildId }
+        : undefined;
     if (error instanceof ApiError) {
       // The API returns `forbidden` when enabling namedays on a non-Hungarian or non-Community guild.
       const code =
         error.code === "forbidden" && error.message.toLowerCase().includes("name days")
           ? "namedays_unavailable"
           : error.code;
-      return failure(code);
+      return failure(code, context);
     }
     console.error(error);
-    return failure("generic");
+    return failure("generic", context);
   }
 }
 
 /** A write. Pages are refreshed even when it fails, because a batch may have saved some of its parts. */
-async function write<T>(call: (token: string) => Promise<T>): Promise<ActionResult<T>> {
-  const result = await read(call);
+async function write<T>(call: (token: string) => Promise<T>, guildId: string): Promise<ActionResult<T>> {
+  const result = await read(call, guildId);
   revalidatePath("/[lang]/[guildId]", "layout");
   return result;
 }
@@ -104,7 +120,7 @@ export async function saveQuickSettingsAction(
       });
     }
     return null;
-  });
+  }, guildId);
 }
 
 // First setup
@@ -137,7 +153,7 @@ export async function finishFirstSetupAction(
     if (ops.levels) await dashboardApi.patchLevelConfig(token, guildId, ops.levels);
     await dashboardApi.finishFirstSetup(token, guildId);
     return null;
-  });
+  }, guildId);
 }
 
 // Configuration
@@ -181,15 +197,15 @@ export async function saveConfigPageAction(
     for (const { name, patch } of ops.starboards?.updated ?? []) await dashboardApi.patchStarboard(token, guildId, name, patch);
     for (const board of ops.starboards?.created ?? []) await dashboardApi.createStarboard(token, guildId, board);
     return { serverStats };
-  });
+  }, guildId);
 }
 
 export async function getStarboardBlocksAction(guildId: string, name: string) {
-  return read((token) => dashboardApi.getStarboardBlocks(token, guildId, name));
+  return read((token) => dashboardApi.getStarboardBlocks(token, guildId, name), guildId);
 }
 
 export async function unblockStarboardAction(guildId: string, name: string, messageId: string) {
-  return write((token) => done(dashboardApi.unblockStarboardEntry(token, guildId, name, messageId)));
+  return write((token) => done(dashboardApi.unblockStarboardEntry(token, guildId, name, messageId)), guildId);
 }
 
 // Economy
@@ -203,23 +219,24 @@ export async function saveEconomyShopAction(
     for (const name of ops.deleted ?? []) await dashboardApi.deleteShopItem(token, guildId, name);
     for (const item of ops.created ?? []) await dashboardApi.createShopItem(token, guildId, item);
     return null;
-  });
+  }, guildId);
 }
 
 export async function lookupBalanceAction(guildId: string, userId: string) {
-  return read((token) => dashboardApi.getBalance(token, guildId, userId));
+  return read((token) => dashboardApi.getBalance(token, guildId, userId), guildId);
 }
 
 export async function adjustBalanceAction(guildId: string, op: "add" | "remove", req: S["AddMoneyRequest"]) {
-  return write((token) =>
-    op === "add" ? dashboardApi.addMoney(token, guildId, req) : dashboardApi.removeMoney(token, guildId, req),
+  return write(
+    (token) => (op === "add" ? dashboardApi.addMoney(token, guildId, req) : dashboardApi.removeMoney(token, guildId, req)),
+    guildId,
   );
 }
 
 // Logging
 
 export async function resetLogConfigAction(guildId: string) {
-  return write((token) => done(dashboardApi.deleteLogConfig(token, guildId)));
+  return write((token) => done(dashboardApi.deleteLogConfig(token, guildId)), guildId);
 }
 
 export async function saveLoggingPageAction(
@@ -237,7 +254,7 @@ export async function saveLoggingPageAction(
       await dashboardApi.putLogEventChannel(token, guildId, event, { channel_id: channelId });
     }
     return null;
-  });
+  }, guildId);
 }
 
 // Moderation
@@ -248,7 +265,7 @@ export async function fetchCasesAction(guildId: string, filter: CaseQuery) {
     const ids = [...(filter.user_id ? [filter.user_id] : []), ...cases.flatMap((c) => [c.user_id, c.moderator_id])];
     const users = await lookupMemberSummaries(token, ids);
     return { cases, users };
-  });
+  }, guildId);
 }
 
 /** `data.automod` is the saved AutoMod configuration when `ops.automod` was sent. */
@@ -269,7 +286,7 @@ export async function saveModerationPageAction(
     if (ops.tickets) await dashboardApi.patchTicketConfig(token, guildId, ops.tickets);
     if (ops.escalation) await dashboardApi.putCaseEscalation(token, guildId, ops.escalation);
     return { automod: ops.automod ? await writeAutoMod(token, guildId, ops.automod) : null };
-  });
+  }, guildId);
 }
 
 /** Only what changed. `actions` and `bypasses` carry their own `scope`. */
@@ -309,7 +326,7 @@ export async function saveRolesPageAction(
     for (const { name, panel } of ops.panels?.updated ?? []) await dashboardApi.putReactionRole(token, guildId, name, panel);
     for (const panel of ops.panels?.created ?? []) await dashboardApi.createReactionRole(token, guildId, panel);
     return null;
-  });
+  }, guildId);
 }
 
 // Social notifications
@@ -324,7 +341,7 @@ export async function saveSocialsPageAction(
     for (const { id, enabled } of ops.toggled ?? []) await dashboardApi.patchAlert(token, guildId, id, { enabled });
     for (const alert of ops.created ?? []) await dashboardApi.createAlert(token, guildId, alert);
     return null;
-  });
+  }, guildId);
 }
 
 // Protection
@@ -361,7 +378,7 @@ export async function saveProtectionPageAction(guildId: string, ops: DefensePatc
   return write(async (token) => {
     await writeDefense(token, guildId, ops);
     return null;
-  });
+  }, guildId);
 }
 
 // Leveling
@@ -383,11 +400,11 @@ export async function saveLevelingPageAction(
       await dashboardApi.patchLevelOverride(token, guildId, kind, targetId, patch);
     }
     return null;
-  });
+  }, guildId);
 }
 
 // Snapshots
 
 export async function deleteSnapshotAction(guildId: string, code: string) {
-  return write((token) => done(dashboardApi.deleteSnapshot(token, guildId, code)));
+  return write((token) => done(dashboardApi.deleteSnapshot(token, guildId, code)), guildId);
 }

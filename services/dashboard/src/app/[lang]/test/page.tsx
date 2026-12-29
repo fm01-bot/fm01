@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import HtmlLang from "@/components/HtmlLang";
 import ServerSelection from "@/components/ServerSelection";
 import { ServerSelectionSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi } from "@/lib/api";
@@ -22,5 +23,10 @@ async function TestContent({ params }: PageProps<"/[lang]/test">) {
   if (!devPreviewEnabled() || !isLocale(lang)) notFound();
 
   const guilds = await dashboardApi.guilds(devPreviewSession.token);
-  return <ServerSelection user={devPreviewSession.user} guilds={guilds} dictionary={await getDictionary(lang)} locale={lang} />;
+  return (
+    <>
+      <HtmlLang lang={lang} />
+      <ServerSelection user={devPreviewSession.user} guilds={guilds} dictionary={await getDictionary(lang)} locale={lang} />
+    </>
+  );
 }

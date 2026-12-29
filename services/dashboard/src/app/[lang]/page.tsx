@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import HtmlLang from "@/components/HtmlLang";
 import ServerSelection from "@/components/ServerSelection";
 import { ServerSelectionSkeleton } from "@/components/guild/Skeletons";
 import { ApiError, dashboardApi } from "@/lib/api";
@@ -26,5 +27,10 @@ async function HomeContent({ params }: { params: PageProps<"/[lang]">["params"] 
     throw error;
   });
 
-  return <ServerSelection user={session.user} guilds={guilds} dictionary={await getDictionary(lang)} locale={lang} />;
+  return (
+    <>
+      <HtmlLang lang={lang} />
+      <ServerSelection user={session.user} guilds={guilds} dictionary={await getDictionary(lang)} locale={lang} />
+    </>
+  );
 }

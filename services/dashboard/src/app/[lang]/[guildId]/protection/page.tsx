@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import ProtectionPage from "@/components/guild/ProtectionPage";
 import { ProtectionSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi, resolveMembers } from "@/lib/api";
-import { getDictionary, isLocale } from "@/lib/i18n";
+import { getGuildDictionary } from "@/lib/guild-locale";
+import { isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/protection">) {
@@ -19,7 +20,7 @@ async function Content({ params }: { params: Promise<{ lang: string; guildId: st
   if (!isLocale(lang)) notFound();
   const session = await requireSession();
   const [dictionary, defense, bearTrap, channels, roles] = await Promise.all([
-    getDictionary(lang),
+    getGuildDictionary(session.token, guildId),
     dashboardApi.getDefense(session.token, guildId),
     dashboardApi.getBearTrap(session.token, guildId),
     dashboardApi.guildChannels(session.token, guildId),

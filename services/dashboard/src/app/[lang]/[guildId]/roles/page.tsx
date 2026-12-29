@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import RolesPage from "@/components/guild/RolesPage";
 import { RolesSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi } from "@/lib/api";
-import { getDictionary, isLocale } from "@/lib/i18n";
+import { getGuildDictionary } from "@/lib/guild-locale";
+import { isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/roles">) {
@@ -19,7 +20,7 @@ async function Content({ params }: { params: Promise<{ lang: string; guildId: st
   if (!isLocale(lang)) notFound();
   const { token } = await requireSession();
   const [dictionary, autorole, autonick, panels, channels, roles, emojis] = await Promise.all([
-    getDictionary(lang),
+    getGuildDictionary(token, guildId),
     dashboardApi.getAutorole(token, guildId),
     dashboardApi.getAutonick(token, guildId),
     dashboardApi.getReactionRoles(token, guildId),

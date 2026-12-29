@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import EconomyPage from "@/components/guild/EconomyPage";
 import { EconomySkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi, resolveMembers } from "@/lib/api";
-import { getDictionary, isLocale } from "@/lib/i18n";
+import { getGuildDictionary } from "@/lib/guild-locale";
+import { isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/economy">) {
@@ -20,7 +21,7 @@ async function Economy({ params }: { params: Promise<{ lang: string; guildId: st
   const session = await requireSession();
 
   const [dictionary, items, leaderboard, roles] = await Promise.all([
-    getDictionary(lang),
+    getGuildDictionary(session.token, guildId),
     dashboardApi.getShopItems(session.token, guildId),
     dashboardApi.getEconomyLeaderboard(session.token, guildId, 20),
     dashboardApi.guildRoles(session.token, guildId),

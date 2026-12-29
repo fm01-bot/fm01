@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import HtmlLang from "@/components/HtmlLang";
 import LanguageSelector from "@/components/LanguageSelector";
 import LegalLinks from "@/components/LegalLinks";
 import { SignInSkeleton } from "@/components/guild/Skeletons";
@@ -31,6 +32,7 @@ async function SignInContent({ params, searchParams }: PageProps<"/[lang]/auth/s
 
   return (
     <main className="flex min-h-screen flex-col items-center px-4 pt-16 pb-4 text-center">
+      <HtmlLang lang={lang} />
       <div className="absolute top-3 right-3">
         <LanguageSelector current={lang} label={dictionary.language.label} names={{ en: dictionary.language.en, hu: dictionary.language.hu }} />
       </div>

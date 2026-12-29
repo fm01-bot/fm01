@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import ConfigurationPage from "@/components/guild/ConfigurationPage";
 import { ConfigSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi } from "@/lib/api";
+import { getGuildLocale } from "@/lib/guild-locale";
 import { getDictionary, isLocale } from "@/lib/i18n";
+import { effectiveBotLocale } from "@/lib/locales";
 import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/config">) {
@@ -19,10 +21,9 @@ async function ConfigurationContent({ params }: Pick<PageProps<"/[lang]/[guildId
   if (!isLocale(lang)) notFound();
   const { token } = await requireSession();
 
-  const [dictionary, prefix, locale, join, leave, namedays, serverStats, suggestions, starboards, channels, emojis] = await Promise.all([
-    getDictionary(lang),
+  const [prefix, locale, join, leave, namedays, serverStats, suggestions, starboards, channels, emojis] = await Promise.all([
     dashboardApi.getPrefix(token, guildId),
-    dashboardApi.getLocale(token, guildId),
+    getGuildLocale(token, guildId),
     dashboardApi.getGreeting(token, guildId, "join"),
     dashboardApi.getGreeting(token, guildId, "leave"),
     dashboardApi.getNamedays(token, guildId),
@@ -32,6 +33,8 @@ async function ConfigurationContent({ params }: Pick<PageProps<"/[lang]/[guildId
     dashboardApi.guildChannels(token, guildId),
     dashboardApi.guildEmojis(token, guildId),
   ]);
+  const displayLang = effectiveBotLocale(locale);
+  const dictionary = await getDictionary(displayLang);
 
   const greeting = (config: typeof join) => ({
     enabled: config.enabled,
