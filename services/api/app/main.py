@@ -46,6 +46,35 @@ from app.tickets import routes as ticket_routes
 
 __all__ = ("app", "create_app")
 
+DOMAINS = (
+	dashboard_routes,
+	economy_routes,
+	settings_routes,
+	bear_trap_routes,
+	starboard_routes,
+	reaction_role_routes,
+	autorole_routes,
+	defense_routes,
+	server_stats_routes,
+	reminder_routes,
+	nameday_routes,
+	suggestion_routes,
+	greeting_routes,
+	automod_routes,
+	log_routes,
+	moderation_routes,
+	ticket_routes,
+	leveling_routes,
+	afk_routes,
+	snapshot_routes,
+	shop_routes,
+	giveaway_routes,
+	alert_routes,
+	blacklist_routes,
+	status_routes,
+)
+"""Every domain's routes module. Each has a router per API it serves: ``internal``, ``dashboard`` or ``public``."""
+
 type StateFactory = Callable[[Settings], AbstractAsyncContextManager[AppState]]
 
 
@@ -102,58 +131,12 @@ def create_app(config: Settings | None = None, state_factory: StateFactory = bui
 	app.add_middleware(ActorScopeMiddleware)
 
 	internal = APIRouter(prefix="/internal", dependencies=[Depends(require_internal), Depends(set_internal_actor)])
-	internal.include_router(economy_routes.internal)
-	internal.include_router(settings_routes.internal)
-	internal.include_router(bear_trap_routes.internal)
-	internal.include_router(starboard_routes.internal)
-	internal.include_router(reaction_role_routes.internal)
-	internal.include_router(autorole_routes.internal)
-	internal.include_router(defense_routes.internal)
-	internal.include_router(server_stats_routes.internal)
-	internal.include_router(reminder_routes.internal)
-	internal.include_router(nameday_routes.internal)
-	internal.include_router(suggestion_routes.internal)
-	for routes in (
-		greeting_routes,
-		automod_routes,
-		log_routes,
-		moderation_routes,
-		ticket_routes,
-		leveling_routes,
-		afk_routes,
-		snapshot_routes,
-		shop_routes,
-		giveaway_routes,
-		alert_routes,
-		blacklist_routes,
-	):
-		internal.include_router(routes.internal)
-
 	dashboard = APIRouter(prefix="/dashboard")
-	dashboard.include_router(dashboard_routes.router)
-	dashboard.include_router(settings_routes.dashboard)
-	dashboard.include_router(bear_trap_routes.dashboard)
-	dashboard.include_router(starboard_routes.dashboard)
-	dashboard.include_router(reaction_role_routes.dashboard)
-	dashboard.include_router(autorole_routes.dashboard)
-	dashboard.include_router(defense_routes.dashboard)
-	dashboard.include_router(server_stats_routes.dashboard)
-	dashboard.include_router(nameday_routes.dashboard)
-	dashboard.include_router(suggestion_routes.dashboard)
-	dashboard.include_router(log_routes.dashboard)
-	dashboard.include_router(automod_routes.dashboard)
-	dashboard.include_router(greeting_routes.dashboard)
-	dashboard.include_router(ticket_routes.dashboard)
-	dashboard.include_router(leveling_routes.dashboard)
-	dashboard.include_router(alert_routes.dashboard)
-	dashboard.include_router(shop_routes.dashboard)
-	dashboard.include_router(moderation_routes.dashboard)
-	dashboard.include_router(economy_routes.dashboard)
-	dashboard.include_router(giveaway_routes.dashboard)
-	dashboard.include_router(snapshot_routes.dashboard)
-
 	public = APIRouter(prefix="/public")
-	public.include_router(status_routes.public)
+	for routes in DOMAINS:
+		for name, parent in (("internal", internal), ("dashboard", dashboard), ("public", public)):
+			if (router := getattr(routes, name, None)) is not None:
+				parent.include_router(router)
 
 	app.include_router(internal, tags=["internal"])
 	app.include_router(dashboard, tags=["dashboard"])
