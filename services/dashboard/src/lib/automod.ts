@@ -86,7 +86,6 @@ function partialAction(value: unknown): Partial<AutoModAction> {
   return action;
 }
 
-/** Fills in the API's defaults (shared/schemas/api/automod.py) for whatever is missing or mistyped. */
 export function parseAutoModSettings(raw: unknown): AutoModSettings {
   const settings = object(raw);
   const rules = object(settings.rules);

@@ -13,7 +13,6 @@ export const BOT_LANGUAGES = [
   { code: "hu", flag: "🇭🇺", nativeName: "Magyar", name: { en: "Hungarian", hu: "Magyar" } },
 ] as const;
 
-/** The bot's own rule: the override, else the server's language, else English. */
 export function effectiveBotLocale({
   locale,
   server_locale,

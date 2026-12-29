@@ -18,8 +18,6 @@ from api import DEFAULT_AUTOMOD_CASE_DURATION_SECONDS
 
 
 class _FakeRole:
-	"""Minimal comparable role stub for hierarchy checks."""
-
 	def __init__(self, role_id: int, name: str, position: int) -> None:
 		self.id = role_id
 		self.name = name

@@ -29,7 +29,6 @@ export function DurationInput({
   defaultUnit: DurationUnit;
   labels: Dictionary["pages"]["moderation"]["units"];
 }) {
-  // A saved duration opens in its largest whole unit: 12 hours, not 0.5 days.
   const [chosen, setChosen] = useState<DurationUnit>(
     () => (seconds !== null && units.findLast((u) => seconds % UNIT_SECONDS[u] === 0)) || defaultUnit,
   );

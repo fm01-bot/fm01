@@ -4,7 +4,6 @@ import type { Locale } from "@/lib/locales";
 
 type AutoModReasonsModule = { default?: { automod?: { reasons?: Partial<Record<AutoModFeature, unknown>> } } };
 
-/** Default AutoMod case reasons from the bot's response localization files, with per-feature fallback to English. */
 export async function getAutoModDefaultReasons(locale: Locale): Promise<Record<AutoModFeature, string>> {
   const enResponses: AutoModReasonsModule = await import("@shared/localization/responses/en.l10n.json");
   const localized: AutoModReasonsModule | null =

@@ -324,7 +324,6 @@ class AutoMod(commands.Cog, name="AutoMod"):
 		feature: str,
 		case_cfg: AutoModCaseConfig,
 	) -> None:
-		"""Open a configured moderation case for the author of a violating message through the Moderation cog."""
 		if not isinstance(message.author, (discord.Member, discord.User)):
 			return
 		moderator: discord.Member | discord.User | None = guild.me
