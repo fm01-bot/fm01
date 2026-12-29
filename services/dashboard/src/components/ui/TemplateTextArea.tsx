@@ -115,7 +115,12 @@ export function TemplateTextArea({
 
   const activePlaceholder = cursor === null ? null : findActivePlaceholder(value, cursor);
   const openIndex = activePlaceholder?.openIndex ?? null;
-  const suggestions = activePlaceholder ? filterPlaceholders(placeholders, activePlaceholder.query) : [];
+  const suggestions =
+    activePlaceholder && !props.readOnly && !props.disabled
+      ? filterPlaceholders(placeholders, activePlaceholder.query).filter(
+          ({ token }) => applyPlaceholder(value, activePlaceholder, token).value.length <= (props.maxLength ?? Infinity),
+        )
+      : [];
   const dismissed = openIndex !== null && dismissedAt === openIndex;
   const open = activePlaceholder !== null && !dismissed && suggestions.length > 0;
   const currentIndex = Math.min(active, Math.max(suggestions.length - 1, 0));
@@ -278,6 +283,7 @@ export function TemplateTextArea({
           ref={popupRef}
           role="listbox"
           id={listId}
+          onMouseDown={(event) => event.preventDefault()}
           style={{ top: coords.top, left: coords.left }}
           className="absolute z-30 max-h-60 w-72 max-w-full overflow-y-auto rounded-lg border border-field-border bg-menu p-1.5 shadow-2xl"
         >
@@ -287,7 +293,6 @@ export function TemplateTextArea({
               id={optionId(index)}
               role="option"
               aria-selected={index === currentIndex}
-              onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => setActive(index)}
               onClick={() => pick(item.token)}
               className={`flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 ${
