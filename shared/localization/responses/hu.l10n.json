@@ -3818,7 +3818,8 @@
       "on": {
         "content": "A naplózás be lett kapcsolva ebben a csatornában: {channel.mention}."
       }
-    }
+    },
+    "unknown_user": "Ismeretlen"
   },
   "luck": {
     "errors": {

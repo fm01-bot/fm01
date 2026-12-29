@@ -338,7 +338,19 @@ async def test_a_nickname_set_while_a_role_change_is_logged_is_not_logged_twice(
 	await log_cog.on_member_update(before, after)
 
 	keys = [call.args[0] for call in log_cog.custom_response.get_message.await_args_list]
-	assert keys == ["log.on_member_update.roles"]
+	assert keys == ["log.unknown_user", "log.on_member_update.roles"]
+
+
+async def test_an_unknown_actor_is_named_in_the_guilds_language(log_cog):
+	guild = _guild(_channel(1))
+	guild.audit_logs = MagicMock(side_effect=_audit_logs_for({}))
+	log_cog.custom_response.get_message = AsyncMock(side_effect=["Ismeretlen", {"content": "logged"}])
+	log_cog.config.setting.remember(GUILD, LogConfig(GUILD, is_on=True, channel_id=1))
+
+	await log_cog.on_member_update(_real_member(guild, None, []), _real_member(guild, "Boss", []))
+
+	assert log_cog.custom_response.get_message.await_args_list[0].args == ("log.unknown_user", guild)
+	assert log_cog.custom_response.get_message.call_args.kwargs["updated_by"].mention == "Ismeretlen"
 
 
 async def test_a_first_nickname_is_logged_against_the_name_shown_before(log_cog):

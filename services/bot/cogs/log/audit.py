@@ -14,11 +14,11 @@ RETRY_DELAY = 1.0
 
 
 class UnknownActor:
-	"""Fallback actor for when an audit log entry does not resolve to a user."""
+	"""Fallback actor for when an audit log entry does not resolve to a user. `Logging._send` names one without text."""
 
 	__slots__ = ("avatar", "display_name", "id", "mention", "name")
 
-	def __init__(self, text: str = "Unknown"):
+	def __init__(self, text: str = ""):
 		self.name: str = text
 		self.display_name: str = text
 		self.mention: str = text
