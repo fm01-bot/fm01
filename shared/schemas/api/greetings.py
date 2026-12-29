@@ -12,7 +12,6 @@ __all__ = (
 	"DashboardGreetingUpdate",
 	"GreetingConfig",
 	"GreetingKind",
-	"GreetingUpdate",
 )
 
 JOIN_SETTING = "join"
@@ -31,16 +30,6 @@ class GreetingConfig(BaseModel):
 	channel_id: Snowflake | None = None
 	message: str | None = None
 	"""The message template, formatted with the member, the guild and the channel."""
-
-
-class GreetingUpdate(BaseModel):
-	"""Changes to a join or leave configuration. ``None`` fields keep their value; a new configuration starts on."""
-
-	enabled: bool | None = None
-	channel_id: Snowflake | None = None
-	message: str | None = Field(default=None, min_length=1, max_length=2000)
-	fallback_channel_id: Snowflake | None = None
-	"""Used as the channel only if the configuration has none, e.g. the channel the command ran in."""
 
 
 class DashboardGreetingUpdate(BaseModel):

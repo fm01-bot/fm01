@@ -3818,7 +3818,8 @@
       "on": {
         "content": "Logging is now enabled in {channel.mention}."
       }
-    }
+    },
+    "unknown_user": "Unknown"
   },
   "luck": {
     "errors": {

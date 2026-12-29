@@ -38,41 +38,6 @@ _ESCALATION_ACTION_PERMISSIONS: dict[int, int] = {
 }
 
 
-@internal.get("/guilds/{guild_id}/settings/case-retention")
-async def internal_case_retention(guild_id: Snowflake, state: State) -> CaseRetention:
-	"""Get a guild's case retention. `keep` if the guild never set one.
-
-	\f
-	Args:
-		guild_id: The guild.
-		state: The app state.
-
-	Returns:
-		The retention.
-	"""
-	return CaseRetention(retention=await state.cases.retention(guild_id))
-
-
-@internal.put("/guilds/{guild_id}/settings/case-retention")
-async def internal_set_case_retention(
-	guild_id: Snowflake, body: CaseRetention, state: State, origin: Origin = None
-) -> CaseRetention:
-	"""Set a guild's case retention.
-
-	\f
-	Args:
-		guild_id: The guild.
-		body: The retention.
-		state: The app state.
-		origin: The calling bot instance.
-
-	Returns:
-		The stored retention.
-	"""
-	await state.cases.set_retention(guild_id, body.retention, origin)
-	return body
-
-
 @internal.get("/guilds/{guild_id}/settings/case-escalation")
 async def internal_case_escalation(guild_id: Snowflake, state: State) -> CaseEscalationConfig:
 	"""Get a guild's automatic case escalation settings."""

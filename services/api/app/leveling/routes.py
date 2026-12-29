@@ -20,7 +20,7 @@ from api import (
 )
 from fastapi import APIRouter, Query, Response
 
-from app.auth import CurrentSession, ManagedGuildId, Origin, RoleManagedGuildId, State
+from app.auth import CurrentSession, ManagedGuildId, RoleManagedGuildId, State
 from app.dashboard.resources import require_guild_channel, require_guild_roles
 from app.dashboard.roles import check_roles
 
@@ -45,25 +45,6 @@ async def internal_level_config(guild_id: Snowflake, state: State) -> LevelConfi
 	return await state.levels.config(guild_id)
 
 
-@internal.patch("/settings/leveling")
-async def internal_update_level_config(
-	guild_id: Snowflake, body: LevelConfigUpdate, state: State, origin: Origin = None
-) -> LevelConfig:
-	"""Change a guild's leveling configuration. Fields left out keep their value; `null` clears the channel or message.
-
-	\f
-	Args:
-		guild_id: The guild.
-		body: The changes.
-		state: The app state.
-		origin: The calling bot instance.
-
-	Returns:
-		The stored configuration.
-	"""
-	return await state.levels.update_config(guild_id, body, origin)
-
-
 @internal.get("/settings/leveling/rewards")
 async def internal_level_rewards(guild_id: Snowflake, state: State) -> list[LevelReward]:
 	"""List a guild's role rewards, lowest level first.
@@ -79,51 +60,6 @@ async def internal_level_rewards(guild_id: Snowflake, state: State) -> list[Leve
 	return await state.levels.rewards(guild_id)
 
 
-@internal.post("/settings/leveling/rewards", status_code=204)
-async def internal_add_level_reward(
-	guild_id: Snowflake, body: LevelReward, state: State, origin: Origin = None
-) -> Response:
-	"""Add a role reward. Adding one that exists does nothing.
-
-	\f
-	Args:
-		guild_id: The guild.
-		body: The reward.
-		state: The app state.
-		origin: The calling bot instance.
-
-	Returns:
-		An empty response.
-	"""
-	await state.levels.add_reward(guild_id, body, origin)
-	return Response(status_code=204)
-
-
-@internal.delete("/settings/leveling/rewards/{level}", status_code=204)
-async def internal_remove_level_rewards(
-	guild_id: Snowflake,
-	level: int,
-	state: State,
-	role_id: Annotated[Snowflake | None, Query()] = None,
-	origin: Origin = None,
-) -> Response:
-	"""Remove a level's role rewards: one role's, or every one.
-
-	\f
-	Args:
-		guild_id: The guild.
-		level: The level.
-		state: The app state.
-		role_id: Only this role's reward.
-		origin: The calling bot instance.
-
-	Returns:
-		An empty response.
-	"""
-	await state.levels.remove_rewards(guild_id, level, role_id, origin)
-	return Response(status_code=204)
-
-
 @internal.get("/settings/leveling/overrides")
 async def internal_level_overrides(guild_id: Snowflake, state: State) -> LevelOverrides:
 	"""List a guild's channel and role XP overrides.
@@ -137,32 +73,6 @@ async def internal_level_overrides(guild_id: Snowflake, state: State) -> LevelOv
 		The overrides.
 	"""
 	return await state.levels.overrides(guild_id)
-
-
-@internal.patch("/settings/leveling/overrides/{kind}/{target_id}")
-async def internal_update_level_override(
-	guild_id: Snowflake,
-	kind: Literal["channel", "role"],
-	target_id: Snowflake,
-	body: LevelOverrideUpdate,
-	state: State,
-	origin: Origin = None,
-) -> LevelOverride:
-	"""Change a channel's or role's XP override. `null` fields keep their value.
-
-	\f
-	Args:
-		guild_id: The guild.
-		kind: A channel or a role override.
-		target_id: The channel or role.
-		body: The changes.
-		state: The app state.
-		origin: The calling bot instance.
-
-	Returns:
-		The stored override.
-	"""
-	return await state.levels.update_override(guild_id, kind, target_id, body, origin)
 
 
 @internal.post("/levels/{user_id}/xp")

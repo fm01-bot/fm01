@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 import fakeredis
 import httpx
 import pytest
+from api import DashboardGreetingUpdate, LevelConfigUpdate
 from app.audit import actor_scope, get_actor, reset_actor, set_actor
 from app.config import Settings
 from app.dashboard.access import BAN_MEMBERS, MANAGE_GUILD
@@ -152,9 +153,9 @@ async def test_dashboard_writes_stamp_session_user_id(api: Api, discord):
 	assert snowflake(trap_row["updated_by"]) == DASH_USER
 
 	board_res = await api.client.post(
-		f"/internal/guilds/{GUILD}/settings/starboards",
+		f"/dashboard/guilds/{GUILD}/settings/starboards",
 		json={"name": "starboard", "channel_id": str(TEXT), "threshold": 1},
-		headers=api.internal,
+		headers=auth,
 	)
 	assert board_res.status_code == 201
 	await api.client.post(
@@ -290,9 +291,8 @@ async def test_empty_patch_via_upsert_does_not_bump_updated_at_or_updated_by(api
 		== before_tickets
 	)
 
-	levels_url = f"/internal/guilds/{OTHER_GUILD}/settings/leveling"
-	created_level = await api.client.patch(levels_url, json={}, headers=internal_headers(api, ACTOR_A))
-	assert created_level.status_code == 200
+	with actor_scope(ACTOR_A):
+		await api.state.levels.update_config(OTHER_GUILD, LevelConfigUpdate(), None)
 	level_row = await api.db.fetchrow(
 		"SELECT created_at, updated_at, created_by, updated_by FROM level_config WHERE guild_id = $1", OTHER_GUILD
 	)
@@ -301,7 +301,8 @@ async def test_empty_patch_via_upsert_does_not_bump_updated_at_or_updated_by(api
 	assert snowflake(level_row["updated_by"]) == ACTOR_A
 
 	await asyncio.sleep(0.01)
-	assert (await api.client.patch(levels_url, json={}, headers=internal_headers(api, ACTOR_B))).status_code == 200
+	with actor_scope(ACTOR_B):
+		await api.state.levels.update_config(OTHER_GUILD, LevelConfigUpdate(), None)
 	assert (
 		await api.db.fetchrow(
 			"SELECT created_at, updated_at, created_by, updated_by FROM level_config WHERE guild_id = $1", OTHER_GUILD
@@ -309,10 +310,8 @@ async def test_empty_patch_via_upsert_does_not_bump_updated_at_or_updated_by(api
 		== level_row
 	)
 
-	greeting_internal = f"/internal/guilds/{GUILD}/settings/greetings/join"
-	assert (
-		await api.client.patch(greeting_internal, json={"message": "welcome"}, headers=internal_headers(api, ACTOR_A))
-	).status_code == 200
+	with actor_scope(ACTOR_A):
+		await api.state.greetings.patch("join", GUILD, DashboardGreetingUpdate(message="welcome"), None)
 	before_greeting = await api.db.fetchrow(
 		"SELECT created_at, updated_at, created_by, updated_by FROM join_config WHERE guild_id = $1", GUILD
 	)

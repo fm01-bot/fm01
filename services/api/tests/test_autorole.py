@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-
 import pytest
 from app.dashboard.access import MANAGE_GUILD, MANAGE_ROLES
 
@@ -60,80 +58,11 @@ def discord(api):
 # Internal API
 
 
-async def add(api, role_id: int, origin: str | None = None):
-	headers = {**api.internal, "X-Fm01-Origin": origin} if origin else api.internal
-	return await api.client.put(f"{INTERNAL}/{role_id}", headers=headers)
-
-
-async def stored(api) -> dict:
-	return (await api.client.get(INTERNAL, headers=api.internal)).json()
-
-
 async def test_a_guild_without_autoroles_has_none(api):
 	response = await api.client.get(INTERNAL, headers=api.internal)
 
 	assert response.status_code == 200
 	assert response.json() == {"role_ids": [], "bot_role_ids": []}
-
-
-async def test_added_roles_keep_their_order_and_are_announced_with_the_origin(api, events):
-	await add(api, BLUE, origin="a")
-	response = await add(api, RED, origin="a")
-
-	assert response.status_code == 200
-	assert response.json() == roles(BLUE, RED)
-	assert await stored(api) == roles(BLUE, RED)
-	assert (
-		await events.drain()
-		== [{"type": "INVALIDATE_SETTING", "key": "autorole", "guild_id": str(GUILD), "origin": "a"}] * 2
-	)
-
-
-async def test_adding_a_role_twice_keeps_one(api):
-	await add(api, RED)
-
-	response = await add(api, RED)
-
-	assert response.status_code == 200
-	assert await stored(api) == roles(RED)
-
-
-async def test_at_most_ten_roles(api):
-	for role_id in range(1, 11):
-		assert (await add(api, role_id)).status_code == 200
-
-	response = await add(api, 11)
-
-	assert response.status_code == 409
-	assert response.json()["code"] == "autorole_limit"
-	assert (await add(api, 10)).status_code == 200  # already there, so no new row
-	assert await stored(api) == roles(*range(1, 11))
-
-
-async def test_concurrent_adds_never_pass_the_limit(api):
-	await asyncio.gather(*(add(api, role_id) for role_id in range(1, 16)))
-
-	assert len((await stored(api))["role_ids"]) == 10
-
-
-async def test_removing_a_role_keeps_the_others(api):
-	for role_id in (RED, BLUE, USER_TOP):
-		await add(api, role_id)
-
-	response = await api.client.delete(f"{INTERNAL}/{BLUE}", headers=api.internal)
-
-	assert response.status_code == 200
-	assert response.json() == roles(RED, USER_TOP)
-	assert await stored(api) == roles(RED, USER_TOP)
-
-
-async def test_removing_a_role_that_isnt_there_changes_nothing(api):
-	await add(api, RED)
-
-	response = await api.client.delete(f"{INTERNAL}/{BLUE}", headers=api.internal)
-
-	assert response.status_code == 200
-	assert await stored(api) == roles(RED)
 
 
 # Dashboard API
@@ -142,10 +71,13 @@ async def test_removing_a_role_that_isnt_there_changes_nothing(api):
 async def test_the_dashboard_reads_and_writes_them_and_announces_without_an_origin(api, discord, events):
 	headers = await api.sign_in()
 
-	response = await api.client.put(DASHBOARD, json=roles(RED, BLUE), headers=headers)
+	saved = roles(BLUE, RED, bots=(RED,))
+
+	response = await api.client.put(DASHBOARD, json=saved, headers=headers)
 
 	assert response.status_code == 200, response.text
-	assert (await api.client.get(DASHBOARD, headers=headers)).json() == roles(RED, BLUE)
+	assert (await api.client.get(DASHBOARD, headers=headers)).json() == saved
+	assert (await api.client.get(INTERNAL, headers=api.internal)).json() == saved
 	assert await events.drain() == [
 		{"type": "INVALIDATE_SETTING", "key": "autorole", "guild_id": str(GUILD), "origin": None}
 	]

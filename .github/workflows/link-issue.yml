@@ -5,14 +5,13 @@
 # PR body. GitHub then shows the PR on the issue, and merging it closes the
 # issue (which moves its card to Done on the project board).
 #
-# pull_request_target is used so this also works for PRs from forks. It never
-# checks out or runs code from the PR: it only reads the branch name and edits
-# the PR body.
+# PRs from forks are skipped: their token can't edit the PR body, and GitHub
+# blocks pull_request_target, which could, on public repositories by default.
 
 name: Link PR to issue
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, edited]
 
 permissions:
@@ -22,6 +21,7 @@ permissions:
 jobs:
   link:
     name: Add closing keyword from branch name
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Link issue

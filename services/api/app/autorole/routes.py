@@ -5,7 +5,7 @@ from __future__ import annotations
 from api import AutoRoles, Snowflake
 from fastapi import APIRouter
 
-from app.auth import CurrentSession, ManagedGuildId, Origin, RoleManagedGuildId, State
+from app.auth import CurrentSession, ManagedGuildId, RoleManagedGuildId, State
 from app.dashboard.roles import check_roles
 
 __all__ = ("dashboard", "internal")
@@ -24,49 +24,6 @@ async def internal_autoroles(guild_id: Snowflake, state: State) -> AutoRoles:
 		state: The app state.
 	"""
 	return await state.autoroles.get(guild_id)
-
-
-@internal.put("/{role_id}")
-async def internal_add_autorole(
-	guild_id: Snowflake, role_id: Snowflake, state: State, origin: Origin = None
-) -> AutoRoles:
-	"""Add a role to a guild's autoroles. The bot checks the role itself, against the member who asked.
-
-
-	Args:
-		guild_id: The guild.
-		role_id: The role. Adding one the guild already has changes nothing.
-		state: The app state.
-		origin: The calling bot instance.
-
-	Raises:
-		ApiError: ``autorole_limit`` if the guild already has 10 other roles.
-	"""
-	return await state.autoroles.add(guild_id, role_id, origin)
-
-
-@internal.delete("/{role_id}")
-async def internal_remove_autorole(
-	guild_id: Snowflake, role_id: Snowflake, state: State, origin: Origin = None
-) -> AutoRoles:
-	"""Remove a role from a guild's autoroles. Removing one it doesn't have changes nothing."""
-	return await state.autoroles.remove(guild_id, role_id, origin)
-
-
-@internal.put("/bots/{role_id}")
-async def internal_add_bot_autorole(
-	guild_id: Snowflake, role_id: Snowflake, state: State, origin: Origin = None
-) -> AutoRoles:
-	"""Add a role to a guild's bot autoroles."""
-	return await state.autoroles.add(guild_id, role_id, origin, kind="bot")
-
-
-@internal.delete("/bots/{role_id}")
-async def internal_remove_bot_autorole(
-	guild_id: Snowflake, role_id: Snowflake, state: State, origin: Origin = None
-) -> AutoRoles:
-	"""Remove a role from a guild's bot autoroles."""
-	return await state.autoroles.remove(guild_id, role_id, origin, kind="bot")
 
 
 @dashboard.get("")

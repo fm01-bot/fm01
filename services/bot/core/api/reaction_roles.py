@@ -39,14 +39,6 @@ class ReactionRolesApi:
 		entries = await self._client.request("GET", "/settings/reaction-roles", list[GuildReactionRoles])
 		return {entry.guild_id: entry.panels for entry in entries}
 
-	async def create(self, guild_id: int, panel: ReactionRolePanel) -> ReactionRolePanel:
-		"""Add a panel to a guild.
-
-		Raises:
-			ApiError: ``reaction_role_limit`` or ``reaction_role_name_taken``.
-		"""
-		return await self._panel("POST", self._path(guild_id), panel)
-
 	async def replace(self, guild_id: int, name: str, panel: ReactionRolePanel) -> ReactionRolePanel:
 		"""Replace a panel's configuration, possibly renaming it. Its kind can't change.
 
@@ -55,14 +47,6 @@ class ReactionRolesApi:
 			ValueError: The kind differs.
 		"""
 		return await self._panel("PUT", self._path(guild_id, name), panel)
-
-	async def delete(self, guild_id: int, name: str) -> None:
-		"""Remove a panel.
-
-		Raises:
-			ApiError: ``not_found`` if the guild has no such panel.
-		"""
-		await self._client.send("DELETE", self._path(guild_id, name))
 
 	async def set_message(self, guild_id: int, name: str, message: tuple[int | None, int | None]) -> ReactionRolePanel:
 		"""Record the panel message the bot posted. ``(None, None)`` records that it removed it.

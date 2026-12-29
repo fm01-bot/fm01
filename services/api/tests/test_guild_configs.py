@@ -1,4 +1,4 @@
-"""Guild configurations behind the Internal API: join/leave messages, AutoMod, logging, tickets, case retention."""
+"""Guild configurations behind the Internal API: join/leave messages, AutoMod, logging, tickets."""
 
 from __future__ import annotations
 
@@ -19,30 +19,6 @@ async def test_an_unconfigured_greeting_is_null(api):
 
 	assert response.status_code == 200
 	assert response.json() is None
-
-
-async def test_a_new_greeting_starts_on_and_falls_back_to_the_given_channel(api, events):
-	url = f"/internal/guilds/{GUILD}/settings/greetings/leave"
-
-	created = await api.client.patch(
-		url, json={"message": "bye {member}", "fallback_channel_id": "7"}, headers={**api.internal, **ORIGIN}
-	)
-
-	assert created.json() == {"enabled": True, "channel_id": "7", "message": "bye {member}"}
-	assert await events.drain() == [event("leave")]
-
-
-async def test_greeting_changes_keep_unset_fields_and_the_fallback_never_overrides(api):
-	url = f"/internal/guilds/{GUILD}/settings/greetings/join"
-	await api.client.patch(url, json={"channel_id": "5", "message": "hi"}, headers=api.internal)
-
-	disabled = await api.client.patch(url, json={"enabled": False, "fallback_channel_id": "9"}, headers=api.internal)
-	moved = await api.client.patch(url, json={"enabled": True, "channel_id": "6"}, headers=api.internal)
-
-	assert disabled.json() == {"enabled": False, "channel_id": "5", "message": "hi"}
-	assert moved.json() == {"enabled": True, "channel_id": "6", "message": "hi"}
-	leave = await api.client.get(f"/internal/guilds/{GUILD}/settings/greetings/leave", headers=api.internal)
-	assert leave.json() is None
 
 
 async def test_an_unknown_greeting_kind_is_rejected(api):
@@ -120,15 +96,3 @@ async def test_ticket_lengths_may_not_cross(api):
 	assert response.status_code == 422
 	assert response.json()["code"] == "invalid_request"
 	assert (await api.client.get(url, headers=api.internal)).json() is None
-
-
-async def test_case_retention_defaults_to_keep_and_is_announced(api, events):
-	url = f"/internal/guilds/{GUILD}/settings/case-retention"
-	assert (await api.client.get(url, headers=api.internal)).json() == {"retention": "keep"}
-
-	await api.client.put(url, json={"retention": "delete"}, headers={**api.internal, **ORIGIN})
-
-	assert (await api.client.get(url, headers=api.internal)).json() == {"retention": "delete"}
-	assert await events.drain() == [event("mod.retention")]
-	invalid = await api.client.put(url, json={"retention": "forever"}, headers=api.internal)
-	assert invalid.status_code == 422

@@ -38,7 +38,6 @@
     "starboard_limit": "A szerver elérte a starboardok maximális számát.",
     "starboard_name_taken": "Már van ilyen nevű starboard.",
     "starboard_tier_taken": "Egy másik starboard már ezt az emojit és küszöböt használja.",
-    "autorole_limit": "Túl sok automatikus rang.",
     "reaction_role_limit": "A szerver elérte a rangpanelek maximális számát.",
     "reaction_role_name_taken": "Már van ilyen nevű panel.",
     "shop_limit": "A bolt megtelt.",

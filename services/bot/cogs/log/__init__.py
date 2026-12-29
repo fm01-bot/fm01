@@ -77,6 +77,11 @@ class Logging(commands.Cog, name="Logging"):
 		if not isinstance(channel, discord.abc.Messageable):
 			return
 
+		unnamed = [name for name, value in kwargs.items() if isinstance(value, UnknownActor) and not value.name]
+		if unnamed:
+			unknown = UnknownActor(str(await self.custom_response.get_message("log.unknown_user", guild)))
+			kwargs.update(dict.fromkeys(unnamed, unknown))
+
 		payload = await self.custom_response.get_message(key, guild, convert_embeds=True, **kwargs)
 		if not isinstance(payload, dict):
 			return
@@ -157,7 +162,7 @@ class Logging(commands.Cog, name="Logging"):
 		channel = guild.get_channel_or_thread(payload.channel_id)
 		author_id = snapshot.get("author_id", 0)
 		author = await self._author(guild, author_id)
-		deleted_by = user_arg(author) if author else UnknownActor(snapshot.get("author_name", "Unknown"))
+		deleted_by = user_arg(author) if author else UnknownActor(snapshot.get("author_name", ""))
 
 		entry = await find_audit_entry(
 			guild,

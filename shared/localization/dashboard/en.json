@@ -38,7 +38,6 @@
     "starboard_limit": "This server already has the most starboards it can.",
     "starboard_name_taken": "Another starboard has that name.",
     "starboard_tier_taken": "Another starboard uses that emoji and threshold.",
-    "autorole_limit": "Too many autoroles.",
     "reaction_role_limit": "This server already has the most role panels it can.",
     "reaction_role_name_taken": "Another panel has that name.",
     "shop_limit": "The shop is full.",

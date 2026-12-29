@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 from api import (
 	Leaderboard,
 	LevelConfig,
-	LevelConfigUpdate,
 	LevelOverrides,
-	LevelOverrideUpdate,
 	LevelReward,
 	MemberLevel,
 	UserIds,
@@ -43,19 +41,6 @@ class LevelsApi:
 		"""
 		return await self._client.request("GET", f"/guilds/{guild_id}/settings/leveling", LevelConfig)
 
-	async def update_config(self, guild_id: int, changes: LevelConfigUpdate) -> LevelConfig:
-		"""Change a guild's leveling configuration. Only the fields set on ``changes`` are written.
-
-		Args:
-			guild_id: The guild.
-			changes: The changes. ``None`` clears the channel or message.
-
-		Returns:
-			The stored configuration.
-		"""
-		path = f"/guilds/{guild_id}/settings/leveling"
-		return LevelConfig.model_validate_json(await self._client.send("PATCH", path, body=changes, exclude_unset=True))
-
 	async def rewards(self, guild_id: int) -> list[LevelReward]:
 		"""List a guild's role rewards.
 
@@ -67,31 +52,6 @@ class LevelsApi:
 		"""
 		return await self._client.request("GET", f"/guilds/{guild_id}/settings/leveling/rewards", list[LevelReward])
 
-	async def add_reward(self, guild_id: int, level: int, role_id: int) -> None:
-		"""Add a role reward. Adding one that exists does nothing.
-
-		Args:
-			guild_id: The guild.
-			level: The level.
-			role_id: The role.
-		"""
-		body = LevelReward(level=level, role_id=role_id)
-		await self._client.send("POST", f"/guilds/{guild_id}/settings/leveling/rewards", body=body)
-
-	async def remove_rewards(self, guild_id: int, level: int, role_id: int | None = None) -> None:
-		"""Remove a level's role rewards.
-
-		Args:
-			guild_id: The guild.
-			level: The level.
-			role_id: Only this role's reward. ``None`` for every reward of the level.
-		"""
-		path = f"/guilds/{guild_id}/settings/leveling/rewards/{level}"
-		if role_id is None:
-			await self._client.send("DELETE", path)
-		else:
-			await self._client.send("DELETE", path, role_id=role_id)
-
 	async def overrides(self, guild_id: int) -> LevelOverrides:
 		"""List a guild's channel and role XP overrides.
 
@@ -102,20 +62,6 @@ class LevelsApi:
 			The overrides.
 		"""
 		return await self._client.request("GET", f"/guilds/{guild_id}/settings/leveling/overrides", LevelOverrides)
-
-	async def update_override(
-		self, guild_id: int, kind: Literal["channel", "role"], target_id: int, changes: LevelOverrideUpdate
-	) -> None:
-		"""Change a channel's or role's XP override.
-
-		Args:
-			guild_id: The guild.
-			kind: A channel or a role override.
-			target_id: The channel or role.
-			changes: The changes. ``None`` fields keep their value.
-		"""
-		path = f"/guilds/{guild_id}/settings/leveling/overrides/{kind}/{target_id}"
-		await self._client.send("PATCH", path, body=changes)
 
 	async def award(self, guild_id: int, user_id: int, amount: int) -> XpResult:
 		"""Give a member XP and update their level.

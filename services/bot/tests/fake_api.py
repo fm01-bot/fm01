@@ -21,7 +21,6 @@ from api import (
 	CaseUpdate,
 	DecisionStatus,
 	GreetingConfig,
-	GreetingUpdate,
 	GuildLogConfig,
 	GuildNamedayConfig,
 	GuildServerDefense,
@@ -59,12 +58,6 @@ class FakeCases:
 		self.escalations: dict[int, CaseEscalationConfig] = {}
 		self.temp_roles: dict[int, TempRole] = {}
 		self._next_temp_role_id = 1
-
-	async def retention(self, guild_id: int) -> Retention:
-		return self.retentions.get(guild_id, "keep")
-
-	async def set_retention(self, guild_id: int, retention: Retention) -> None:
-		self.retentions[guild_id] = retention
 
 	async def escalation(self, guild_id: int) -> CaseEscalationConfig:
 		return self.escalations.get(guild_id, CaseEscalationConfig())
@@ -423,17 +416,6 @@ class FakeGreetings:
 
 	async def get(self, kind: str, guild_id: int) -> GreetingConfig | None:
 		return self.configs.get((kind, guild_id))
-
-	async def update(self, kind: str, guild_id: int, changes: GreetingUpdate) -> GreetingConfig:
-		current = self.configs.get((kind, guild_id))
-		base = current or GreetingConfig()
-		config = GreetingConfig(
-			enabled=base.enabled if changes.enabled is None else changes.enabled,
-			channel_id=changes.channel_id or base.channel_id or changes.fallback_channel_id,
-			message=changes.message or base.message,
-		)
-		self.configs[(kind, guild_id)] = config
-		return config
 
 
 def alert(**fields: object) -> MediaAlert:

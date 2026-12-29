@@ -22,7 +22,6 @@ def mock_bot():
 	bot.api.levels.member = AsyncMock()
 	bot.api.levels.leaderboard = AsyncMock()
 	bot.api.levels.overrides = AsyncMock(return_value=StoredOverrides())
-	bot.api.levels.update_override = AsyncMock()
 	bot.api.levels.rewards = AsyncMock(return_value=[])
 	bot.custom_response = MagicMock()
 	bot.custom_response.get_message = AsyncMock(

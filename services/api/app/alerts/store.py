@@ -95,21 +95,6 @@ class AlertStore:
 		rows = await self._db.fetch(f"SELECT {_COLUMNS} FROM media_alerts WHERE guild_id = $1 ORDER BY id", guild_id)
 		return [_alert(row) for row in rows]
 
-	async def get(self, guild_id: int, alert_id: int) -> MediaAlert | None:
-		"""Get an alert.
-
-		Args:
-			guild_id: The guild.
-			alert_id: The alert.
-
-		Returns:
-			The alert, or ``None`` if the guild has no such alert.
-		"""
-		row = await self._db.fetchrow(
-			f"SELECT {_COLUMNS} FROM media_alerts WHERE id = $1 AND guild_id = $2", alert_id, guild_id
-		)
-		return _alert(row) if row else None
-
 	async def add(self, guild_id: int, alert: AlertCreate) -> MediaAlert:
 		"""Add an alert, or enable it again and update its account if the guild has it.
 
@@ -158,26 +143,6 @@ class AlertStore:
 		"""
 		status = await self._db.execute("DELETE FROM media_alerts WHERE id = $1 AND guild_id = $2", alert_id, guild_id)
 		return status != "DELETE 0"
-
-	async def remove_account(self, guild_id: int, platform: str, account: str) -> int:
-		"""Remove a guild's alerts that follow an account.
-
-		Args:
-			guild_id: The guild.
-			platform: The platform.
-			account: Matches the alerts' ``channel_account`` or ``account_id``, ignoring case.
-
-		Returns:
-			How many alerts were removed.
-		"""
-		status = await self._db.execute(
-			"DELETE FROM media_alerts WHERE guild_id = $1 AND platform = $2 "
-			"AND (lower(channel_account) = lower($3) OR lower(account_id) = lower($3))",
-			guild_id,
-			platform.lower(),
-			account,
-		)
-		return int(status.split()[-1])
 
 	async def set_enabled(self, guild_id: int, alert_id: int, enabled: bool) -> MediaAlert | None:
 		"""Turn an alert on or off.

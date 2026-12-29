@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from api import ReactionRolePanel
 from app.dashboard.access import MANAGE_GUILD, MANAGE_ROLES
+from pydantic import TypeAdapter
 
 pytestmark = pytest.mark.db
 
@@ -17,6 +19,8 @@ EMOJI = 123456789012345678
 RED, BLUE, USER_TOP, BOT_TOP, ABOVE_BOT, MANAGED = 501, 502, 503, 505, 506, 507
 PANELS = f"/internal/guilds/{GUILD}/settings/reaction-roles"
 DASHBOARD = f"/dashboard/guilds/{GUILD}/settings/reaction-roles"
+
+PANEL: TypeAdapter[ReactionRolePanel] = TypeAdapter(ReactionRolePanel)
 
 
 def reactions(name: str = "colours", **overrides) -> dict:
@@ -81,19 +85,16 @@ def discord(api):
 
 
 async def create(api, body: dict) -> dict:
-	response = await api.client.post(PANELS, json=body, headers=api.internal)
-	assert response.status_code == 201, response.text
-	return response.json()
+	return (await api.state.reaction_roles.create(GUILD, PANEL.validate_python(body), None)).model_dump(mode="json")
 
 
 # Internal API
 
 
 async def test_a_panel_gets_defaults_and_is_announced_with_the_origin(api, events):
-	response = await api.client.post(PANELS, json=reactions(), headers={**api.internal, "X-Fm01-Origin": "bot-a"})
+	stored = await api.state.reaction_roles.create(GUILD, PANEL.validate_python(reactions()), "bot-a")
 
-	assert response.status_code == 201
-	assert response.json() == {
+	assert stored.model_dump(mode="json") == {
 		**reactions(),
 		"exclusive": False,
 		"enabled": True,
@@ -120,9 +121,7 @@ async def test_select_options_keep_their_label_and_description(api):
 async def test_all_groups_panels_by_guild(api):
 	await create(api, reactions("b"))
 	await create(api, select("a"))
-	await api.client.post(
-		f"/internal/guilds/{OTHER_GUILD}/settings/reaction-roles", json=reactions("x"), headers=api.internal
-	)
+	await api.state.reaction_roles.create(OTHER_GUILD, PANEL.validate_python(reactions("x")), None)
 
 	guilds = (await api.client.get("/internal/settings/reaction-roles", headers=api.internal)).json()
 
@@ -132,19 +131,21 @@ async def test_all_groups_panels_by_guild(api):
 	}
 
 
-async def test_a_guild_can_have_at_most_ten_panels_even_when_created_at_once(api):
+async def test_a_guild_can_have_at_most_ten_panels_even_when_created_at_once(api, discord):
+	auth = await api.sign_in()
 	responses = await asyncio.gather(
-		*(api.client.post(PANELS, json=reactions(f"p{i}"), headers=api.internal) for i in range(12))
+		*(api.client.post(DASHBOARD, json=reactions(f"p{i}"), headers=auth) for i in range(12))
 	)
 
 	assert sorted(r.status_code for r in responses) == [201] * 10 + [409] * 2
 	assert {r.json()["code"] for r in responses if r.status_code == 409} == {"reaction_role_limit"}
 
 
-async def test_names_are_unique_per_guild(api):
+async def test_names_are_unique_per_guild(api, discord):
+	auth = await api.sign_in()
 	await create(api, reactions())
 
-	response = await api.client.post(PANELS, json=select("colours"), headers=api.internal)
+	response = await api.client.post(DASHBOARD, json=select("colours"), headers=auth)
 
 	assert response.status_code == 409
 	assert response.json()["code"] == "reaction_role_name_taken"
@@ -185,8 +186,9 @@ def _reaction_options(count: int) -> list[dict]:
 		"description too long",
 	],
 )
-async def test_invalid_panels_are_rejected(api, body):
-	response = await api.client.post(PANELS, json=body, headers=api.internal)
+async def test_invalid_panels_are_rejected(api, discord, body):
+	auth = await api.sign_in()
+	response = await api.client.post(DASHBOARD, json=body, headers=auth)
 
 	assert response.status_code == 422
 	assert response.json()["code"] == "invalid_request"
@@ -241,9 +243,10 @@ async def test_renaming_onto_another_panel_is_taken(api):
 	assert response.json()["code"] == "reaction_role_name_taken"
 
 
-async def test_unknown_panels_are_not_found(api):
+async def test_unknown_panels_are_not_found(api, discord):
+	auth = await api.sign_in()
 	replaced = await api.client.put(f"{PANELS}/nope", json=reactions("nope"), headers=api.internal)
-	deleted = await api.client.delete(f"{PANELS}/nope", headers=api.internal)
+	deleted = await api.client.delete(f"{DASHBOARD}/nope", headers=auth)
 	message = await api.client.put(f"{PANELS}/nope/message", json={}, headers=api.internal)
 
 	assert [r.status_code for r in (replaced, deleted, message)] == [404, 404, 404]
@@ -269,9 +272,8 @@ async def test_deleting_a_panel_is_announced(api, events):
 	await create(api, reactions())
 	await events.drain()
 
-	response = await api.client.delete(f"{PANELS}/colours", headers=api.internal)
+	await api.state.reaction_roles.delete(GUILD, "colours", None)
 
-	assert response.status_code == 204
 	assert (await api.client.get(PANELS, headers=api.internal)).json() == []
 	assert len(await events.drain()) == 1
 

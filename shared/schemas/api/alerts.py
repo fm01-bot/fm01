@@ -17,7 +17,6 @@ __all__ = (
 	"AlertPlatform",
 	"DashboardAlertCreate",
 	"MediaAlert",
-	"RemovedAlerts",
 	"ResolvedAlertAccount",
 )
 
@@ -94,9 +93,3 @@ class AlertBaseline(BaseModel):
 	account_id: str
 	"""Alerts match if either their ``channel_account`` or their ``account_id`` matches."""
 	media_id: str
-
-
-class RemovedAlerts(BaseModel):
-	"""How many alerts a removal deleted."""
-
-	removed: int

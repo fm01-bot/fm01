@@ -101,7 +101,9 @@ async def test_dashboard_defense_validates_role_hierarchy_and_bot_autoroles(api,
 	)
 	assert ok.status_code == 200
 
-	bot_add = await api.client.put(f"/internal/guilds/{GUILD}/settings/autorole/bots/{ROLE_OK}", headers=api.internal)
+	bot_add = await api.client.put(
+		f"/dashboard/guilds/{GUILD}/settings/autorole", json={"bot_role_ids": [str(ROLE_OK)]}, headers=auth
+	)
 	assert bot_add.status_code == 200
 	assert bot_add.json() == {"role_ids": [], "bot_role_ids": [str(ROLE_OK)]}
 

@@ -63,25 +63,6 @@ async def internal_starboards(guild_id: Snowflake, state: State) -> list[Starboa
 	return await state.starboards.boards(guild_id)
 
 
-@internal.post("/guilds/{guild_id}/settings/starboards", status_code=201)
-async def internal_create_starboard(
-	guild_id: Snowflake, body: Starboard, state: State, origin: Origin = None
-) -> Starboard:
-	"""Add a board to a guild.
-
-	\f
-	Args:
-		guild_id: The guild.
-		body: The board.
-		state: The app state.
-		origin: The calling bot instance.
-
-	Returns:
-		The stored board.
-	"""
-	return await state.starboards.create(guild_id, body, origin)
-
-
 @internal.patch("/guilds/{guild_id}/settings/starboards/{name}")
 async def internal_update_starboard(
 	guild_id: Snowflake, name: StarboardName, body: StarboardUpdate, state: State, origin: Origin = None
@@ -100,26 +81,6 @@ async def internal_update_starboard(
 		The stored board.
 	"""
 	return await state.starboards.update(guild_id, name, body, origin)
-
-
-@internal.delete("/guilds/{guild_id}/settings/starboards/{name}", status_code=204)
-async def internal_delete_starboard(
-	guild_id: Snowflake, name: StarboardName, state: State, origin: Origin = None
-) -> Response:
-	"""Remove a board with its entries and blocks. Its posts stay in the channel.
-
-	\f
-	Args:
-		guild_id: The guild.
-		name: The board.
-		state: The app state.
-		origin: The calling bot instance.
-
-	Returns:
-		An empty response.
-	"""
-	await state.starboards.delete(guild_id, name, origin)
-	return Response(status_code=204)
 
 
 @internal.post("/guilds/{guild_id}/starboard/stars")
