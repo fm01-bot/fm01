@@ -7,9 +7,14 @@ from datetime import timedelta
 import httpx
 import pytest
 from api import (
+	DEFAULT_AUTOMOD_CASE_DURATION_SECONDS,
 	LOG_MODULES,
+	MAX_AUTOMOD_CASE_DURATION_SECONDS,
+	MAX_MUTE_DURATION_SECONDS,
+	MIN_AUTOMOD_CASE_DURATION_SECONDS,
 	AutoModActionsPatch,
 	AutoModBypassesPatch,
+	AutoModCaseConfig,
 	AutoModConfigPatch,
 	CasePatch,
 	DashboardAlertCreate,
@@ -24,6 +29,8 @@ from api import (
 	PhraseRuleUpdate,
 	ShopItemCreate,
 	SpamRuleUpdate,
+	normalize_automod_action,
+	parse_automod_case,
 )
 from app.dashboard.access import ADMINISTRATOR as ACCESS_ADMIN
 from app.dashboard.access import MANAGE_GUILD as ACCESS_MANAGE_GUILD
@@ -279,7 +286,88 @@ def test_wire_schema_validators():
 		SpamRuleUpdate(window_seconds=0)
 
 	assert AutoModBypassesPatch(scope="global", channels=["10"]).channels == [10]
-	assert AutoModActionsPatch(scope="default", case="mute", mute_duration="5m").case == "mute"
+	assert DEFAULT_AUTOMOD_CASE_DURATION_SECONDS == 7 * 24 * 60 * 60
+	assert AutoModCaseConfig(type="warn", duration_seconds=DEFAULT_AUTOMOD_CASE_DURATION_SECONDS, reason="  hi  ") == (
+		AutoModCaseConfig(type="warn", duration_seconds=604800, reason="hi")
+	)
+	assert AutoModCaseConfig(type="warn", reason="   ").reason is None
+	assert AutoModCaseConfig(type="mute", duration_seconds=MIN_AUTOMOD_CASE_DURATION_SECONDS).duration_seconds == 60
+	assert (
+		AutoModCaseConfig(type="mute", duration_seconds=MAX_MUTE_DURATION_SECONDS).duration_seconds
+		== MAX_MUTE_DURATION_SECONDS
+	)
+	assert AutoModCaseConfig(type="ban", duration_seconds=MAX_AUTOMOD_CASE_DURATION_SECONDS).duration_seconds == (
+		MAX_AUTOMOD_CASE_DURATION_SECONDS
+	)
+	assert AutoModCaseConfig(type="kick", duration_seconds=3600).duration_seconds is None
+	assert AutoModCaseConfig(type="softban", duration_seconds=3600).duration_seconds is None
+	for bad_case in (
+		{"type": "mute"},
+		{"type": "mute", "duration_seconds": MAX_MUTE_DURATION_SECONDS + 1},
+		{"type": "warn", "duration_seconds": MIN_AUTOMOD_CASE_DURATION_SECONDS - 1},
+		{"type": "ban", "duration_seconds": MAX_AUTOMOD_CASE_DURATION_SECONDS + 1},
+		{"type": "warn", "reason": "x" * 501},
+		{"type": "warn", "extra_field": True},
+	):
+		with pytest.raises(ValidationError):
+			AutoModCaseConfig.model_validate(bad_case)
+
+	patched = AutoModActionsPatch(scope="default", case=AutoModCaseConfig(type="mute", duration_seconds=300))
+	assert patched.case is not None and patched.case.type == "mute" and patched.case.duration_seconds == 300
+	for bad_patch in (
+		{"scope": "default", "notify": True},
+		{"scope": "default", "notify_duration": 5},
+		{"scope": "default", "mute_duration": "5m"},
+		{"scope": "default", "case": "mute"},
+	):
+		with pytest.raises(ValidationError):
+			AutoModActionsPatch.model_validate(bad_patch)
+
+	assert parse_automod_case(None) is None
+	cfg = AutoModCaseConfig(type="warn", duration_seconds=600)
+	assert parse_automod_case(cfg) is cfg
+	assert parse_automod_case({"type": "ban", "duration_seconds": 86400}) == AutoModCaseConfig(
+		type="ban", duration_seconds=86400
+	)
+	assert parse_automod_case({"type": "mute"}) is None
+	assert parse_automod_case(123) is None
+	assert parse_automod_case("bogus") is None
+	assert parse_automod_case("warn") == AutoModCaseConfig(type="warn", duration_seconds=None, reason=None)
+	assert parse_automod_case("kick") == AutoModCaseConfig(type="kick", duration_seconds=None, reason=None)
+	assert parse_automod_case("ban") == AutoModCaseConfig(type="ban", duration_seconds=None, reason=None)
+	assert parse_automod_case("softban") == AutoModCaseConfig(type="softban", duration_seconds=None, reason=None)
+	for raw_dur, expected_seconds in (
+		("2y", MAX_MUTE_DURATION_SECONDS),
+		("1mo", MAX_MUTE_DURATION_SECONDS),
+		("2w", 14 * 24 * 60 * 60),
+		("3d", 3 * 24 * 60 * 60),
+		("4h", 4 * 60 * 60),
+		("10m", 600),
+		("1h 30m", 5400),
+		("90s", 90),
+		("30s", MIN_AUTOMOD_CASE_DURATION_SECONDS),
+		("600", 600),
+		("bad", 300),
+		(None, 300),
+		("2 weeks", 14 * 24 * 60 * 60),
+		("1 yr", MAX_MUTE_DURATION_SECONDS),
+		("5 mins", 300),
+	):
+		assert parse_automod_case("mute", legacy_mute_duration=raw_dur) == AutoModCaseConfig(
+			type="mute", duration_seconds=expected_seconds, reason=None
+		)
+
+	assert normalize_automod_action(
+		{"delete": False, "notify": True, "notify_duration": 5, "case": "mute", "mute_duration": "10m"},
+		is_default=True,
+	) == {"delete": False, "case": {"type": "mute", "duration_seconds": 600, "reason": None}}
+	assert normalize_automod_action(None, is_default=True) == {"delete": True, "case": None}
+	assert normalize_automod_action({"notify": False}, is_default=False) == {}
+	assert normalize_automod_action({"delete": "yes", "case": None}, is_default=False) == {"case": None}
+	assert normalize_automod_action({"mute_duration": "15m"}, is_default=False, default_raw_case="mute") == {
+		"case": {"type": "mute", "duration_seconds": 900, "reason": None}
+	}
+	assert normalize_automod_action({"mute_duration": "15m"}, is_default=False, default_raw_case="warn") == {}
 	assert (
 		DashboardAlertCreate(platform="youtube", channel_account="@fm01", target_channel_id="50").platform == "youtube"
 	)

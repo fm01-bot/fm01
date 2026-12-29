@@ -3,8 +3,12 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from api import ALL_LOG_MODULES, LOG_MODULES
-from app.dashboard.access import ADMINISTRATOR, MANAGE_GUILD
+from api import (
+	ALL_LOG_MODULES,
+	DEFAULT_AUTOMOD_CASE_DURATION_SECONDS,
+	LOG_MODULES,
+)
+from app.dashboard.access import ADMINISTRATOR, BAN_MEMBERS, KICK_MEMBERS, MANAGE_GUILD, MODERATE_MEMBERS
 
 pytestmark = pytest.mark.db
 
@@ -241,10 +245,7 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 			"actions": {
 				"default": {
 					"delete": True,
-					"notify": True,
-					"notify_duration": 5,
 					"case": None,
-					"mute_duration": "5m",
 				},
 				"features": {},
 			},
@@ -258,7 +259,26 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 	await api.client.put(
 		f"/internal/guilds/{GUILD}/settings/automod",
 		headers=api.internal,
-		json={"enabled": True, "settings": {"rules": {"spam": {"enabled": True}}}},
+		json={
+			"enabled": True,
+			"settings": {
+				"rules": {"spam": {"enabled": True}},
+				"actions": {
+					"default": {
+						"delete": False,
+						"notify": True,
+						"notify_duration": 10,
+						"case": "mute",
+						"mute_duration": "15m",
+					},
+					"features": {
+						"spam": {"mute_duration": "10m"},
+						"link": {"notify": False, "notify_duration": 0},
+						"phrase": {"delete": True, "notify": False},
+					},
+				},
+			},
+		},
 	)
 	normalized_partial = (await api.client.get(f"{base}/config", headers=auth)).json()
 	assert normalized_partial["enabled"] is True
@@ -267,7 +287,16 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 		"max_messages": 5,
 		"window_seconds": 6.0,
 	}
-	assert normalized_partial["settings"]["actions"]["default"]["mute_duration"] == "5m"
+	assert normalized_partial["settings"]["actions"] == {
+		"default": {
+			"delete": False,
+			"case": {"type": "mute", "duration_seconds": 900, "reason": None},
+		},
+		"features": {
+			"spam": {"case": {"type": "mute", "duration_seconds": 600, "reason": None}},
+			"phrase": {"delete": True},
+		},
+	}
 	await events.drain()
 
 	toggled = await api.client.patch(f"{base}/config", headers=auth, json={"enabled": True})
@@ -344,15 +373,26 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 	}
 
 	act_default = await api.client.patch(
-		f"{base}/actions", headers=auth, json={"scope": "default", "case": "mute", "mute_duration": "10m"}
+		f"{base}/actions",
+		headers=auth,
+		json={"scope": "default", "case": {"type": "mute", "duration_seconds": 600, "reason": "  no spam  "}},
 	)
 	assert act_default.status_code == 200
 	assert act_default.json()["settings"]["actions"]["default"] == {
-		"delete": True,
-		"notify": True,
-		"notify_duration": 5,
-		"case": "mute",
-		"mute_duration": "10m",
+		"delete": False,
+		"case": {"type": "mute", "duration_seconds": 600, "reason": "no spam"},
+	}
+
+	act_softban = await api.client.patch(
+		f"{base}/actions",
+		headers=auth,
+		json={"scope": "default", "case": {"type": "softban", "duration_seconds": 3600}},
+	)
+	assert act_softban.status_code == 200
+	assert act_softban.json()["settings"]["actions"]["default"]["case"] == {
+		"type": "softban",
+		"duration_seconds": None,
+		"reason": None,
 	}
 
 	act_feature = await api.client.patch(
@@ -364,12 +404,20 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 	act_clear = await api.client.patch(
 		f"{base}/actions",
 		headers=auth,
-		json={"scope": "default", "case": None, "delete": None, "notify_duration": None},
+		json={"scope": "default", "case": None, "delete": None},
 	)
 	assert act_clear.status_code == 200
-	assert act_clear.json()["settings"]["actions"]["default"]["case"] is None
-	assert act_clear.json()["settings"]["actions"]["default"]["delete"] is True
-	assert act_clear.json()["settings"]["actions"]["default"]["notify_duration"] == 5
+	assert act_clear.json()["settings"]["actions"]["default"] == {"delete": False, "case": None}
+
+	act_legacy_rejected = await api.client.patch(
+		f"{base}/actions", headers=auth, json={"scope": "default", "notify": False}
+	)
+	assert act_legacy_rejected.status_code == 422
+
+	act_mute_missing_duration = await api.client.patch(
+		f"{base}/actions", headers=auth, json={"scope": "default", "case": {"type": "mute"}}
+	)
+	assert act_mute_missing_duration.status_code == 422
 
 	r_link, r_invite = await asyncio.gather(
 		api.client.patch(f"{base}/features/link", headers=auth, json={"enabled": True, "allowlist": ["example.com"]}),
@@ -380,6 +428,65 @@ async def test_automod_defaults_normalization_features_bypasses_and_actions(api,
 	assert latest["settings"]["rules"]["link"] == {"enabled": True, "allowlist": ["example.com"]}
 	assert latest["settings"]["rules"]["invite"] == {"enabled": True, "allowlist": ["fm01"]}
 	assert all(e == _dash_event("automod") for e in await events.drain())
+
+
+async def test_automod_action_permissions(api, discord, events):
+	discord.guilds["access-1"] = [
+		{"id": str(GUILD), "name": "Managed", "icon": None, "owner": False, "permissions": str(MANAGE_GUILD)}
+	]
+	auth = await _sign_in(api)
+	url = f"/dashboard/guilds/{GUILD}/settings/automod/actions"
+
+	warn_res = await api.client.patch(
+		url,
+		headers=auth,
+		json={"scope": "default", "case": {"type": "warn", "duration_seconds": DEFAULT_AUTOMOD_CASE_DURATION_SECONDS}},
+	)
+	assert warn_res.status_code == 200
+	clear_res = await api.client.patch(url, headers=auth, json={"scope": "default", "case": None})
+	assert clear_res.status_code == 200
+
+	for case_payload in (
+		{"type": "mute", "duration_seconds": 600},
+		{"type": "kick"},
+		{"type": "ban"},
+		{"type": "softban"},
+	):
+		denied = await api.client.patch(url, headers=auth, json={"scope": "default", "case": case_payload})
+		assert denied.status_code == 403
+		assert denied.json()["code"] == "forbidden"
+
+	session_id = await api.db.fetchval("SELECT id FROM dashboard_sessions")
+	await api.redis.delete(f"dashboard:guilds:{session_id}")
+	discord.guilds["access-1"][0]["permissions"] = str(MANAGE_GUILD | MODERATE_MEMBERS)
+	mute_ok = await api.client.patch(
+		url, headers=auth, json={"scope": "default", "case": {"type": "mute", "duration_seconds": 600}}
+	)
+	assert mute_ok.status_code == 200
+	for case_payload in ({"type": "kick"}, {"type": "ban"}, {"type": "softban"}):
+		assert (
+			await api.client.patch(url, headers=auth, json={"scope": "default", "case": case_payload})
+		).status_code == 403
+
+	await api.redis.delete(f"dashboard:guilds:{session_id}")
+	discord.guilds["access-1"][0]["permissions"] = str(MANAGE_GUILD | KICK_MEMBERS)
+	assert (
+		await api.client.patch(url, headers=auth, json={"scope": "default", "case": {"type": "kick"}})
+	).status_code == 200
+	for case_payload in ({"type": "ban"}, {"type": "softban"}):
+		assert (
+			await api.client.patch(url, headers=auth, json={"scope": "default", "case": case_payload})
+		).status_code == 403
+
+	await api.redis.delete(f"dashboard:guilds:{session_id}")
+	discord.guilds["access-1"][0]["permissions"] = str(MANAGE_GUILD | BAN_MEMBERS)
+	assert (
+		await api.client.patch(url, headers=auth, json={"scope": "default", "case": {"type": "ban"}})
+	).status_code == 200
+	assert (
+		await api.client.patch(url, headers=auth, json={"scope": "default", "case": {"type": "softban"}})
+	).status_code == 200
+	await events.drain()
 
 
 async def test_greetings_get_patch_and_validation(api, discord, events):

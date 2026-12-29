@@ -5,6 +5,7 @@ from __future__ import annotations
 from api import (
 	AutoModActionsPatch,
 	AutoModBypassesPatch,
+	AutoModCaseAction,
 	AutoModConfig,
 	AutoModConfigPatch,
 	AutoModFeature,
@@ -21,7 +22,8 @@ from api import (
 from fastapi import APIRouter
 from pydantic import BaseModel, ValidationError
 
-from app.auth import ManagedGuildId, Origin, State
+from app.auth import CurrentSession, ManagedGuildId, Origin, State
+from app.dashboard.access import BAN_MEMBERS, KICK_MEMBERS, MODERATE_MEMBERS
 from app.dashboard.resources import require_guild_channel, require_guild_roles
 from app.errors import ApiError
 
@@ -37,6 +39,12 @@ _FEATURE_MODELS: dict[AutoModFeature, type[BaseModel]] = {
 	"spam": SpamRuleUpdate,
 	"mention": MentionRuleUpdate,
 	"lines": LinesRuleUpdate,
+}
+_CASE_ACTION_PERMISSIONS: dict[AutoModCaseAction, int] = {
+	"mute": MODERATE_MEMBERS,
+	"kick": KICK_MEMBERS,
+	"ban": BAN_MEMBERS,
+	"softban": BAN_MEMBERS,
 }
 
 
@@ -115,6 +123,13 @@ async def patch_automod_bypasses(guild_id: ManagedGuildId, body: AutoModBypasses
 
 
 @dashboard.patch("/actions")
-async def patch_automod_actions(guild_id: ManagedGuildId, body: AutoModActionsPatch, state: State) -> AutoModConfig:
-	"""Update default or per-feature AutoMod violation actions."""
+async def patch_automod_actions(
+	guild_id: ManagedGuildId, body: AutoModActionsPatch, state: State, session: CurrentSession
+) -> AutoModConfig:
+	"""Update default or per-feature AutoMod violation actions.
+
+	Actions that mute, kick, ban, or softban require the matching Discord moderation permission.
+	"""
+	if body.case is not None and (permission := _CASE_ACTION_PERMISSIONS.get(body.case.type)):
+		await state.access.require_manager(session, guild_id, permission)
 	return await state.automod.patch_actions(guild_id, body, origin=None)

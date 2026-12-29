@@ -6,7 +6,14 @@ import copy
 from typing import Any
 
 import asyncpg
-from api import AUTOMOD_SETTING, AutoModActionsPatch, AutoModBypassesPatch, AutoModConfig, AutoModFeature
+from api import (
+	AUTOMOD_SETTING,
+	AutoModActionsPatch,
+	AutoModBypassesPatch,
+	AutoModConfig,
+	AutoModFeature,
+	normalize_automod_action,
+)
 from pydantic import BaseModel
 
 from app.events import Announcer
@@ -23,13 +30,6 @@ _DEFAULT_RULES: dict[AutoModFeature, dict[str, Any]] = {
 	"lines": {"enabled": False, "limit": 15},
 }
 _BYPASS_KEYS = ("channels", "categories", "users", "roles")
-_DEFAULT_ACTION: dict[str, Any] = {
-	"delete": True,
-	"notify": True,
-	"notify_duration": 5,
-	"case": None,
-	"mute_duration": "5m",
-}
 
 
 def _ensure_dict(parent: dict[str, Any], key: str) -> dict[str, Any]:
@@ -62,10 +62,26 @@ def normalize_settings(raw: dict[str, Any] | None) -> dict[str, Any]:
 			entry.setdefault(key, [])
 
 	actions = _ensure_dict(settings, "actions")
-	default_action = _ensure_dict(actions, "default")
-	for key, value in _DEFAULT_ACTION.items():
-		default_action.setdefault(key, value)
-	_ensure_dict(actions, "features")
+	default_raw = actions.get("default")
+	default_raw_dict = default_raw if isinstance(default_raw, dict) else {}
+	default_raw_case = default_raw_dict.get("case")
+	default_raw_mute_duration = default_raw_dict.get("mute_duration")
+	actions["default"] = normalize_automod_action(default_raw, is_default=True)
+
+	raw_features = _ensure_dict(actions, "features")
+	normalized_features: dict[str, dict[str, Any]] = {}
+	for feature in _SUPPORTED_FEATURES:
+		if feature not in raw_features:
+			continue
+		entry = normalize_automod_action(
+			raw_features[feature],
+			is_default=False,
+			fallback_mute_duration=default_raw_mute_duration,
+			default_raw_case=default_raw_case,
+		)
+		if entry:
+			normalized_features[feature] = entry
+	actions["features"] = normalized_features
 
 	return settings
 
@@ -180,17 +196,19 @@ class AutoModStore:
 
 	async def patch_actions(self, guild_id: int, changes: AutoModActionsPatch, origin: str | None) -> AutoModConfig:
 		"""Atomically update default or per-feature violation actions, allowing explicit ``case: None``."""
-		raw_updates = changes.model_dump(exclude_unset=True, exclude={"scope"})
-		updates = {key: value for key, value in raw_updates.items() if value is not None or key == "case"}
+		updates: dict[str, Any] = {}
+		if "delete" in changes.model_fields_set and changes.delete is not None:
+			updates["delete"] = changes.delete
+		if "case" in changes.model_fields_set:
+			updates["case"] = changes.case.model_dump() if changes.case is not None else None
 		async with self._db.acquire() as conn, conn.transaction():
 			await _lock(conn, guild_id)
 			current = await self._get(conn, guild_id)
 			settings = normalize_settings(current.settings)
 			if changes.scope == "default":
-				target = settings["actions"]["default"]
-			else:
-				target = settings["actions"]["features"].setdefault(changes.scope, {})
-			target.update(updates)
+				settings["actions"]["default"].update(updates)
+			elif updates:
+				settings["actions"]["features"].setdefault(changes.scope, {}).update(updates)
 			updated = AutoModConfig(enabled=current.enabled, settings=settings)
 			await self._upsert(conn, guild_id, updated)
 		await self._announcer.setting_changed(AUTOMOD_SETTING, guild_id, origin)
