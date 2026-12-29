@@ -6,6 +6,7 @@
 !services/api/pyproject.toml
 !services/api/uv.lock
 !shared/localization/dashboard
+!shared/localization/responses
 !shared/schemas
 
 shared/schemas/openapi
