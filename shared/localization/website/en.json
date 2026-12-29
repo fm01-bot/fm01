@@ -549,31 +549,31 @@
             "title": "economy"
           },
           {
-            "description": "Engage members with a global economy!",
+            "description": "Protect your server with powerful tools!",
             "messages": [
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "You just earned 500 coins!",
+                "message": "Deleted a message that contained a blocked link.",
                 "username": "fm01"
               }
             ],
             "title": "security"
           },
           {
-            "description": "Engage members with a global economy!",
+            "description": "Manage roles quickly and easily!",
             "messages": [
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "You just earned 500 coins!",
+                "message": "@rnxm joined and got the Member role.",
                 "username": "fm01"
               }
             ],
             "title": "role-management"
           },
           {
-            "description": "Engage members with a global economy!",
+            "description": "Switch your server's language in seconds!",
             "messages": [
               {
                 "avatar": "/images/logo.webp",
@@ -597,19 +597,19 @@
             "title": "localization"
           },
           {
-            "description": "Engage members with a global economy!",
+            "description": "Customize every message to your taste!",
             "messages": [
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "You just earned 500 coins!",
+                "message": "Hey @rnxm, glad you're here! Have a look around.",
                 "username": "fm01"
               }
             ],
             "title": "custom-messages"
           },
           {
-            "description": "Engage members with a global economy!",
+            "description": "Liven up your server with music!",
             "messages": [
               {
                 "avatar": "/images/pearoo.webp",
@@ -633,36 +633,36 @@
             "title": "music"
           },
           {
-            "description": "Engage members with a global economy!",
+            "description": "Keep track of every event and activity!",
             "messages": [
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "You just earned 500 coins!",
+                "message": "@Pearoo changed their nickname to Pear.",
                 "username": "fm01"
               }
             ],
             "title": "logging"
           },
           {
-            "description": "Engage members with a global economy!",
+            "description": "Share facts and updates quickly!",
             "messages": [
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "You just earned 500 coins!",
+                "message": "It's 21 °C and sunny in Budapest.",
                 "username": "fm01"
               }
             ],
             "title": "information"
           },
           {
-            "description": "Engage members with a global economy!",
+            "description": "Make the bot match your server's look!",
             "messages": [
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "You just earned 500 coins!",
+                "message": "I can use your server's own name and avatar!",
                 "username": "fm01"
               }
             ],
