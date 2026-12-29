@@ -5,8 +5,10 @@ import ModerationPage from "@/components/guild/ModerationPage";
 import { ModerationSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi, resolveMembers } from "@/lib/api";
 import { parseAutoModSettings } from "@/lib/automod";
+import { getAutoModDefaultReasons } from "@/lib/automod-reasons";
 import { formatRelativeExpiry } from "@/lib/guilds";
 import { getDictionary, isLocale } from "@/lib/i18n";
+import { effectiveBotLocale } from "@/lib/locales";
 import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/moderation">) {
@@ -22,18 +24,21 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/modera
   const { lang, guildId } = await params;
   if (!isLocale(lang)) notFound();
   const { token, user } = await requireSession();
-  const [cases, escalation, retention, automod, ticketConfig, tickets, tempRoles, channels, roles, dictionary] = await Promise.all([
-    dashboardApi.getCases(token, guildId, { which: "open", limit: 50 }),
-    dashboardApi.getCaseEscalation(token, guildId),
-    dashboardApi.getCaseRetention(token, guildId),
-    dashboardApi.getAutoMod(token, guildId),
-    dashboardApi.getTicketConfig(token, guildId),
-    dashboardApi.getTickets(token, guildId, { limit: 25 }),
-    dashboardApi.getTempRoles(token, guildId),
-    dashboardApi.guildChannels(token, guildId),
-    dashboardApi.guildRoles(token, guildId),
-    getDictionary(lang),
-  ]);
+  const [cases, escalation, retention, automod, ticketConfig, tickets, tempRoles, channels, roles, guildLocale, dictionary] =
+    await Promise.all([
+      dashboardApi.getCases(token, guildId, { which: "open", limit: 50 }),
+      dashboardApi.getCaseEscalation(token, guildId),
+      dashboardApi.getCaseRetention(token, guildId),
+      dashboardApi.getAutoMod(token, guildId),
+      dashboardApi.getTicketConfig(token, guildId),
+      dashboardApi.getTickets(token, guildId, { limit: 25 }),
+      dashboardApi.getTempRoles(token, guildId),
+      dashboardApi.guildChannels(token, guildId),
+      dashboardApi.guildRoles(token, guildId),
+      dashboardApi.getLocale(token, guildId),
+      getDictionary(lang),
+    ]);
+  const defaultReasons = await getAutoModDefaultReasons(effectiveBotLocale(guildLocale));
 
   const members = await resolveMembers(token, guildId, user, [
     ...cases.flatMap((c) => [c.user_id, c.moderator_id]),
@@ -52,6 +57,7 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/modera
       cases={cases}
       retention={retention.retention ?? "keep"}
       automod={automod}
+      defaultReasons={defaultReasons}
       escalation={escalation}
       ticketConfig={ticketConfig}
       tickets={tickets}

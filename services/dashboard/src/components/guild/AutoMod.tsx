@@ -2,6 +2,13 @@
 
 import type { components } from "@fm01/api";
 import {
+  DurationInput,
+  MAX_MUTE_SECONDS,
+  MAX_WINDOW_SECONDS,
+  MUTE_UNITS,
+  WINDOW_UNITS,
+} from "@/components/guild/DurationInput";
+import {
   Card,
   Checkbox,
   Field,
@@ -14,15 +21,17 @@ import {
   Select,
   TagChip,
   TagInput,
+  TextInput,
   Toggle,
 } from "@/components/ui";
 import {
+  AUTOMOD_CASE_TYPES,
   AUTOMOD_FEATURES,
-  caseFlags,
-  caseFromFlags,
+  defaultAutoModCase,
   effectiveAction,
-  MUTE_DURATION_OPTIONS,
+  normalizeAutoModAction,
   parseAutoModSettings,
+  withAutoModCaseType,
   type AutoModAction,
   type AutoModFeature,
   type AutoModSettings,
@@ -69,16 +78,18 @@ export const normalizeAutoMod = (form: AutoModForm) => ({
     roles: new Set(form.settings.bypasses.global.roles),
     users: new Set(form.settings.bypasses.global.users),
   },
-  actions: form.actions,
+  actions: Object.fromEntries(
+    AUTOMOD_FEATURES.map((feature) => [feature, normalizeAutoModAction(form.actions[feature])]),
+  ) as Record<AutoModFeature, AutoModAction>,
 });
 
 export function autoModOps(saved: AutoModForm, next: AutoModForm): AutoModOps {
   const features: Partial<Record<AutoModFeature, FeatureUpdate>> = {};
-  const actions: Partial<S["AutoModActionsPatch"]>[] = [];
+  const actions: S["AutoModActionsPatch"][] = [];
   for (const feature of AUTOMOD_FEATURES) {
     const rule = changed<object>(saved.settings.rules[feature], next.settings.rules[feature]);
     if (rule) features[feature] = rule as FeatureUpdate;
-    const action = changed(saved.actions[feature], next.actions[feature]);
+    const action = changed(normalizeAutoModAction(saved.actions[feature]), normalizeAutoModAction(next.actions[feature]));
     if (action) actions.push({ scope: feature, ...action });
   }
   const bypasses = changed(saved.settings.bypasses.global, next.settings.bypasses.global);
@@ -159,6 +170,7 @@ function AutoModRuleInputs({ feature, rules, setRule, copy }: { feature: AutoMod
 export function AutoMod({
   draft,
   saved,
+  defaultReasons,
   onChange,
   channels,
   roles,
@@ -169,6 +181,7 @@ export function AutoMod({
 }: {
   draft: AutoModForm;
   saved: AutoModForm;
+  defaultReasons: Record<AutoModFeature, string>;
   onChange: (recipe: (draft: AutoModForm) => AutoModForm) => void;
   channels: S["GuildChannel"][];
   roles: S["GuildRole"][];
@@ -223,9 +236,11 @@ export function AutoMod({
     >
       {AUTOMOD_FEATURES.map((feature) => {
         const action = draft.actions[feature];
-        const { createCase, mute } = caseFlags(action.case);
-        const durations: string[] = [...MUTE_DURATION_OPTIONS];
-        if (!durations.includes(action.mute_duration)) durations.push(action.mute_duration);
+        const caseConfig = action.case;
+        const hasDuration =
+          caseConfig !== null &&
+          (caseConfig.type === "warn" || caseConfig.type === "mute" || caseConfig.type === "ban");
+        const isMute = caseConfig?.type === "mute";
         return (
           <Card key={feature}>
             <div className="flex items-center justify-between gap-3">
@@ -241,30 +256,55 @@ export function AutoMod({
               <Checkbox checked={action.delete} onChange={(value) => setAction(feature, { delete: value })}>
                 {copy.deleteMessage}
               </Checkbox>
-              <Checkbox checked={action.notify} onChange={(value) => setAction(feature, { notify: value })}>
-                {copy.notifyMember}
-              </Checkbox>
               <Checkbox
-                checked={createCase}
-                onChange={(value) => setAction(feature, { case: caseFromFlags(value, value && mute, saved.actions[feature].case) })}
+                checked={caseConfig !== null}
+                onChange={(value) =>
+                  setAction(feature, {
+                    case: value ? (saved.actions[feature].case ?? defaultAutoModCase(defaultReasons[feature])) : null,
+                  })
+                }
               >
-                {copy.createCase}
-              </Checkbox>
-              <Checkbox
-                checked={mute}
-                onChange={(value) => setAction(feature, { case: caseFromFlags(createCase || value, value, saved.actions[feature].case) })}
-              >
-                {copy.mute}
+                {copy.openCase}
               </Checkbox>
             </div>
-            {mute && (
-              <Field label={copy.muteFor}>
-                <Select
-                  options={durations.map((d) => ({ value: d, label: (copy.durations as Record<string, string>)[d] ?? d }))}
-                  value={action.mute_duration}
-                  onChange={(value) => value && setAction(feature, { mute_duration: value })}
-                />
-              </Field>
+            {caseConfig !== null && (
+              <>
+                <div className={`grid grid-cols-1 gap-3 ${hasDuration ? "sm:grid-cols-2" : ""}`}>
+                  <Field label={copy.type}>
+                    <Select
+                      options={AUTOMOD_CASE_TYPES.map((type) => ({ value: type, label: copy.types[type] }))}
+                      value={caseConfig.type}
+                      onChange={(nextType) =>
+                        nextType && setAction(feature, { case: withAutoModCaseType(caseConfig, nextType) })
+                      }
+                    />
+                  </Field>
+                  {hasDuration && (
+                    <Field label={copy.escalationDuration}>
+                      <DurationInput
+                        key={`${feature}-${caseConfig.type}`}
+                        seconds={caseConfig.duration_seconds}
+                        onChange={(duration_seconds) => setAction(feature, { case: { ...caseConfig, duration_seconds } })}
+                        units={isMute ? MUTE_UNITS : WINDOW_UNITS}
+                        maxSeconds={isMute ? MAX_MUTE_SECONDS : MAX_WINDOW_SECONDS}
+                        nullable={!isMute}
+                        placeholder={caseConfig.type === "ban" ? copy.escalationPermanent : copy.escalationNoExpiry}
+                        defaultUnit={isMute ? "hours" : caseConfig.type === "warn" ? "weeks" : "days"}
+                        labels={copy.units}
+                      />
+                    </Field>
+                  )}
+                </div>
+                <Field label={copy.reason}>
+                  <TextInput
+                    value={caseConfig.reason ?? ""}
+                    onChange={(value) => setAction(feature, { case: { ...caseConfig, reason: value || null } })}
+                    onClear={() => setAction(feature, { case: { ...caseConfig, reason: null } })}
+                    maxLength={500}
+                    placeholder={defaultReasons[feature]}
+                  />
+                </Field>
+              </>
             )}
           </Card>
         );

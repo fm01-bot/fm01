@@ -1,7 +1,16 @@
 // Run with `node --test src/lib/__tests__/helpers.test.ts`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { caseFlags, caseFromFlags, parseAutoModSettings, quoteLargeSnowflakeInts } from "../automod.ts";
+import {
+  DEFAULT_AUTOMOD_CASE_DURATION_SECONDS,
+  MAX_AUTOMOD_MUTE_SECONDS,
+  defaultAutoModCase,
+  normalizeAutoModAction,
+  parseAutoModSettings,
+  quoteLargeSnowflakeInts,
+  withAutoModCaseType,
+} from "../automod.ts";
+import { effectiveBotLocale } from "../locales.ts";
 import { amountRange, pickUnit, toAmount, toSeconds } from "../duration.ts";
 import { isEqual } from "../equal.ts";
 import { isSnowflake, roleColorHex, sortGuilds } from "../guilds.ts";
@@ -19,29 +28,79 @@ test("quoteLargeSnowflakeInts keeps 19-digit IDs exact and leaves strings and sm
   assert.equal(parsed.text, 'id 1234567890123456789 " 1234567890123456789');
 });
 
-test("parseAutoModSettings fills defaults and keeps what is set", () => {
+test("parseAutoModSettings fills defaults and validates case actions", () => {
   const empty = parseAutoModSettings(undefined);
   assert.equal(empty.rules.spam.max_messages, 5);
-  assert.equal(empty.actions.default.mute_duration, "5m");
+  assert.deepEqual(empty.actions.default, { delete: true, case: null });
   assert.deepEqual(empty.bypasses.features.lines.roles, []);
 
   const set = parseAutoModSettings({
     rules: { phrase: { enabled: true, phrases: ["a"] }, mention: { limit: "x" } },
-    actions: { default: { case: "warn" }, features: { spam: { case: null, notify: false } } },
+    actions: {
+      default: { case: { type: "warn", duration_seconds: 604_800, reason: "default reason" } },
+      features: {
+        spam: { case: null, delete: false },
+        link: { case: { type: "mute", duration_seconds: Number.POSITIVE_INFINITY, reason: 42 } },
+        invite: { case: "legacy" },
+        lines: { case: { type: "bogus", duration_seconds: 600, reason: "nope" } },
+      },
+    },
   });
   assert.deepEqual(set.rules.phrase, { enabled: true, phrases: ["a"] });
   assert.equal(set.rules.mention.limit, 5);
-  assert.equal(set.actions.default.case, "warn");
-  assert.deepEqual(set.actions.features, { spam: { case: null, notify: false } });
+  assert.deepEqual(set.actions.default, {
+    delete: true,
+    case: { type: "warn", duration_seconds: 604_800, reason: "default reason" },
+  });
+  assert.deepEqual(set.actions.features, {
+    spam: { case: null, delete: false },
+    link: { case: { type: "mute", duration_seconds: null, reason: null } },
+    invite: {},
+    lines: {},
+  });
 });
 
-test("a mute is also a case, and non-mute actions survive toggling mute", () => {
-  assert.deepEqual(caseFlags("mute"), { createCase: true, mute: true });
-  assert.equal(caseFromFlags(false, true), "mute");
-  assert.equal(caseFromFlags(true, false), "warn");
-  assert.equal(caseFromFlags(true, false, "kick"), "kick");
-  assert.equal(caseFromFlags(true, false, "ban"), "ban");
-  assert.equal(caseFromFlags(false, false, "ban"), null);
+test("AutoMod case helpers handle defaults, type transitions, and normalization", () => {
+  const initial = defaultAutoModCase("[AutoMod] Spam");
+  assert.deepEqual(initial, {
+    type: "warn",
+    duration_seconds: DEFAULT_AUTOMOD_CASE_DURATION_SECONDS,
+    reason: "[AutoMod] Spam",
+  });
+  assert.equal(DEFAULT_AUTOMOD_CASE_DURATION_SECONDS, 7 * 86_400);
+
+  assert.equal(withAutoModCaseType({ ...initial, duration_seconds: null }, "mute").duration_seconds, 3_600);
+  assert.equal(
+    withAutoModCaseType({ ...initial, duration_seconds: 60 * 86_400 }, "mute").duration_seconds,
+    MAX_AUTOMOD_MUTE_SECONDS,
+  );
+  assert.equal(withAutoModCaseType(initial, "kick").duration_seconds, null);
+  assert.equal(withAutoModCaseType(initial, "softban").duration_seconds, null);
+  assert.equal(withAutoModCaseType(initial, "ban").duration_seconds, DEFAULT_AUTOMOD_CASE_DURATION_SECONDS);
+  assert.equal(withAutoModCaseType({ ...initial, duration_seconds: 1200 }, "warn").duration_seconds, 1200);
+
+  assert.deepEqual(normalizeAutoModAction({ delete: true, case: null }), { delete: true, case: null });
+  assert.deepEqual(
+    normalizeAutoModAction({ delete: false, case: { type: "warn", duration_seconds: 3600, reason: "   " } }),
+    { delete: false, case: { type: "warn", duration_seconds: 3600, reason: null } },
+  );
+  assert.deepEqual(
+    normalizeAutoModAction({ delete: true, case: { type: "kick", duration_seconds: 3600, reason: "  bye  " } }),
+    { delete: true, case: { type: "kick", duration_seconds: null, reason: "bye" } },
+  );
+  assert.deepEqual(
+    normalizeAutoModAction({ delete: true, case: { type: "softban", duration_seconds: 3600, reason: "clean" } }),
+    { delete: true, case: { type: "softban", duration_seconds: null, reason: "clean" } },
+  );
+});
+
+test("effectiveBotLocale prefers override, then server language, then English", () => {
+  assert.equal(effectiveBotLocale({ locale: "hu", server_locale: "en-US" }), "hu");
+  assert.equal(effectiveBotLocale({ locale: null, server_locale: "hu-HU" }), "hu");
+  assert.equal(effectiveBotLocale({ locale: undefined, server_locale: "HU-hu" }), "hu");
+  assert.equal(effectiveBotLocale({ locale: "de", server_locale: "hu-HU" }), "en");
+  assert.equal(effectiveBotLocale({ locale: null, server_locale: "fr-FR" }), "en");
+  assert.equal(effectiveBotLocale({}), "en");
 });
 
 test("level progress matches shared/schemas/api/leveling.py", () => {

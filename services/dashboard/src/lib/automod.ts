@@ -2,12 +2,22 @@
 export const AUTOMOD_FEATURES = ["phrase", "link", "invite", "spam", "mention", "lines"] as const;
 export type AutoModFeature = (typeof AUTOMOD_FEATURES)[number];
 
+export const AUTOMOD_CASE_TYPES = ["warn", "mute", "kick", "ban", "softban"] as const;
+export type AutoModCaseType = (typeof AUTOMOD_CASE_TYPES)[number];
+
+export const DEFAULT_AUTOMOD_CASE_DURATION_SECONDS = 7 * 86_400;
+export const MAX_AUTOMOD_MUTE_SECONDS = 28 * 86_400;
+export const MAX_AUTOMOD_DURATION_SECONDS = 365 * 86_400;
+
+export type AutoModCaseConfig = {
+  type: AutoModCaseType;
+  duration_seconds: number | null;
+  reason: string | null;
+};
+
 export type AutoModAction = {
   delete: boolean;
-  notify: boolean;
-  notify_duration: number;
-  case: "warn" | "mute" | "kick" | "ban" | null;
-  mute_duration: string;
+  case: AutoModCaseConfig | null;
 };
 
 export type AutoModBypasses = { channels: string[]; categories: string[]; users: string[]; roles: string[] };
@@ -25,8 +35,6 @@ export type AutoModSettings = {
   actions: { default: AutoModAction; features: Partial<Record<AutoModFeature, Partial<AutoModAction>>> };
 };
 
-export const MUTE_DURATION_OPTIONS = ["1m", "5m", "10m", "30m", "1h", "6h", "1d"] as const;
-
 /**
  * The bot stores bypass IDs as JSON numbers, which `JSON.parse` would round. Quote every bare integer of 16 to 20
  * digits first. Strings are matched too, so digits inside them are left alone.
@@ -43,6 +51,8 @@ const object = (value: unknown): Json =>
 const bool = (value: unknown, fallback: boolean) => (typeof value === "boolean" ? value : fallback);
 const num = (value: unknown, fallback: number) => (typeof value === "number" ? value : fallback);
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+const isAutoModCaseType = (value: unknown): value is AutoModCaseType =>
+  (AUTOMOD_CASE_TYPES as readonly unknown[]).includes(value);
 
 function bypasses(value: unknown): AutoModBypasses {
   const raw = object(value);
@@ -54,20 +64,28 @@ function bypasses(value: unknown): AutoModBypasses {
   };
 }
 
+function parseAutoModCase(value: unknown): AutoModCaseConfig | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== "object" || Array.isArray(value)) return undefined;
+  const raw = object(value);
+  if (!isAutoModCaseType(raw.type)) return undefined;
+  const duration_seconds =
+    typeof raw.duration_seconds === "number" && Number.isFinite(raw.duration_seconds) ? raw.duration_seconds : null;
+  const reason = typeof raw.reason === "string" ? raw.reason : null;
+  return { type: raw.type, duration_seconds, reason };
+}
+
 function partialAction(value: unknown): Partial<AutoModAction> {
   const raw = object(value);
   const action: Partial<AutoModAction> = {};
   if (typeof raw.delete === "boolean") action.delete = raw.delete;
-  if (typeof raw.notify === "boolean") action.notify = raw.notify;
-  if (typeof raw.notify_duration === "number") action.notify_duration = raw.notify_duration;
-  if (raw.case === null || raw.case === "warn" || raw.case === "mute" || raw.case === "kick" || raw.case === "ban") {
-    action.case = raw.case;
+  if ("case" in raw) {
+    const parsed = parseAutoModCase(raw.case);
+    if (parsed !== undefined) action.case = parsed;
   }
-  if (typeof raw.mute_duration === "string") action.mute_duration = raw.mute_duration;
   return action;
 }
 
-/** Fills in the API's defaults (services/api/app/automod/store.py) for whatever is missing or mistyped. */
 export function parseAutoModSettings(raw: unknown): AutoModSettings {
   const settings = object(raw);
   const rules = object(settings.rules);
@@ -97,10 +115,7 @@ export function parseAutoModSettings(raw: unknown): AutoModSettings {
     actions: {
       default: {
         delete: true,
-        notify: true,
-        notify_duration: 5,
         case: null,
-        mute_duration: "5m",
         ...partialAction(actions.default),
       },
       features: Object.fromEntries(
@@ -118,17 +133,37 @@ export function effectiveAction(settings: AutoModSettings, feature: AutoModFeatu
   return { ...settings.actions.default, ...settings.actions.features[feature] };
 }
 
-/** The "Create case" and "Mute" boxes. The bot opens a case only for `warn` and `mute`, so a mute is also a case. */
-export function caseFlags(value: AutoModAction["case"]) {
-  return { createCase: value !== null, mute: value === "mute" };
+export function defaultAutoModCase(reason: string): AutoModCaseConfig {
+  return { type: "warn", duration_seconds: DEFAULT_AUTOMOD_CASE_DURATION_SECONDS, reason };
 }
 
-export function caseFromFlags(
-  createCase: boolean,
-  mute: boolean,
-  savedCase: AutoModAction["case"] = null,
-): AutoModAction["case"] {
-  if (mute) return "mute";
-  if (!createCase) return null;
-  return savedCase === "kick" || savedCase === "ban" ? savedCase : "warn";
+export function withAutoModCaseType(current: AutoModCaseConfig, nextType: AutoModCaseType): AutoModCaseConfig {
+  switch (nextType) {
+    case "mute":
+      return {
+        ...current,
+        type: nextType,
+        duration_seconds:
+          current.duration_seconds === null ? 3_600 : Math.min(MAX_AUTOMOD_MUTE_SECONDS, current.duration_seconds),
+      };
+    case "kick":
+    case "softban":
+      return { ...current, type: nextType, duration_seconds: null };
+    case "warn":
+    case "ban":
+      return { ...current, type: nextType };
+  }
+}
+
+export function normalizeAutoModAction(action: AutoModAction): AutoModAction {
+  if (action.case === null) return { delete: action.delete, case: null };
+  return {
+    delete: action.delete,
+    case: {
+      type: action.case.type,
+      duration_seconds:
+        action.case.type === "kick" || action.case.type === "softban" ? null : action.case.duration_seconds,
+      reason: action.case.reason?.trim() || null,
+    },
+  };
 }

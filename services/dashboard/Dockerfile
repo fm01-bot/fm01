@@ -37,6 +37,7 @@ FROM base AS source
 
 COPY --from=deps /app/services/dashboard/node_modules ./node_modules
 COPY shared/localization/dashboard /app/shared/localization/dashboard
+COPY shared/localization/responses /app/shared/localization/responses
 COPY --from=openapi /fm01/shared/schemas/openapi/openapi.json /app/shared/schemas/openapi/openapi.json
 COPY services/dashboard ./
 RUN pnpm exec openapi-typescript ../../shared/schemas/openapi/openapi.json -o ../../shared/schemas/ts/api.d.ts

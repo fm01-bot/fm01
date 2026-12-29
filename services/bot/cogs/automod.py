@@ -12,12 +12,17 @@ from urllib.parse import urlparse
 
 import discord
 from cogs.ticket import ticket_config_setting
-from core.api import ApiUnavailable
+from core.api import ApiUnavailable, api_actor
 from discord.ext import commands
-from helpers.convert import text_to_seconds
 from helpers.regex import DISCORD_INVITE, URL_REGEX
 
-from api import AUTOMOD_SETTING
+from api import (
+	AUTOMOD_SETTING,
+	AutoModCaseAction,
+	AutoModCaseConfig,
+	normalize_automod_action,
+	parse_automod_case,
+)
 from api import AutoModConfig as StoredAutoModConfig
 
 if TYPE_CHECKING:
@@ -54,17 +59,24 @@ class AutoModConfig:
 			features_bypasses.setdefault(feat, {"channels": [], "categories": [], "users": [], "roles": []})
 
 		actions = self.settings.setdefault("actions", {})
-		actions.setdefault(
-			"default",
-			{
-				"delete": True,
-				"notify": True,
-				"notify_duration": 5,
-				"case": None,
-				"mute_duration": "5m",
-			},
-		)
-		actions.setdefault("features", {})
+		raw_default = actions.get("default")
+		legacy_default_mute = raw_default.get("mute_duration") if isinstance(raw_default, dict) else None
+		legacy_default_case = raw_default.get("case") if isinstance(raw_default, dict) else None
+		actions["default"] = normalize_automod_action(raw_default, is_default=True)
+
+		raw_features = actions.get("features")
+		normalized_features: dict[str, dict[str, Any]] = {}
+		if isinstance(raw_features, dict):
+			for feat, raw_feat in raw_features.items():
+				normalized = normalize_automod_action(
+					raw_feat,
+					is_default=False,
+					fallback_mute_duration=legacy_default_mute,
+					default_raw_case=legacy_default_case,
+				)
+				if normalized:
+					normalized_features[feat] = normalized
+		actions["features"] = normalized_features
 
 	def is_feature_enabled(self, feature: str) -> bool:
 		if not self.is_on:
@@ -73,8 +85,9 @@ class AutoModConfig:
 		return bool(rule.get("enabled", False))
 
 	def get_action(self, feature: str) -> dict[str, Any]:
-		default_action = dict(self.settings.get("actions", {}).get("default", {}))
-		feature_action = self.settings.get("actions", {}).get("features", {}).get(feature, {})
+		actions = self.settings.get("actions", {})
+		default_action = dict(actions.get("default", {}))
+		feature_action = actions.get("features", {}).get(feature)
 		if isinstance(feature_action, dict):
 			default_action.update(feature_action)
 		return default_action
@@ -286,7 +299,7 @@ class AutoMod(commands.Cog, name="AutoMod"):
 		feature: str,
 		config: AutoModConfig,
 	) -> None:
-		"""Execute enforcement actions: message deletion, temporary channel notification, moderation case."""
+		"""Execute enforcement actions: message deletion and moderation case."""
 		action = config.get_action(feature)
 		guild = message.guild
 		if not guild:
@@ -300,79 +313,78 @@ class AutoMod(commands.Cog, name="AutoMod"):
 			except Exception as e:
 				logger.warning(f"Failed to delete automod violating message {message.id}: {e}")
 
-		case_type = action.get("case")
-		if case_type in ("warn", "mute"):
-			await self._open_case(message, guild, feature, case_type, action)
-
-		if action.get("notify", True):
-			duration = int(action.get("notify_duration", 5))
-			key = f"automod.violation.{feature}"
-			try:
-				payload = await self.client.custom_response.get_message(
-					key, guild, member=message.author, user=message.author
-				)
-				if isinstance(payload, dict):
-					await message.channel.send(**payload, delete_after=duration)
-				elif isinstance(payload, str):
-					await message.channel.send(content=payload, delete_after=duration)
-			except discord.HTTPException:
-				pass
-			except Exception as e:
-				logger.warning(f"Failed to send automod notification in channel {message.channel.id}: {e}")
+		case_cfg = parse_automod_case(action.get("case"), legacy_mute_duration=action.get("mute_duration"))
+		if case_cfg is not None:
+			await self._open_case(message, guild, feature, case_cfg)
 
 	async def _open_case(
 		self,
 		message: discord.Message,
 		guild: discord.Guild,
 		feature: str,
-		case_type: str,
-		action: dict[str, Any],
+		case_cfg: AutoModCaseConfig,
 	) -> None:
-		"""Open a warn or mute case for the author of a violating message through the Moderation cog."""
 		if not isinstance(message.author, (discord.Member, discord.User)):
 			return
-		moderator: Any = self.client.user or guild.me
-		if not moderator:
+		moderator: discord.Member | discord.User | None = guild.me
+		if moderator is None and self.client.user is not None:
+			moderator = self.client.get_user(self.client.user.id)
+		if moderator is None:
 			return
-		localized = await self.client.custom_response.get_message(f"automod.reasons.{feature}", guild)
-		reason = localized if isinstance(localized, str) else None
-		from cogs.mod import Moderation, Mute, Warn
+		from cogs.mod import Moderation
+		from cogs.mod.cases import CASE_CLASSES, CaseType
+
+		case_types: dict[AutoModCaseAction, CaseType] = {
+			"warn": CaseType.WARN,
+			"mute": CaseType.MUTE,
+			"kick": CaseType.KICK,
+			"ban": CaseType.BAN,
+			"softban": CaseType.SOFTBAN,
+		}
+		case_type = case_types[case_cfg.type]
+
+		# Kick and ban cases DM the member before acting, so without the permission the DM would be false.
+		if case_type != CaseType.WARN and guild.me is not None:
+			needed = {CaseType.MUTE: "moderate_members", CaseType.KICK: "kick_members"}.get(case_type, "ban_members")
+			if not getattr(guild.me.guild_permissions, needed):
+				logger.warning(f"AutoMod could not open a {case_cfg.type} case in {guild.id}: missing {needed}")
+				return
+
+		if case_type != CaseType.WARN and isinstance(message.author, discord.Member):
+			if guild.me is not None and message.author.top_role >= guild.me.top_role:
+				return
+			if case_type == CaseType.MUTE and message.author.guild_permissions.administrator:
+				return
 
 		mod_cog = self.client.get_cog("Moderation")
 		if not isinstance(mod_cog, Moderation):
 			logger.warning("AutoMod could not open a case: the Moderation cog is not loaded")
 			return
-		try:
-			case: Warn | Mute
-			if case_type == "warn":
-				case = Warn(
-					_id=message.id,
-					bot=self.client,
-					guild=guild,
-					user=message.author,
-					moderator=moderator,  # type: ignore[arg-type]
-					reason=reason,
-					message=message.content[:500] if message.content else None,
-				)
-			else:
-				raw_duration = action.get("mute_duration", "5m")
-				try:
-					duration_sec = text_to_seconds(raw_duration) if raw_duration else 300
-				except (ValueError, TypeError):
-					duration_sec = 300
 
-				expires = datetime.datetime.now(tz=datetime.UTC) + datetime.timedelta(seconds=duration_sec)
-				case = Mute(
-					_id=message.id,
-					bot=self.client,
-					guild=guild,
-					user=message.author,
-					moderator=moderator,  # type: ignore[arg-type]
-					expires=expires,
-					reason=reason,
-					message=message.content[:500] if message.content else None,
-				)
-			await mod_cog.cases.open(case)
+		if case_cfg.reason:
+			reason: str | None = case_cfg.reason[:500]
+		else:
+			localized = await self.client.custom_response.get_message(f"automod.reasons.{feature}", guild)
+			reason = localized if isinstance(localized, str) else None
+
+		expires = (
+			datetime.datetime.now(tz=datetime.UTC) + datetime.timedelta(seconds=case_cfg.duration_seconds)
+			if case_cfg.duration_seconds is not None and case_type in (CaseType.WARN, CaseType.MUTE, CaseType.BAN)
+			else None
+		)
+		try:
+			case = CASE_CLASSES[case_type](
+				_id=message.id,
+				bot=self.client,
+				guild=guild,
+				user=message.author,
+				moderator=moderator,
+				reason=reason,
+				expires=expires,
+				message=message.content[:500] if message.content else None,
+			)
+			with api_actor(None):
+				await mod_cog.cases.open(case)
 		except Exception:
 			logger.exception(f"Failed to create automod case for {message.author.id}")
 

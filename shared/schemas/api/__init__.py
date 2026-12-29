@@ -23,11 +23,15 @@ from api.alerts import (
 )
 from api.automod import (
 	AUTOMOD_SETTING,
+	DEFAULT_AUTOMOD_CASE_DURATION_SECONDS,
+	MAX_AUTOMOD_CASE_DURATION_SECONDS,
+	MIN_AUTOMOD_CASE_DURATION_SECONDS,
 	AutoModActionScope,
 	AutoModActionsPatch,
 	AutoModBypassesPatch,
 	AutoModBypassScope,
 	AutoModCaseAction,
+	AutoModCaseConfig,
 	AutoModConfig,
 	AutoModConfigPatch,
 	AutoModFeature,
@@ -38,6 +42,8 @@ from api.automod import (
 	MentionRuleUpdate,
 	PhraseRuleUpdate,
 	SpamRuleUpdate,
+	normalize_automod_action,
+	parse_automod_case,
 )
 from api.autorole import AUTOROLE_SETTING, MAX_AUTOROLES, AutoRoles
 from api.bear_trap import (
@@ -287,6 +293,7 @@ __all__ = (
 	"AUTOROLE_SETTING",
 	"BEAR_TRAP_SETTING",
 	"BLACKLIST_CHANGED",
+	"DEFAULT_AUTOMOD_CASE_DURATION_SECONDS",
 	"DEFENSE_SETTING",
 	"ESCALATION_SETTING",
 	"EVENTS_CHANNEL",
@@ -303,6 +310,7 @@ __all__ = (
 	"LOG_SETTING",
 	"MAX_ACTIVE_GIVEAWAYS",
 	"MAX_ALERTS",
+	"MAX_AUTOMOD_CASE_DURATION_SECONDS",
 	"MAX_AUTONICK_RULES",
 	"MAX_AUTOROLES",
 	"MAX_ESCALATION_RULES",
@@ -318,6 +326,7 @@ __all__ = (
 	"MAX_SUGGESTION_REASON_LENGTH",
 	"MAX_USER_REMINDERS",
 	"MAX_WHITELIST_USERS",
+	"MIN_AUTOMOD_CASE_DURATION_SECONDS",
 	"NAMEDAY_SETTING",
 	"PREFIX_SETTING",
 	"REACTION_ROLES_SETTING",
@@ -346,6 +355,7 @@ __all__ = (
 	"AutoModBypassScope",
 	"AutoModBypassesPatch",
 	"AutoModCaseAction",
+	"AutoModCaseConfig",
 	"AutoModConfig",
 	"AutoModConfigPatch",
 	"AutoModFeature",
@@ -516,6 +526,8 @@ __all__ = (
 	"XpAward",
 	"XpResult",
 	"level_from_total_xp",
+	"normalize_automod_action",
+	"parse_automod_case",
 	"total_xp_for_level",
 	"xp_to_next_level",
 )
