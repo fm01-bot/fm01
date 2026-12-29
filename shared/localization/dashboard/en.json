@@ -463,7 +463,6 @@
         "current": "The member's channel",
         "channel": "A set channel"
       },
-      "sendToHint": "Disabled, the channel the member chatted in, or a set channel.",
       "messagePlaceholder": "GG {user}, you reached level {level}!",
       "rewards": "Rewards",
       "rewardsDescription": "Roles members get when they reach a level.",
@@ -510,7 +509,7 @@
       "remove": "Delete them",
       "removeDescription": "Removed permanently.",
       "autoroleDescription": "Roles given to everyone who joins. Pick up to 10.",
-      "automodDescription": "Delete unwanted messages automatically and notify the member.",
+      "automodDescription": "Delete unwanted messages automatically.",
       "filters": {
         "phrase": "Words and phrases you choose.",
         "link": "Every link.",

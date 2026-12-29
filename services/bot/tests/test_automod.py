@@ -66,6 +66,7 @@ def mock_guild():
 	guild.me = MagicMock(spec=discord.Member)
 	guild.me.id = 555555555
 	guild.me.top_role = _FakeRole(5000001, "BotRole", 50)
+	guild.me.guild_permissions = discord.Permissions(moderate_members=True, kick_members=True, ban_members=True)
 	return guild
 
 
@@ -397,6 +398,34 @@ async def test_handle_violation_respects_role_hierarchy_for_non_warn(
 
 	store.open.assert_not_awaited()
 	mock_channel.send.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+	("case_type", "permission"),
+	[
+		("mute", "moderate_members"),
+		("kick", "kick_members"),
+		("ban", "ban_members"),
+		("softban", "ban_members"),
+	],
+)
+async def test_handle_violation_opens_no_case_the_bot_cannot_carry_out(
+	automod_cog, mock_guild, mock_channel, mock_member, case_type, permission
+):
+	mock_guild.me.guild_permissions.update(**{permission: False})
+	store = MagicMock(spec=CaseStore)
+	automod_cog.client.get_cog = MagicMock(return_value=Moderation(automod_cog.client, store))
+	cfg = AutoModConfig(mock_guild.id)
+	duration = 600 if case_type == "mute" else None
+	cfg.settings["actions"]["default"] = {
+		"delete": True,
+		"case": {"type": case_type, "duration_seconds": duration, "reason": "test"},
+	}
+
+	await automod_cog.handle_violation(_make_message(mock_guild, mock_channel, mock_member), "link", cfg)
+
+	store.open.assert_not_awaited()
 
 
 @pytest.mark.asyncio
