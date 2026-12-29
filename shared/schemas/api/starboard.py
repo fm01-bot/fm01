@@ -53,9 +53,10 @@ class StarboardConfig(BaseModel):
 
 	channel_id: Snowflake
 	"""The channel starred messages are posted in."""
-	emoji: StarboardEmoji = "⭐"
+	emoji: StarboardEmoji | None = "⭐"
+	"""The emoji to count, or ``None`` for any single emoji reaching the threshold."""
 	threshold: Threshold = 3
-	"""How many members must star a message. Boards sharing an emoji (tiers) need different thresholds."""
+	"""How many members must star a message. Boards sharing an emoji (including any-emoji) need different thresholds."""
 	enabled: bool = True
 	"""Off boards keep their posts and entries. The bot turns a board off when it can't post or its emoji is gone."""
 	channel_mode: ChannelMode = "blocklist"
@@ -72,7 +73,8 @@ class Starboard(StarboardConfig):
 
 
 class StarboardUpdate(BaseModel):
-	"""Changes to a board. Fields left out keep their value; ``max_age_days: null`` removes the limit."""
+	"""Changes to a board. Fields left out keep their value; ``emoji: null`` allows any emoji and ``max_age_days: null``
+	removes the limit."""
 
 	name: StarboardName | None = None
 	channel_id: Snowflake | None = None
@@ -101,6 +103,8 @@ class StarboardEntry(BaseModel):
 	post_id: Snowflake | None = None
 	blocked: bool = False
 	"""Set when someone other than the bot deleted the post. A blocked message is never posted on the board again."""
+	emoji: StarboardEmoji | None = None
+	"""The emoji that triggered the current post on this board; ``None`` when there is no active post."""
 
 
 class StarboardBlock(BaseModel):
@@ -157,6 +161,8 @@ class StarboardPost(BaseModel):
 	message_id: Snowflake
 	post_channel_id: Snowflake | None = None
 	post_id: Snowflake | None = None
+	emoji: StarboardEmoji | None = None
+	"""The emoji that triggered the post; ``None`` when recording post removal."""
 
 
 class MessageIds(BaseModel):

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from pathlib import Path
 
+import asyncpg
 import pytest
 from alembic.config import Config
 from alembic.script import ScriptDirectory
@@ -191,7 +193,7 @@ def test_audit_fields_on_target_tables(
 		assert fn_name == "set_audit_fields", f"Unexpected trigger function on {table}: {fn_name}"
 		assert "BEFORE INSERT OR UPDATE" in tg_def, f"Unexpected trigger timing/events on {table}: {tg_def}"
 
-	alembic("downgrade", "-1")
+	alembic("downgrade", "c7d1e0a4b812")
 
 	assert (
 		query(
@@ -233,3 +235,74 @@ def test_audit_fields_on_target_tables(
 	alembic("upgrade", "head")
 	(version,) = query("SELECT version_num FROM alembic_version")[0]
 	assert version == script.get_current_head()
+
+
+def test_allow_any_starboard_emoji(
+	postgres_dsn: str, alembic: Callable[..., object], query: Callable[[str], list[tuple]]
+) -> None:
+	dsn = postgres_dsn.replace("postgresql+asyncpg://", "postgresql://", 1)
+
+	async def seed_pre_upgrade() -> None:
+		conn = await asyncpg.connect(dsn)
+		try:
+			board_id = await conn.fetchval(
+				"INSERT INTO starboards (guild_id, name, channel_id, emoji, threshold) "
+				"VALUES (9001, 'legacy', 100, '⭐', 3) RETURNING id"
+			)
+			await conn.execute(
+				"INSERT INTO starboard_entries (board_id, message_id, post_channel_id, post_id) VALUES "
+				"($1, 1, 100, 200), ($1, 2, NULL, NULL)",
+				board_id,
+			)
+		finally:
+			await conn.close()
+
+	async def verify_and_cleanup() -> None:
+		conn = await asyncpg.connect(dsn)
+		try:
+			backfilled = await conn.fetch(
+				"SELECT e.message_id, e.emoji FROM starboard_entries e JOIN starboards b ON b.id = e.board_id "
+				"WHERE b.guild_id = 9001 ORDER BY e.message_id"
+			)
+			assert [(int(row["message_id"]), row["emoji"]) for row in backfilled] == [(1, "⭐"), (2, None)]
+
+			# Specific emoji and NULL at the same threshold coexist.
+			await conn.execute(
+				"INSERT INTO starboards (guild_id, name, channel_id, emoji, threshold) "
+				"VALUES (9001, 'any-3', 100, NULL, 3)"
+			)
+			# Two NULL boards with different thresholds coexist.
+			await conn.execute(
+				"INSERT INTO starboards (guild_id, name, channel_id, emoji, threshold) "
+				"VALUES (9001, 'any-10', 100, NULL, 10)"
+			)
+			# Two NULL boards with the same threshold violate NULLS NOT DISTINCT uniqueness.
+			with pytest.raises(asyncpg.UniqueViolationError) as exc_info:
+				await conn.execute(
+					"INSERT INTO starboards (guild_id, name, channel_id, emoji, threshold) "
+					"VALUES (9001, 'any-3-dup', 100, NULL, 3)"
+				)
+			assert exc_info.value.constraint_name == "starboards_guild_tier_key"
+		finally:
+			await conn.execute("DELETE FROM starboards WHERE guild_id = 9001")
+			await conn.close()
+
+	alembic("downgrade", "2c01c5c38f57")
+	asyncio.run(seed_pre_upgrade())
+	alembic("upgrade", "head")
+
+	cols = {
+		(table, column): (data_type, is_nullable)
+		for table, column, data_type, is_nullable in query(
+			"SELECT table_name, column_name, data_type, is_nullable "
+			"FROM information_schema.columns "
+			"WHERE table_schema = 'public' AND column_name = 'emoji' "
+			"AND table_name IN ('starboards', 'starboard_entries')"
+		)
+	}
+	assert cols == {
+		("starboards", "emoji"): ("text", "YES"),
+		("starboard_entries", "emoji"): ("text", "YES"),
+	}
+
+	asyncio.run(verify_and_cleanup())

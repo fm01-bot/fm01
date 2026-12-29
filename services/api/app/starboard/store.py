@@ -29,8 +29,8 @@ from app.events import Announcer
 __all__ = ("StarboardStore",)
 
 _BOARD_COLUMNS = "name, channel_id, emoji, threshold, enabled, channel_mode, channel_ids, max_age_days"
-_ENTRY_COLUMNS = "b.name, e.message_id, e.post_channel_id, e.post_id, e.blocked"
-_NOT_NULL = frozenset({"name", "channel_id", "emoji", "threshold", "enabled", "channel_mode", "channel_ids"})
+_ENTRY_COLUMNS = "b.name, e.message_id, e.post_channel_id, e.post_id, e.blocked, e.emoji"
+_NOT_NULL = frozenset({"name", "channel_id", "threshold", "enabled", "channel_mode", "channel_ids"})
 """Board columns a ``null`` in an update leaves alone, because they can't be empty."""
 
 _CONSTRAINT_ERRORS = {
@@ -78,6 +78,7 @@ def _entry(row: Mapping[str, Any]) -> StarboardEntry:
 		post_channel_id=snowflake(row["post_channel_id"]),
 		post_id=snowflake(row["post_id"]),
 		blocked=row["blocked"],
+		emoji=row["emoji"],
 	)
 
 
@@ -256,7 +257,7 @@ class StarboardStore:
 		"""
 		await conn.execute(
 			"DELETE FROM starboard_messages m WHERE m.guild_id = $1 AND NOT EXISTS "
-			"(SELECT 1 FROM starboards b WHERE b.guild_id = m.guild_id AND b.emoji = m.emoji)",
+			"(SELECT 1 FROM starboards b WHERE b.guild_id = m.guild_id AND (b.emoji IS NULL OR b.emoji = m.emoji))",
 			guild_id,
 		)
 
@@ -309,7 +310,8 @@ class StarboardStore:
 		"""
 		original = await conn.fetchval(
 			"SELECT e.message_id FROM starboard_entries e JOIN starboards b ON b.id = e.board_id "
-			"WHERE b.guild_id = $1 AND b.emoji = $3 AND e.post_id = $2 LIMIT 1",
+			"WHERE b.guild_id = $1 AND e.post_id = $2 AND (b.emoji = $3 OR (b.emoji IS NULL AND e.emoji = $3)) "
+			"LIMIT 1",
 			guild_id,
 			message_id,
 			emoji,
@@ -384,7 +386,7 @@ class StarboardStore:
 		)
 		entries = await conn.fetch(
 			f"SELECT {_ENTRY_COLUMNS} FROM starboard_entries e JOIN starboards b ON b.id = e.board_id "
-			"WHERE b.guild_id = $1 AND b.emoji = $3 AND e.message_id = $2 ORDER BY b.name",
+			"WHERE b.guild_id = $1 AND (b.emoji = $3 OR b.emoji IS NULL) AND e.message_id = $2 ORDER BY b.name",
 			guild_id,
 			message_id,
 			emoji,
@@ -412,17 +414,21 @@ class StarboardStore:
 			ApiError: ``not_found`` if the guild has no such board.
 		"""
 		row = await self._db.fetchrow(
-			"WITH e AS (INSERT INTO starboard_entries (board_id, message_id, post_channel_id, post_id) "
-			"SELECT id, $3, $4, $5 FROM starboards WHERE guild_id = $1 AND name = $2 "
+			"WITH e AS ("
+			"INSERT INTO starboard_entries (board_id, message_id, post_channel_id, post_id, emoji) "
+			"SELECT id, $3, $4, $5, CASE WHEN $5::numeric IS NULL THEN NULL ELSE COALESCE($6::text, emoji) END "
+			"FROM starboards WHERE guild_id = $1 AND name = $2 "
 			"ON CONFLICT (board_id, message_id) DO UPDATE "
-			"SET post_channel_id = EXCLUDED.post_channel_id, post_id = EXCLUDED.post_id "
-			"RETURNING board_id, message_id, post_channel_id, post_id, blocked) "
+			"SET post_channel_id = EXCLUDED.post_channel_id, post_id = EXCLUDED.post_id, emoji = EXCLUDED.emoji "
+			"RETURNING board_id, message_id, post_channel_id, post_id, blocked, emoji"
+			") "
 			f"SELECT {_ENTRY_COLUMNS} FROM e JOIN starboards b ON b.id = e.board_id",
 			guild_id,
 			post.board,
 			post.message_id,
 			post.post_channel_id,
 			post.post_id,
+			post.emoji,
 		)
 		if row is None:
 			raise ApiError(ErrorCode.NOT_FOUND, f"no board named {post.board!r}")
@@ -441,9 +447,10 @@ class StarboardStore:
 			The entries now blocked.
 		"""
 		rows = await self._db.fetch(
-			"WITH e AS (UPDATE starboard_entries e SET blocked = true, post_channel_id = NULL, post_id = NULL "
+			"WITH e AS (UPDATE starboard_entries e "
+			"SET blocked = true, post_channel_id = NULL, post_id = NULL, emoji = NULL "
 			"FROM starboards b WHERE b.id = e.board_id AND b.guild_id = $1 AND e.post_id = ANY($2::numeric[]) "
-			"RETURNING e.board_id, e.message_id, e.post_channel_id, e.post_id, e.blocked) "
+			"RETURNING e.board_id, e.message_id, e.post_channel_id, e.post_id, e.blocked, e.emoji) "
 			f"SELECT {_ENTRY_COLUMNS} FROM e JOIN starboards b ON b.id = e.board_id",
 			guild_id,
 			post_ids,
@@ -464,7 +471,7 @@ class StarboardStore:
 			rows = await conn.fetch(
 				"WITH e AS (DELETE FROM starboard_entries e USING starboards b "
 				"WHERE b.id = e.board_id AND b.guild_id = $1 AND e.message_id = ANY($2::numeric[]) "
-				"RETURNING e.board_id, e.message_id, e.post_channel_id, e.post_id, e.blocked) "
+				"RETURNING e.board_id, e.message_id, e.post_channel_id, e.post_id, e.blocked, e.emoji) "
 				f"SELECT {_ENTRY_COLUMNS} FROM e JOIN starboards b ON b.id = e.board_id WHERE e.post_id IS NOT NULL",
 				guild_id,
 				message_ids,
@@ -499,16 +506,17 @@ class StarboardStore:
 			)
 			rows = await conn.fetch(
 				f"SELECT {_ENTRY_COLUMNS} FROM starboard_entries e JOIN starboards b ON b.id = e.board_id "
-				"WHERE b.guild_id = $1 AND e.message_id = $2 AND ($3::text IS NULL OR b.emoji = $3) "
+				"WHERE b.guild_id = $1 AND e.message_id = $2 "
+				"AND ($3::text IS NULL OR b.emoji = $3 OR (b.emoji IS NULL AND e.emoji = $3)) "
 				"AND e.post_id IS NOT NULL FOR UPDATE OF e",
 				guild_id,
 				message_id,
 				emoji,
 			)
 			await conn.execute(
-				"UPDATE starboard_entries e SET post_channel_id = NULL, post_id = NULL FROM starboards b "
-				"WHERE b.id = e.board_id AND b.guild_id = $1 AND e.message_id = $2 "
-				"AND ($3::text IS NULL OR b.emoji = $3)",
+				"UPDATE starboard_entries e SET post_channel_id = NULL, post_id = NULL, emoji = NULL "
+				"FROM starboards b WHERE b.id = e.board_id AND b.guild_id = $1 AND e.message_id = $2 "
+				"AND ($3::text IS NULL OR b.emoji = $3 OR (b.emoji IS NULL AND e.emoji = $3))",
 				guild_id,
 				message_id,
 				emoji,
