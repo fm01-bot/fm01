@@ -111,7 +111,7 @@ export function TemplateTextArea({
   const [cursor, setCursor] = useState<number | null>(null);
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const [active, setActive] = useState(0);
-  const [coords, setCoords] = useState({ top: 0, left: 0, overlayScroll: false });
+  const [coords, setCoords] = useState({ top: 0, left: 0 });
 
   const activePlaceholder = cursor === null ? null : findActivePlaceholder(value, cursor);
   const openIndex = activePlaceholder?.openIndex ?? null;
@@ -121,7 +121,6 @@ export function TemplateTextArea({
   const currentIndex = Math.min(active, Math.max(suggestions.length - 1, 0));
   const optionId = (index: number) => `${listId}-${index}`;
 
-  // Restore caret after React commits a bracket edit or placeholder insertion.
   useLayoutEffect(() => {
     const pending = pendingSelectionRef.current;
     const el = textareaRef.current;
@@ -144,13 +143,7 @@ export function TemplateTextArea({
     const { top, left } = measureCaretOffset(textarea, value, openIndex);
     const maxLeft = Math.max(0, wrapper.clientWidth - popup.offsetWidth);
     const nextLeft = Math.min(Math.max(0, left), maxLeft);
-    // Overlay scrollbars (Firefox/Zen, macOS) paint over padding-right without shrinking clientWidth; reserve matching room.
-    const overlayScroll = popup.scrollHeight > popup.clientHeight && popup.offsetWidth === popup.clientWidth;
-    setCoords((prev) =>
-      prev.top === top && prev.left === nextLeft && prev.overlayScroll === overlayScroll
-        ? prev
-        : { top, left: nextLeft, overlayScroll },
-    );
+    setCoords((prev) => (prev.top === top && prev.left === nextLeft ? prev : { top, left: nextLeft }));
   }, [open, openIndex, value, suggestions.length]);
 
   useEffect(() => {
@@ -286,9 +279,7 @@ export function TemplateTextArea({
           role="listbox"
           id={listId}
           style={{ top: coords.top, left: coords.left }}
-          className={`absolute z-30 max-h-60 w-72 max-w-full overflow-y-auto rounded-lg border border-field-border bg-menu p-1.5 shadow-2xl ${
-            coords.overlayScroll ? "pr-3" : ""
-          }`}
+          className="absolute z-30 max-h-60 w-72 max-w-full overflow-y-auto rounded-lg border border-field-border bg-menu p-1.5 shadow-2xl"
         >
           {suggestions.map((item, index) => (
             <li
