@@ -10,7 +10,7 @@ import {
   quoteLargeSnowflakeInts,
   withAutoModCaseType,
 } from "../automod.ts";
-import { effectiveBotLocale } from "../locales.ts";
+import { effectiveBotLocale, serverDefaultLanguage } from "../locales.ts";
 import { amountRange, pickUnit, toAmount, toSeconds } from "../duration.ts";
 import { isEqual } from "../equal.ts";
 import { isSnowflake, roleColorHex, sortGuilds } from "../guilds.ts";
@@ -101,6 +101,15 @@ test("effectiveBotLocale prefers override, then server language, then English", 
   assert.equal(effectiveBotLocale({ locale: "de", server_locale: "hu-HU" }), "en");
   assert.equal(effectiveBotLocale({ locale: null, server_locale: "fr-FR" }), "en");
   assert.equal(effectiveBotLocale({}), "en");
+});
+
+test("serverDefaultLanguage resolves the server locale native name into the template", () => {
+  const template = "Server default ({language})";
+  assert.equal(serverDefaultLanguage("en-US", template), "Server default (English)");
+  assert.equal(serverDefaultLanguage("hu-HU", template), "Server default (Magyar)");
+  assert.equal(serverDefaultLanguage("fr-FR", template), "Server default (English)");
+  assert.equal(serverDefaultLanguage(null, template), "Server default (English)");
+  assert.equal(serverDefaultLanguage(undefined, template), "Server default (English)");
 });
 
 test("level progress matches shared/schemas/api/leveling.py", () => {

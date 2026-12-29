@@ -206,7 +206,7 @@ function seed(guildId: string) {
     // Endpoints that read and write one object, keyed by their path under `/settings/`.
     settings: {
       prefix: { prefix: "?!", mention: true } as S["Prefix"],
-      locale: { locale: "en", server_locale: "en-US" } as S["DashboardLocale"],
+      locale: { locale: null, server_locale: guildId === "110000000000000002" ? "hu" : "en-US" } as S["DashboardLocale"],
       "greetings/join": {
         enabled: true,
         channel_id: channelId.welcome,

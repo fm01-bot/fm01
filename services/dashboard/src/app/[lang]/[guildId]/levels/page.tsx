@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import LevelingPage from "@/components/guild/LevelingPage";
 import { LevelingSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi, resolveMembers } from "@/lib/api";
-import { getDictionary, isLocale } from "@/lib/i18n";
+import { getGuildDictionary } from "@/lib/guild-locale";
+import { isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/levels">) {
@@ -20,7 +21,7 @@ async function Leveling({ params }: { params: Promise<{ lang: string; guildId: s
   const session = await requireSession();
 
   const [dictionary, config, rewards, overrides, leaderboard, channels, roles] = await Promise.all([
-    getDictionary(lang),
+    getGuildDictionary(session.token, guildId),
     dashboardApi.getLevelConfig(session.token, guildId),
     dashboardApi.getLevelRewards(session.token, guildId),
     dashboardApi.getLevelOverrides(session.token, guildId),

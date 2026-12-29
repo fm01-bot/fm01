@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import LoggingPage from "@/components/guild/LoggingPage";
 import { LoggingSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi } from "@/lib/api";
-import { getDictionary, isLocale } from "@/lib/i18n";
+import { getGuildDictionary } from "@/lib/guild-locale";
+import { isLocale } from "@/lib/i18n";
 import { requireSession } from "@/lib/session";
 
 export default function Page({ params }: PageProps<"/[lang]/[guildId]/logging">) {
@@ -21,7 +22,7 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/loggin
   const [config, channels, dictionary] = await Promise.all([
     dashboardApi.getLogConfig(token, guildId),
     dashboardApi.guildChannels(token, guildId),
-    getDictionary(lang),
+    getGuildDictionary(token, guildId),
   ]);
 
   return (

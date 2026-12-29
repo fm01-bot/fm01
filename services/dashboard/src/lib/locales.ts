@@ -23,3 +23,9 @@ export function effectiveBotLocale({
   const language = locale ?? server_locale?.split("-")[0]?.toLowerCase();
   return BOT_LANGUAGES.find(({ code }) => code === language)?.code ?? "en";
 }
+
+export function serverDefaultLanguage(serverLocale: string | null | undefined, template: string): string {
+  const code = effectiveBotLocale({ server_locale: serverLocale });
+  const language = BOT_LANGUAGES.find((item) => item.code === code) ?? BOT_LANGUAGES[0];
+  return template.replace("{language}", language.nativeName);
+}

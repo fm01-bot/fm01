@@ -35,6 +35,7 @@ import {
 import { isEqual } from "@/lib/equal";
 import { getStarboardBlocksAction, saveConfigPageAction, unblockStarboardAction } from "@/lib/guild-actions";
 import type { Dictionary } from "@/lib/i18n";
+import { serverDefaultLanguage } from "@/lib/locales";
 import type { TemplatePlaceholder } from "@/lib/template-autocomplete";
 
 type S = components["schemas"];
@@ -243,7 +244,7 @@ export default function ConfigurationPage(props: Props) {
           options={languageOptions}
           value={draft.locale}
           onChange={setLocale}
-          placeholder={common.select}
+          placeholder={serverDefaultLanguage(serverLocale, common.serverDefaultLanguage)}
           clearable
         />
       </Section>
