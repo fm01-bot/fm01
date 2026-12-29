@@ -89,7 +89,6 @@
       "events": "Események",
       "perEvent": "Eseményenkénti csatornák",
       "cases": "Szankciók",
-      "retention": "Szankciók megőrzése",
       "tickets": "Hibajegyek",
       "tempRoles": "Ideiglenes rangok",
       "autorole": "Automatikus rang",
@@ -101,7 +100,6 @@
       "antiAlt": "Alt fiók szűrő",
       "whitelist": "Engedélyezőlista",
       "automod": "AutoMod",
-      "caseEscalation": "Szankció-eszkaláció",
       "bearTrap": "Medvecsapda",
       "leveling": "Szintrendszer",
       "levelUp": "Szintlépési üzenet",
@@ -185,7 +183,7 @@
       "language": "Nyelv",
       "languageDescription": "Az fm01 válaszainak nyelve. Alapértelmezetten a szerver nyelvét követi.",
       "greetings": "Üdvözlések",
-      "greetingsDescription": "Üzenetek, amikor egy tag csatlakozik vagy kilép. Legfeljebb 2000 karakter.",
+      "greetingsDescription": "Üzenetek, amiket akkor küld az fm01, amikor egy tag csatlakozik vagy kilép.",
       "joinMessage": "Csatlakozási üzenet",
       "leaveMessage": "Kilépési üzenet",
       "joinPlaceholder": "Üdv a(z) {server} szerveren, {user.mention} ({user}, @{user.name})! Te vagy a(z) {server.members}. tag a(z) {channel.mention} csatornában.",
@@ -199,14 +197,13 @@
         "channel.mention": "Csatorna említése"
       },
       "namedays": "Névnapok",
-      "namedaysDescription": "Minden reggel közzéteszi a mai magyar névnapokat. Csak magyar nyelvű közösségi szervereken érhető el. Legfeljebb 500 karakter.",
+      "namedaysDescription": "Minden reggel közzéteszi a mai magyar névnapokat. Csak magyar nyelvű közösségi szervereken érhető el.",
       "namedayPlaceholder": "Boldog névnapot, {names}!",
       "serverStats": "Szerverstatisztika",
-      "serverStatsDescription": "Zárt hangcsatornák, amelyek élő számlálót mutatnak. Válassz mérőszámot, és az fm01 mentéskor létrehozza a hangcsatornát.",
+      "serverStatsDescription": "Hangcsatornák, amelyek élő számlálót mutatnak. Az fm01 mentéskor létrehoz egy zártat, vagy átnevezi az általad választottat.",
       "metric": "Mérőszám",
       "template": "Sablon",
       "newChannelBadge": "Mentéskor jön létre",
-      "metricsHint": "Használd a {count} jelölést a sablonban az élő szám megjelenítéséhez.",
       "metrics": {
         "members": "Tagok",
         "humans": "Emberek",
@@ -217,9 +214,9 @@
       },
       "suggestions": "Ötletek",
       "suggestionsDescription": "A tagok a /suggest paranccsal küldhetnek ötletet. Az fm01 ebbe a csatornába teszi ki szavazásra.",
-      "threads": "Minden ötlethez nyisson szálat",
+      "threads": "Minden ötlethez nyisson gondolatmenetet",
       "starboards": "Starboardok",
-      "starboardsDescription": "Az elég reakciót kapó üzenetek újraközlése. Legfeljebb 5 starboard.",
+      "starboardsDescription": "Az elég reakciót kapó üzenetek újraközlése.",
       "newStarboard": "Új starboard",
       "noStarboards": "Még nincs starboard.",
       "minimum": "Min.",
@@ -234,7 +231,15 @@
       "allowlist": "Engedélyezőlista",
       "blocked": "Eltávolított üzenetek",
       "unblock": "Újra engedélyezés",
-      "templateCountError": "A sablonnak tartalmaznia kell a {count} helyőrzőt."
+      "templateCountError": "A sablonnak tartalmaznia kell a {count} helyőrzőt.",
+      "newStatsChannel": "Új csatorna",
+      "namedayPlaceholders": {
+        "names": "A mai névnapok",
+        "other": "További mai névnapok"
+      },
+      "statsPlaceholders": {
+        "count": "Élő szám"
+      }
     },
     "economy": {
       "shop": "Bolt",
@@ -265,8 +270,6 @@
       "loggingDescription": "A szerver eseményei egy csatornába.",
       "logChannel": "Naplócsatorna",
       "ignoredChannels": "Figyelmen kívül hagyott csatornák",
-      "ignoredHint": "Az ezekben történő események nem kerülnek naplóba.",
-      "reset": "Naplózás visszaállítása",
       "events": "Események",
       "eventsDescription": "Válaszd ki a naplózott eseményeket. A Mind kiválasztása az újakat is naplózza.",
       "selectAll": "Mind kiválasztása",
@@ -282,10 +285,62 @@
         "messages": "Üzenetek",
         "members": "Tagok",
         "roles": "Rangok",
-        "channels": "Csatornák és szálak",
+        "channels": "Csatornák és gondolatmenetek",
         "server": "Szerver és meghívók",
         "automod": "AutoMod és moderáció",
         "events": "Események, színpad és hangtábla"
+      },
+      "eventNames": {
+        "on_message_delete": "Üzenet törölve",
+        "on_bulk_message_delete": "Üzenetek tömegesen törölve",
+        "on_message_edit": "Üzenet szerkesztve",
+        "on_reaction_add": "Reakció hozzáadva",
+        "on_reaction_remove": "Reakció eltávolítva",
+        "on_reaction_clear": "Reakciók törölve",
+        "on_reaction_clear_emoji": "Egy emoji reakciói törölve",
+        "on_poll_vote_add": "Szavazat leadva",
+        "on_poll_vote_remove": "Szavazat visszavonva",
+        "on_member_join": "Tag csatlakozott",
+        "on_member_remove": "Tag távozott",
+        "on_member_update": "Tag módosítva",
+        "on_member_ban": "Tag kitiltva",
+        "on_member_unban": "Kitiltás feloldva",
+        "on_voice_state_update": "Hangállapot változott",
+        "on_guild_role_create": "Rang létrehozva",
+        "on_guild_role_update": "Rang módosítva",
+        "on_guild_role_delete": "Rang törölve",
+        "on_guild_channel_create": "Csatorna létrehozva",
+        "on_guild_channel_delete": "Csatorna törölve",
+        "on_thread_create": "Gondolatmenet létrehozva",
+        "on_thread_delete": "Gondolatmenet törölve",
+        "on_thread_update": "Gondolatmenet módosítva",
+        "on_thread_join": "A bot csatlakozott egy gondolatmenethez",
+        "on_thread_remove": "Gondolatmenet eltávolítva",
+        "on_thread_member_join": "Tag csatlakozott egy gondolatmenethez",
+        "on_thread_member_remove": "Tag kilépett egy gondolatmenetből",
+        "on_guild_channel_update": "Csatorna módosítva",
+        "on_guild_channel_pins_update": "Kitűzések módosítva",
+        "on_webhooks_update": "Webhookok módosítva",
+        "on_guild_update": "Szerver módosítva",
+        "on_guild_emojis_update": "Emojik módosítva",
+        "on_guild_stickers_update": "Matricák módosítva",
+        "on_invite_create": "Meghívó létrehozva",
+        "on_invite_delete": "Meghívó törölve",
+        "on_guild_integrations_update": "Integrációk módosítva",
+        "on_raw_integration_delete": "Integráció törölve",
+        "on_automod_rule_create": "AutoMod szabály létrehozva",
+        "on_automod_rule_update": "AutoMod szabály módosítva",
+        "on_automod_rule_delete": "AutoMod szabály törölve",
+        "on_automod_action": "AutoMod művelet",
+        "on_scheduled_event_create": "Ütemezett esemény létrehozva",
+        "on_scheduled_event_delete": "Ütemezett esemény törölve",
+        "on_scheduled_event_update": "Ütemezett esemény módosítva",
+        "on_stage_instance_create": "Színpad elindult",
+        "on_stage_instance_delete": "Színpad véget ért",
+        "on_stage_instance_update": "Színpad módosítva",
+        "on_soundboard_sound_create": "Hangtábla hang létrehozva",
+        "on_soundboard_sound_delete": "Hangtábla hang törölve",
+        "on_soundboard_sound_update": "Hangtábla hang módosítva"
       }
     },
     "moderation": {
@@ -318,7 +373,7 @@
       "keep": "Lezárt szankciók megtartása",
       "remove": "Lezárt szankciók törlése",
       "tickets": "Hibajegyek",
-      "ticketsDescription": "Privát ügyfélszolgálati csatornák, amelyeket a tagok egy panelről nyithatnak.",
+      "ticketsDescription": "Privát ügyfélszolgálati csatornák, amelyeket a tagok egy panelről nyithatnak. Válassz panelcsatornát, és a bot oda küldi a panelt.",
       "category": "Kategória",
       "logChannel": "Naplócsatorna",
       "supportRole": "Support rang",
@@ -333,10 +388,6 @@
       "open": "Nyitott",
       "closed": "Lezárt",
       "noTickets": "Még nincs hibajegy.",
-      "tempRoles": "Ideiglenes rangok",
-      "tempRolesDescription": "A /temprole paranccsal korlátozott időre adott rangok. Az idő leteltével lekerülnek.",
-      "expires": "Lejár",
-      "noTempRoles": "Nincs ideiglenes rang.",
       "automod": "AutoMod",
       "automodDescription": "Az üzenetekre automatikusan reagáló szűrők. Kapcsold be vagy ki őket, és válaszd ki, mit tegyenek.",
       "features": {
@@ -360,7 +411,6 @@
       "openCase": "Szankció létrehozása",
       "bypass": "Kivételek",
       "bypassDescription": "Minden szűrő figyelmen kívül hagyja őket. Az egyes szűrőknek saját kivétellistája is lehet.",
-      "channelsAndCategories": "Csatornák és kategóriák",
       "caseEscalation": "Szankció-eszkaláció",
       "caseEscalationDescription": "Automatikusan új moderációs szankciót nyit, ha egy tag elér egy adott szankciószámot.",
       "escalationAddRule": "Szabály hozzáadása",
@@ -382,21 +432,28 @@
         "hours": "Óra",
         "days": "Nap",
         "weeks": "Hét"
-      }
+      },
+      "escalationPlaceholders": {
+        "count": "Szankciók száma"
+      },
+      "bypassPlaceholder": "Csatorna, rang vagy tag hozzáadása…",
+      "panelChannel": "Panel csatornája",
+      "panelTitle": "Panel címe",
+      "panelText": "Panel szövege",
+      "panelButton": "Panel gombja"
     },
     "roles": {
       "autorole": "Automatikus rang",
-      "autoroleDescription": "Minden csatlakozónak adott rangok. A botoknak külön lista jár. Listánként legfeljebb 10.",
+      "autoroleDescription": "Minden csatlakozónak adott rangok. A botoknak külön lista jár.",
       "bots": "Botok",
       "autonick": "Automatikus becenév",
-      "autonickDescription": "A rangot viselő tagok átnevezése. Legfeljebb 25 szabály, egyenként 64 karakter.",
+      "autonickDescription": "A rangot viselő tagok átnevezése.",
       "nicknameTemplate": "Becenévsablon",
       "template": "Sablon",
       "templatePlaceholder": "[TAG] {user}",
-      "placeholders": "Helyettesítők: {user}, {user.name}, {user.id}, {role}, {server}",
       "noRules": "Még nincs szabály.",
       "panels": "Reakciórangok",
-      "panelsDescription": "Panelek, amelyeken a tagok rangot választhatnak. Legfeljebb 10.",
+      "panelsDescription": "Panelek, amelyeken a tagok rangot választhatnak.",
       "panel": "Panel",
       "newPanel": "Új panel",
       "kind": "Típus",
@@ -404,11 +461,7 @@
         "reactions": "Reakciók",
         "select": "Lista"
       },
-      "kindOptions": {
-        "reactions": "Reakciók (legfeljebb 20 opció)",
-        "select": "Legördülő menü (legfeljebb 25 opció)"
-      },
-      "kindHint": "A legördülő menüben legfeljebb 25 opció lehet, mindegyik címkével, leírással és emojival.",
+      "kindHint": "A legördülő menü opcióinak lehet címkéje, leírása és emojija.",
       "options": "Opciók",
       "title": "Cím",
       "titlePlaceholder": "Válaszd ki az értesítéseidet",
@@ -418,19 +471,30 @@
       "onlyOne": "Csak egy rang",
       "onlyOneDescription": "Egy rang választása eltávolítja a panel többi rangját.",
       "noPanels": "Még nincs panel.",
-      "nameHint": "Kisbetűk, számok, - és _."
+      "nameHint": "Kisbetűk, számok, - és _.",
+      "placeholderDescriptions": {
+        "user": "Megjelenített név",
+        "user.name": "Felhasználónév",
+        "user.id": "Felhasználó azonosítója",
+        "role": "Rang neve",
+        "server": "Szerver neve"
+      },
+      "tempRoles": "Ideiglenes rangok",
+      "tempRolesDescription": "A /temprole paranccsal korlátozott időre adott rangok. Az idő leteltével lekerülnek.",
+      "noTempRoles": "Nincs ideiglenes rang.",
+      "expires": "Lejár"
     },
     "socials": {
       "alerts": "Értesítések",
-      "alertsDescription": "Üzenet egy csatornába, ha egy alkotó feltölt vagy élő adást indít. Legfeljebb 5.",
+      "alertsDescription": "Üzenet egy csatornába, ha egy alkotó feltölt vagy élő adást indít.",
       "platform": "Platform",
       "account": "Fiók",
-      "used": "{total} értesítésből {count} használatban.",
       "noAlerts": "Még nincs értesítés.",
       "newAlert": "Új értesítés",
       "newAlertDescription": "Válaszd ki a platformot, az alkotó fiókját és a célcsatornát.",
       "accountPlaceholder": "@csatorna vagy a csatorna URL-je",
-      "addAlert": "Értesítés hozzáadása"
+      "addAlert": "Értesítés hozzáadása",
+      "accountPending": "Még nem található. Ha 10 perc után is ezt látod, ellenőrizd a nevet."
     },
     "protection": {
       "verification": "Hitelesítés",
@@ -484,7 +548,14 @@
       "leaderboardDescription": "A legtöbb XP-vel rendelkező tagok.",
       "xp": "XP",
       "total": "Összesen",
-      "noMembers": "Még senkinek nincs XP-je."
+      "noMembers": "Még senkinek nincs XP-je.",
+      "placeholderDescriptions": {
+        "user": "Tag említése",
+        "username": "Felhasználónév",
+        "display_name": "Megjelenített név",
+        "level": "Új szint",
+        "xp": "Összes XP"
+      }
     },
     "snapshots": {
       "snapshots": "Mentések",
@@ -492,8 +563,9 @@
       "code": "Kód",
       "author": "Készítő",
       "created": "Létrehozva",
-      "warning": "A mentés törlése nem vonható vissza.",
-      "none": "Még nincs mentés."
+      "none": "Még nincs mentés.",
+      "deleteTitle": "Törlöd ezt: {name}?",
+      "deleteWarning": "Ez végleges. A mentést nem lehet visszaállítani."
     },
     "firstSetup": {
       "title": "Az fm01 beállítása",
@@ -514,7 +586,7 @@
       "keepDescription": "Továbbra is látszanak a tag előzményeiben.",
       "remove": "Törlés",
       "removeDescription": "Végleg eltűnnek.",
-      "autoroleDescription": "Rangok, amelyeket minden csatlakozó megkap. Legfeljebb 10 választható.",
+      "autoroleDescription": "Rangok, amelyeket minden csatlakozó megkap.",
       "automodDescription": "A nem kívánt üzenetek automatikus törlése.",
       "filters": {
         "phrase": "Az általad megadott szavak és kifejezések.",

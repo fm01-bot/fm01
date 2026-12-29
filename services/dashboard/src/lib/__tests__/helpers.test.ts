@@ -4,6 +4,8 @@ import { test } from "node:test";
 import {
   DEFAULT_AUTOMOD_CASE_DURATION_SECONDS,
   MAX_AUTOMOD_MUTE_SECONDS,
+  bypassKeys,
+  bypassLists,
   defaultAutoModCase,
   normalizeAutoModAction,
   parseAutoModSettings,
@@ -15,7 +17,7 @@ import { amountRange, pickUnit, toAmount, toSeconds } from "../duration.ts";
 import { isEqual } from "../equal.ts";
 import { isSnowflake, roleColorHex, sortGuilds } from "../guilds.ts";
 import { levelProgressFromTotalXp, totalXpForLevel } from "../leveling.ts";
-import { ALL_LOG_EVENTS, computeModulesDiff, expandEnabledModules, logEventLabel } from "../log-events.ts";
+import { ALL_LOG_EVENTS, computeModulesDiff, expandEnabledModules } from "../log-events.ts";
 import { allUndoneChecksDismissed } from "../setup-dismissal.ts";
 
 test("quoteLargeSnowflakeInts keeps 19-digit IDs exact and leaves strings and small numbers alone", () => {
@@ -121,7 +123,7 @@ test("level progress matches shared/schemas/api/leveling.py", () => {
   assert.equal(totalXpForLevel(10), 4675);
 });
 
-test("log modules: wildcard, diff and labels", () => {
+test("log modules: wildcard and diff", () => {
   assert.equal(ALL_LOG_EVENTS.length, 50);
   assert.equal(expandEnabledModules(["*"]).size, 50);
   const some = expandEnabledModules(["on_member_join", "on_member_ban"]);
@@ -131,8 +133,6 @@ test("log modules: wildcard, diff and labels", () => {
   });
   assert.deepEqual(computeModulesDiff(some, new Set(ALL_LOG_EVENTS)), { enable: ["*"], disable: [] });
   assert.deepEqual(computeModulesDiff(expandEnabledModules(["*"]), expandEnabledModules(["*"])), { enable: [], disable: [] });
-  assert.equal(logEventLabel("on_raw_integration_delete"), "Integration delete");
-  assert.equal(logEventLabel("on_automod_action"), "AutoMod action");
 });
 
 test("log events match LOG_MODULES in the schema", async () => {
@@ -202,4 +202,16 @@ test("durations take decimals and keep the unit they were typed in", () => {
   assert.equal(pickUnit(3_600, units, "days"), "hours");
   for (const unit of units) assert.ok(toSeconds(amountRange(unit, 31_536_000).min, unit) >= 60);
   assert.ok(toSeconds(amountRange("weeks", 31_536_000).max, "weeks") <= 31_536_000);
+});
+
+test("bypassKeys and bypassLists turn the four bypass lists into one and back", () => {
+  const lists = { channels: ["1"], categories: ["2"], roles: ["3"], users: ["4"] };
+  assert.deepEqual(bypassLists(bypassKeys(lists), []), lists);
+  // Pasted IDs: a known role, an unknown one, and one that is already in the list.
+  assert.deepEqual(bypassLists(["roles:3", "3", "5"], ["roles:3"]), {
+    channels: [],
+    categories: [],
+    roles: ["3"],
+    users: ["5"],
+  });
 });

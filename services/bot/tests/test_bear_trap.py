@@ -322,18 +322,28 @@ async def test_reconcile_deletes_the_message_when_the_trap_is_turned_off(cog, ch
 	channels[TRAP].send.assert_not_awaited()
 
 
-async def test_reconcile_reposts_a_message_deleted_by_hand_when_verifying(cog, channels):
+async def test_a_trap_message_deleted_by_hand_is_forgotten_so_it_gets_reposted(cog, channels):
 	api_records_messages(cog)
-	channels[TRAP].fetch_message.side_effect = http_error(404)
 
-	assert await cog.reconcile(GUILD, verify=True)
+	await cog.on_raw_message_delete(SimpleNamespace(guild_id=GUILD, message_id=12345))
+	cog.bot.api.bear_trap.set_message.assert_not_awaited()
 
-	channels[TRAP].send.assert_awaited_once()
-	assert cog.setting.cache[GUILD].message_id == 777
+	await cog.on_raw_message_delete(SimpleNamespace(guild_id=GUILD, message_id=500))
+	assert needs_reconcile(cog.setting.cache[GUILD])
+
+
+async def test_a_trap_message_deleted_right_after_posting_is_not_reposted(cog, channels):
+	api_records_messages(cog)
+	fresh = discord.utils.time_snowflake(discord.utils.utcnow())
+	cog.setting = fake_setting(trap=BearTrapState(channel_id=TRAP, message_channel_id=TRAP, message_id=fresh))
+
+	await cog.on_raw_bulk_message_delete(SimpleNamespace(guild_id=GUILD, message_ids={fresh}))
+
+	cog.bot.api.bear_trap.set_message.assert_not_awaited()
 
 
 async def test_reconcile_leaves_a_message_in_place(cog, channels):
-	assert await cog.reconcile(GUILD, verify=True)
+	assert await cog.reconcile(GUILD)
 
 	channels[TRAP].send.assert_not_awaited()
 	cog.bot.api.bear_trap.set_message.assert_not_awaited()

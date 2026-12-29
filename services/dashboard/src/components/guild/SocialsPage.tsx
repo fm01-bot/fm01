@@ -7,6 +7,7 @@ import {
   DataTable,
   Divider,
   Field,
+  Limit,
   PageTitle,
   Section,
   Select,
@@ -19,6 +20,7 @@ import {
   XIcon,
   type UnsavedCopy,
 } from "@/components/ui";
+import { channelOptions } from "@/components/guild/HomePage";
 import type { Dictionary } from "@/lib/i18n";
 import { saveSocialsPageAction } from "@/lib/guild-actions";
 
@@ -57,7 +59,7 @@ export default function SocialsPage({
   const [platform, setPlatform] = useState<Platform>("youtube");
   const [channelId, setChannelId] = useState<string | null>(null);
   const [account, setAccount] = useState("");
-  const rows: { id: number; platform: string; channel_account: string; account_name?: string | null; target_channel_id: string; enabled: boolean }[] = [
+  const rows: { id: number; platform: string; channel_account: string; account_id?: string | null; account_name?: string | null; target_channel_id: string; enabled: boolean }[] = [
     ...draft.alerts,
     ...draft.pendingCreates.map(({ tempId, ...alert }) => ({ ...alert, id: tempId, enabled: true })),
   ];
@@ -129,7 +131,7 @@ export default function SocialsPage({
   return (
     <>
       <PageTitle>{title}</PageTitle>
-      <Section id="alerts" title={copy.alerts} description={copy.alertsDescription}>
+      <Section id="alerts" title={<>{copy.alerts}<Limit count={rows.length} max={MAX_ALERTS} /></>} description={copy.alertsDescription}>
         <DataTable
           aria-label={copy.alerts}
           rows={rows}
@@ -137,7 +139,20 @@ export default function SocialsPage({
           empty={copy.noAlerts}
           columns={[
             { key: "platform", header: copy.platform, cell: (alert) => platformName(alert.platform) },
-            { key: "account", header: copy.account, cell: accountName, className: "max-w-40 truncate" },
+            {
+              key: "account",
+              header: copy.account,
+              className: "max-w-40",
+              cell: (alert) => (
+                <>
+                  <div className="truncate">{accountName(alert)}</div>
+                  {/* The bot looks a new alert's account up after it is saved. */}
+                  {alert.id > 0 && alert.enabled && !alert.account_id && (
+                    <div className="text-text-muted">{copy.accountPending}</div>
+                  )}
+                </>
+              ),
+            },
             {
               key: "channel",
               header: common.channel,
@@ -175,9 +190,6 @@ export default function SocialsPage({
             },
           ]}
         />
-        <p className="text-[0.6875rem] text-text-muted">
-          {copy.used.replace("{count}", String(rows.length)).replace("{total}", String(MAX_ALERTS))}
-        </p>
       </Section>
       <Divider />
       <Section id="new-alert" title={copy.newAlert} description={copy.newAlertDescription}>
@@ -198,9 +210,7 @@ export default function SocialsPage({
             </Field>
             <Field label={common.channel}>
               <Select
-                options={channels
-                  .filter((channel) => channel.type === "text")
-                  .map((channel) => ({ value: channel.id, label: `# ${channel.name}` }))}
+                options={channelOptions(channels, ["text", "news", "voice"])}
                 value={channelId}
                 onChange={setChannelId}
                 placeholder={common.selectChannel}

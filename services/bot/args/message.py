@@ -23,8 +23,8 @@ class Message:
 
 	id: int
 	"""The message's ID."""
-	content: str
-	"""The message's content."""
+	content: str | None
+	"""The message's content, or ``None`` if it has no text."""
 	_embeds: list[discord.Embed] = field(repr=False)
 	_attachments: list[discord.Attachment] = field(repr=False)
 	_stickers: list[discord.StickerItem] = field(repr=False)
@@ -50,7 +50,7 @@ class Message:
 		"""Creates a CustomMessage from a discord.Message object."""
 		return cls(
 			id=message.id,
-			content=message.content,
+			content=message.content or None,
 			_embeds=message.embeds,
 			_attachments=message.attachments,
 			_stickers=message.stickers,
@@ -94,7 +94,7 @@ class Message:
 
 		return cls(
 			id=msg_id,
-			content=data.get("content", ""),
+			content=data.get("content") or None,
 			_embeds=[],
 			_attachments=[],
 			_stickers=[],
@@ -224,7 +224,7 @@ class Message:
 		return bool(self._poll)
 
 	def __str__(self):
-		return self.content
+		return self.content or ""
 
 	def __int__(self):
 		return self.id

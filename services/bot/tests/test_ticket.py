@@ -1,9 +1,10 @@
 import asyncio
+import importlib.util
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
-from cogs.config import Config
 from cogs.ticket import (
 	ActiveTicketControlsView,
 	ArchivedTicketControlsView,
@@ -11,313 +12,10 @@ from cogs.ticket import (
 	TicketLauncherView,
 )
 from core.settings import GuildSettings
-from helpers.cli_parser import CLIParseError, CLIParser
+from helpers.custom_response import CustomResponse
 from tests.fake_api import FakeTickets
 
-from api import TicketConfig
-
-
-def test_config_ticket_enable_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args("ticket enable")
-	node, _opts = config_cog.parser.parse(tokens)
-	assert node.name == "enable"
-
-
-def test_config_ticket_disable_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args("ticket disable")
-	node, _opts = config_cog.parser.parse(tokens)
-	assert node.name == "disable"
-
-
-def test_config_ticket_panel_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args('ticket panel --channel #tickets --title "Support" --button "Open"')
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.name == "panel"
-	assert opts["channel"] == "#tickets"
-	assert opts["title"] == "Support"
-	assert opts["button"] == "Open"
-
-
-def test_config_ticket_category_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args('ticket category --category "Support Tickets"')
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.name == "category"
-	assert opts["category"] == "Support Tickets"
-
-
-def test_config_ticket_category_clear_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args("ticket category --clear")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.name == "category"
-	assert opts["clear"] is True
-
-
-def test_config_ticket_log_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args("ticket log --channel #ticket-log")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.name == "log"
-	assert opts["channel"] == "#ticket-log"
-
-
-def test_config_ticket_log_disable_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args("ticket log --disable")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.name == "log"
-	assert opts["disable"] is True
-
-
-def test_config_ticket_role_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args("ticket role --role @Support")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.name == "role"
-	assert opts["role"] == "@Support"
-
-
-def test_config_ticket_limit_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args("ticket limit 2")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.name == "limit"
-	assert opts["max_pos"] == "2"
-
-
-def test_config_ticket_dm_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args("ticket dm --enable")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.name == "dm"
-	assert opts["enable"] is True
-
-
-def test_config_ticket_length_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args("ticket length --topic-min 5 --topic-max 50 --desc-min 20 --desc-max 1500")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.name == "length"
-	assert opts["topic_min"] == "5"
-	assert opts["topic_max"] == "50"
-	assert opts["desc_min"] == "20"
-	assert opts["desc_max"] == "1500"
-
-
-def test_config_ticket_modal_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args("ticket modal --topic-min 10 --topic-max 80")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.name == "modal"
-	assert opts["topic_min"] == "10"
-	assert opts["topic_max"] == "80"
-
-
-def test_config_ticket_topic_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args("ticket topic --min 5 --max 50")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.name == "topic"
-	assert opts["min"] == "5"
-	assert opts["max"] == "50"
-
-
-def test_config_ticket_desc_parse():
-	config_cog = Config(MagicMock())
-	tokens = CLIParser.split_args("ticket description --min 20 --max 1500")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.name == "description"
-	assert opts["min"] == "20"
-	assert opts["max"] == "1500"
-
-	tokens_alias = CLIParser.split_args("ticket desc 20 1500")
-	node_alias, opts_alias = config_cog.parser.parse(tokens_alias)
-	assert node_alias.name == "desc"
-	assert opts_alias["min_pos"] == "20"
-	assert opts_alias["max_pos"] == "1500"
-
-
-@pytest.mark.asyncio
-async def test_config_ticket_execution_flow():
-	bot = MagicMock()
-	bot.api.tickets = FakeTickets()
-	bot.settings = GuildSettings(bot.event_bus)
-	bot.get_cog.return_value = None
-	bot.custom_response.get_message = AsyncMock(return_value="Open Ticket")
-
-	guild = MagicMock()
-	guild.id = 12345
-	guild.name = "Test Guild"
-	text_ch = MagicMock(spec=discord.TextChannel)
-	text_ch.name = "tickets"
-	text_ch.id = 999
-	text_ch.permissions_for.return_value.send_messages = True
-	text_ch.permissions_for.return_value.embed_links = True
-	guild.channels = [text_ch]
-	guild.threads = []
-	guild.get_channel_or_thread.return_value = text_ch
-
-	cat = MagicMock(spec=discord.CategoryChannel)
-	cat.name = "Support"
-	cat.id = 777
-	guild.categories = [cat]
-	guild.me = MagicMock()
-
-	guild.get_channel = MagicMock(side_effect=lambda cid: cat if cid == 777 else (text_ch if cid == 999 else None))
-
-	role = MagicMock(spec=discord.Role)
-	role.name = "Support"
-	role.id = 555
-	guild.roles = [role]
-	guild.get_role.return_value = role
-
-	ctx = MagicMock()
-	ctx.guild = guild
-	ctx.channel = text_ch
-	ctx.bot = bot
-	ctx.send = AsyncMock()
-
-	config_cog = Config(bot)
-
-	# Execute enable
-	await config_cog.parser.execute("ticket enable", ctx=ctx)
-	assert bot.api.tickets.configs[12345].enabled is True
-	assert "[+] Ticket system enabled" in ctx.send.call_args[1]["content"]
-
-	# Execute category
-	await config_cog.parser.execute('ticket category --category "Support"', ctx=ctx)
-	assert "[+] Ticket category set to 'Support'" in ctx.send.call_args[1]["content"]
-
-	# Execute log
-	await config_cog.parser.execute("ticket log --channel #tickets", ctx=ctx)
-	assert "[+] Ticket log channel set to #tickets" in ctx.send.call_args[1]["content"]
-
-	# Execute role
-	await config_cog.parser.execute("ticket role --role @Support", ctx=ctx)
-	assert "[+] Support role set to @Support" in ctx.send.call_args[1]["content"]
-
-	# Execute limit
-	await config_cog.parser.execute("ticket limit 3", ctx=ctx)
-	assert "[+] Max concurrent tickets set to: 3 ticket(s) per user" in ctx.send.call_args[1]["content"]
-
-	# Execute dm
-	await config_cog.parser.execute("ticket dm --disable", ctx=ctx)
-	assert "[+] DM transcripts disabled" in ctx.send.call_args[1]["content"]
-
-	# Execute panel
-	await config_cog.parser.execute('ticket panel --channel #tickets --title "Help Desk"', ctx=ctx)
-	assert "[+] Ticket panel deployed in #tickets" in ctx.send.call_args[1]["content"]
-	text_ch.send.assert_called_once()
-
-	# Execute default panel without title/description where get_message returns button in payload
-	text_ch.send.reset_mock()
-	bot.custom_response.get_message = AsyncMock(
-		return_value={
-			"button": "Open Ticket",
-			"view": discord.ui.LayoutView(),
-		}
-	)
-	await config_cog.parser.execute("ticket panel --channel #tickets", ctx=ctx)
-	assert "[+] Ticket panel deployed in #tickets" in ctx.send.call_args[1]["content"]
-	text_ch.send.assert_called_once()
-	assert "button" not in text_ch.send.call_args[1]
-
-	# Execute status
-	await config_cog.parser.execute("ticket status", ctx=ctx)
-	status_out = ctx.send.call_args[1]["content"]
-	assert "Status:        Enabled" in status_out
-	assert "Category:      Support" in status_out
-	assert "Log Channel:   #tickets" in status_out
-	assert "Support Role:  @Support" in status_out
-	assert "Max Tickets:   3 per user" in status_out
-	assert "Modal Topic:   Min 3 / Max 100" in status_out
-	assert "Modal Desc:    Min 10 / Max 1800" in status_out
-
-	# Execute length with no args (display current settings)
-	await config_cog.parser.execute("ticket length", ctx=ctx)
-	len_out = ctx.send.call_args[1]["content"]
-	assert "Topic:       Min 3 / Max 100" in len_out
-	assert "Description: Min 10 / Max 1800" in len_out
-
-	# Execute length update
-	await config_cog.parser.execute("ticket length --topic-min 5 --topic-max 50 --desc-min 20 --desc-max 1500", ctx=ctx)
-	len_update_out = ctx.send.call_args[1]["content"]
-	assert "[+] Ticket modal lengths updated:" in len_update_out
-	assert "Topic: Min 5 / Max 50" in len_update_out
-	assert "Description: Min 20 / Max 1500" in len_update_out
-
-	# Execute modal alias
-	await config_cog.parser.execute("ticket modal --topic-min 6 --topic-max 45", ctx=ctx)
-	modal_update_out = ctx.send.call_args[1]["content"]
-	assert "[+] Ticket modal lengths updated:" in modal_update_out
-	assert "Topic: Min 6 / Max 45" in modal_update_out
-
-	# Execute topic command
-	await config_cog.parser.execute("ticket topic --min 4 --max 60", ctx=ctx)
-	topic_out = ctx.send.call_args[1]["content"]
-	assert "[+] Ticket topic length set to: Min 4 / Max 60" in topic_out
-
-	# Execute description command
-	await config_cog.parser.execute("ticket description --min 15 --max 2000", ctx=ctx)
-	desc_out = ctx.send.call_args[1]["content"]
-	assert "[+] Ticket description length set to: Min 15 / Max 2000" in desc_out
-
-	# Execute desc alias with positional arguments
-	await config_cog.parser.execute("ticket desc 12 1800", ctx=ctx)
-	desc_alias_out = ctx.send.call_args[1]["content"]
-	assert "[+] Ticket description length set to: Min 12 / Max 1800" in desc_alias_out
-
-
-@pytest.mark.asyncio
-async def test_config_ticket_limit_invalid():
-	bot = MagicMock()
-	bot.api.tickets = FakeTickets()
-	bot.settings = GuildSettings(bot.event_bus)
-	ctx = MagicMock()
-	ctx.guild = MagicMock()
-	config_cog = Config(bot)
-
-	with pytest.raises(CLIParseError):
-		await config_cog.parser.execute("ticket limit -5", ctx=ctx)
-
-	with pytest.raises(CLIParseError):
-		await config_cog.parser.execute("ticket limit abc", ctx=ctx)
-
-
-@pytest.mark.asyncio
-async def test_config_ticket_length_validation():
-	bot = MagicMock()
-	bot.api.tickets = FakeTickets()
-	bot.settings = GuildSettings(bot.event_bus)
-	ctx = MagicMock()
-	ctx.guild = MagicMock()
-	ctx.bot = bot
-	ctx.send = AsyncMock()
-	config_cog = Config(bot)
-
-	# Non-integer min/max
-	with pytest.raises(CLIParseError):
-		await config_cog.parser.execute("ticket length --topic-min abc", ctx=ctx)
-	with pytest.raises(CLIParseError):
-		await config_cog.parser.execute("ticket length --desc-max xyz", ctx=ctx)
-
-	# Out of bounds (<1 or >4000)
-	with pytest.raises(CLIParseError):
-		await config_cog.parser.execute("ticket length --topic-min 0", ctx=ctx)
-	with pytest.raises(CLIParseError):
-		await config_cog.parser.execute("ticket length --desc-max 5000", ctx=ctx)
-
-	# Min exceeds Max
-	with pytest.raises(CLIParseError):
-		await config_cog.parser.execute("ticket length --topic-min 80 --topic-max 40", ctx=ctx)
-	with pytest.raises(CLIParseError):
-		await config_cog.parser.execute("ticket topic --min 50 --max 10", ctx=ctx)
-	with pytest.raises(CLIParseError):
-		await config_cog.parser.execute("ticket description --min 500 --max 100", ctx=ctx)
+from api import TicketConfigState, TicketConfigUpdate
 
 
 @pytest.mark.asyncio
@@ -332,7 +30,7 @@ async def test_ticket_modal_configured_lengths():
 	interaction.guild = MagicMock()
 	interaction.guild.id = 12345
 
-	bot.api.tickets.configs[12345] = TicketConfig(
+	bot.api.tickets.configs[12345] = TicketConfigState(
 		topic_min_length=8, topic_max_length=64, description_min_length=25, description_max_length=1200
 	)
 	modal = await cog.create_ticket_modal(interaction)
@@ -380,7 +78,7 @@ async def test_ticket_permissions():
 	support_role = MagicMock(spec=discord.Role)
 	support_role.id = 300
 	member.roles = [support_role]
-	bot.api.tickets.configs[guild.id] = TicketConfig(support_role_id=300)
+	bot.api.tickets.configs[guild.id] = TicketConfigState(support_role_id=300)
 	cog.config.forget(guild.id)  # the support role was just configured
 	assert await cog.can_manage_ticket(interaction, ticket_row) is True
 
@@ -427,7 +125,7 @@ async def test_ticket_create_flow():
 	interaction.followup.send = AsyncMock()
 
 	# Config: enabled, limit 1, no open tickets
-	bot.api.tickets.configs[12345] = TicketConfig(enabled=True, max_tickets=1)
+	bot.api.tickets.configs[12345] = TicketConfigState(enabled=True, max_tickets=1)
 
 	await cog.handle_ticket_create(interaction, topic="Billing issue", description="I need help with my payment")
 
@@ -463,7 +161,7 @@ async def test_ticket_create_limit_exceeded():
 	interaction.followup = MagicMock()
 	interaction.followup.send = AsyncMock()
 
-	bot.api.tickets.configs[12345] = TicketConfig(enabled=True, max_tickets=1)
+	bot.api.tickets.configs[12345] = TicketConfigState(enabled=True, max_tickets=1)
 	bot.api.tickets.add(12345, channel_id=1, user_id=100)  # already has 1 ticket open
 
 	await cog.handle_ticket_create(interaction, topic="Issue", description="Description")
@@ -540,11 +238,7 @@ async def test_ticket_modal_localization():
 @pytest.mark.asyncio
 async def test_ticket_launcher_view_localization():
 	bot = MagicMock()
-	bot.custom_response.get_message = AsyncMock(
-		side_effect=lambda key, *args, **kwargs: (
-			{"button": "Localized Open"} if key == "ticket.panel" else "Localized Open"
-		)
-	)
+	bot.custom_response.get_message = AsyncMock(return_value="Localized Open")
 	cog = Ticket(bot)
 
 	guild = MagicMock()
@@ -659,7 +353,7 @@ async def test_ticket_save_and_close():
 	interaction.followup.send = AsyncMock()
 
 	ticket = bot.api.tickets.add(12345, channel_id=777, user_id=100, title="Help")
-	bot.api.tickets.configs[12345] = TicketConfig(log_channel_id=999, dm_transcript=True)
+	bot.api.tickets.configs[12345] = TicketConfigState(log_channel_id=999, dm_transcript=True)
 
 	# Mock chat_exporter
 	with patch("chat_exporter.export", AsyncMock(return_value="<html>transcript</html>")):
@@ -913,3 +607,158 @@ async def test_ticket_action_in_uncached_channel_answers_unavailable(action):
 	await getattr(cog, action)(interaction)
 
 	cog.send_response.assert_awaited_once_with("ticket.errors.unavailable", interaction, ephemeral=True)
+
+
+GUILD, PANEL, OTHER = 1, 10, 20
+
+
+@pytest.fixture
+def panel(monkeypatch):
+	"""A loaded Ticket cog and two text channels, with the API client faked. Saving a setting reconciles the panel."""
+	monkeypatch.setattr("cogs.ticket.is_guild_on_shard", lambda bot, guild_id: True)
+	channels = {}
+	for channel_id in (PANEL, OTHER):
+		channel = MagicMock(spec=discord.TextChannel, id=channel_id)
+		channel.send = AsyncMock(return_value=SimpleNamespace(id=channel_id * 100, channel=channel))
+		channel.get_partial_message.return_value.delete = AsyncMock()
+		channels[channel_id] = channel
+	bot = MagicMock()
+	bot.wait_until_ready = AsyncMock()
+	bot.api.tickets = FakeTickets()
+	bot.settings = GuildSettings(bot.event_bus)
+	bot.debug = False
+	bot.custom_response = CustomResponse(bot)
+	bot.get_guild.return_value.id = GUILD
+	bot.get_guild.return_value.get_channel.side_effect = channels.get
+	cog = Ticket(bot)
+	bot.get_cog.return_value = cog
+
+	async def save(**changes):
+		"""Change the configuration as the dashboard does: in the API, then the bot hears about it."""
+		await bot.api.tickets.update_config(GUILD, TicketConfigUpdate(**changes))
+		await cog.config.refresh(GUILD)
+		await settle()
+		return bot.api.tickets.configs[GUILD]
+
+	async def settle():
+		while cog._background:
+			await asyncio.gather(*cog._background)
+
+	return SimpleNamespace(cog=cog, api=bot.api.tickets, channels=channels, save=save, settle=settle)
+
+
+async def test_choosing_a_panel_channel_posts_the_panel_once(panel):
+	config = await panel.save(panel_channel_id=PANEL)
+	await panel.save(max_tickets=3)
+
+	panel.channels[PANEL].send.assert_awaited_once()
+	view = panel.channels[PANEL].send.await_args.kwargs["view"]
+	assert [item.custom_id for item in view.walk_children() if isinstance(item, discord.ui.Button)] == ["ticket:open"]
+	assert (config.panel_message_channel_id, config.panel_message_id) == (PANEL, PANEL * 100)
+
+
+async def test_changing_the_panel_text_edits_the_posted_panel(panel):
+	await panel.save(panel_channel_id=PANEL)
+	edit = panel.channels[PANEL].get_partial_message.return_value.edit = AsyncMock()
+
+	await panel.save(panel_title="Help desk", panel_description="Ask {us}.", panel_button="Ask")
+	await panel.save(max_tickets=3)
+
+	edit.assert_awaited_once()
+	items = list(edit.await_args_list[0].kwargs["view"].walk_children())
+	assert "# Help desk\nAsk {us}." in [i.content for i in items if isinstance(i, discord.ui.TextDisplay)]
+	assert [i.label for i in items if isinstance(i, discord.ui.Button)] == ["Ask"]
+
+	# A text left empty keeps its default, as the dashboard's placeholders say.
+	await panel.save(panel_description=None, panel_button=None)
+	items = list(edit.await_args_list[1].kwargs["view"].walk_children())
+	[text] = [i.content for i in items if isinstance(i, discord.ui.TextDisplay)]
+	assert text.startswith("# Help desk\nNeed assistance?")
+	assert [i.label for i in items if isinstance(i, discord.ui.Button)] == ["Open Ticket"]
+	panel.channels[PANEL].send.assert_awaited_once()
+
+
+async def test_a_panel_deleted_while_the_bot_was_offline_clears_the_channel(panel):
+	panel.api.configs[GUILD] = TicketConfigState(
+		panel_channel_id=PANEL, panel_message_channel_id=PANEL, panel_message_id=5
+	)
+	gone = discord.NotFound(MagicMock(status=404, reason="x"), "x")
+	panel.channels[PANEL].get_partial_message.return_value.edit = AsyncMock(side_effect=gone)
+
+	await panel.cog.config.preload()
+	await panel.settle()
+
+	assert panel.api.configs[GUILD].panel_channel_id is None
+
+
+async def test_changing_the_panel_channel_moves_the_panel(panel):
+	await panel.save(panel_channel_id=PANEL)
+	delete = panel.channels[PANEL].get_partial_message.return_value.delete
+
+	# Discord announces the bot's own deletion too. It must not turn the panel off.
+	async def deleted():
+		await panel.cog.on_raw_message_delete(SimpleNamespace(guild_id=GUILD, message_id=PANEL * 100))
+
+	delete.side_effect = deleted
+	config = await panel.save(panel_channel_id=OTHER)
+
+	delete.assert_awaited_once()
+	panel.channels[OTHER].send.assert_awaited_once()
+	assert (config.panel_channel_id, config.panel_message_id) == (OTHER, OTHER * 100)
+
+
+async def test_turning_tickets_off_removes_the_panel_and_on_brings_it_back(panel):
+	await panel.save(panel_channel_id=PANEL)
+
+	off = await panel.save(enabled=False)
+	assert (off.panel_channel_id, off.panel_message_id) == (PANEL, None)
+	panel.channels[PANEL].get_partial_message.return_value.delete.assert_awaited_once()
+
+	await panel.save(enabled=True)
+	assert panel.channels[PANEL].send.await_count == 2
+
+
+async def test_the_panel_channel_is_cleared_when_the_bot_cannot_post(panel):
+	panel.channels[PANEL].send.side_effect = discord.Forbidden(MagicMock(status=403, reason="x"), "x")
+
+	assert (await panel.save(panel_channel_id=PANEL)).panel_channel_id is None
+	assert (await panel.save(panel_channel_id=999)).panel_channel_id is None
+
+
+async def test_deleting_the_panel_by_hand_clears_the_channel(panel):
+	await panel.save(panel_channel_id=PANEL)
+
+	await panel.cog.on_raw_message_delete(SimpleNamespace(guild_id=GUILD, message_id=12345))
+	assert panel.api.configs[GUILD].panel_channel_id == PANEL
+
+	await panel.cog.on_raw_bulk_message_delete(SimpleNamespace(guild_id=GUILD, message_ids={5, PANEL * 100}))
+	await panel.settle()
+	assert panel.api.configs[GUILD].panel_channel_id is None
+	assert panel.api.configs[GUILD].panel_message_id is None
+	panel.channels[PANEL].send.assert_awaited_once()
+
+
+async def test_a_panel_channel_set_while_the_bot_was_offline_is_posted_at_startup(panel):
+	panel.api.configs[GUILD] = TicketConfigState(panel_channel_id=PANEL)
+
+	await panel.cog.config.preload()
+	await panel.settle()
+
+	panel.channels[PANEL].send.assert_awaited_once()
+
+
+async def test_the_panel_is_posted_when_another_cog_imported_the_ticket_module_first(panel):
+	# discord.py runs an extension's file again when it loads it, so AutoMod, which loads earlier and registers the
+	# setting, has its own copy of the module. The hook must still find the loaded cog.
+	path = "cogs.ticket"
+	spec = importlib.util.find_spec(path)
+	assert spec is not None and spec.loader is not None
+	automods_copy = importlib.util.module_from_spec(spec)
+	spec.loader.exec_module(automods_copy)
+	bot = panel.cog.bot
+	bot.settings = GuildSettings(bot.event_bus)
+	panel.cog.config = automods_copy.ticket_config_setting(bot.settings, bot.api, bot)
+
+	await panel.save(panel_channel_id=PANEL)
+
+	panel.channels[PANEL].send.assert_awaited_once()

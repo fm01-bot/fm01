@@ -107,6 +107,19 @@ async def test_dashboard_namedays_requires_hungarian_community_guild(api, discor
 	after_mark = (await api.client.get(f"/dashboard/guilds/{GUILD}/settings/namedays", headers=auth)).json()
 	assert after_mark["last_sent_date"] == "2026-12-03"
 
+	# An existing channel must be a voice channel of this guild.
+	discord.channels = {
+		99: {"id": "99", "guild_id": str(GUILD), "type": 0},
+		100: {"id": "100", "guild_id": str(GUILD), "type": 2},
+	}
+	for channel in ("99", "404"):
+		refused = await api.client.put(
+			f"/dashboard/guilds/{GUILD}/settings/server-stats",
+			json={"channels": [{"channel_id": channel, "metric": "members", "template": "{count}"}]},
+			headers=auth,
+		)
+		assert refused.json()["code"] == "invalid_channel"
+
 	dash_stats = await api.client.put(
 		f"/dashboard/guilds/{GUILD}/settings/server-stats",
 		json={"channels": [{"channel_id": "100", "metric": "members", "template": "Members: {count}"}]},
@@ -116,6 +129,9 @@ async def test_dashboard_namedays_requires_hungarian_community_guild(api, discor
 	assert (await api.client.get(f"/dashboard/guilds/{GUILD}/settings/server-stats", headers=auth)).json() == {
 		"channels": [{"channel_id": "100", "metric": "members", "template": "Members: {count}"}]
 	}
+
+	# A saved channel that is gone from Discord must not block saving the others.
+	del discord.channels[100]
 
 	# Entries without channel_id create a locked voice channel on Discord and persist its new ID.
 	auto_stats = await api.client.put(

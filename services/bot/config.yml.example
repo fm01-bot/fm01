@@ -18,7 +18,6 @@ modules:
   - afk
   - alerts
   - basic
-  - config
   - economy
   - giveaway
   - help

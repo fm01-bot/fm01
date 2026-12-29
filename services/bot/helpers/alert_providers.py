@@ -10,7 +10,7 @@ import time
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from typing import TYPE_CHECKING, Any
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import aiohttp
 from args.media import Media
@@ -20,7 +20,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_PLATFORMS = ("youtube", "twitch", "tiktok")
 
 YT_NAMESPACES = {
 	"atom": "http://www.w3.org/2005/Atom",
@@ -221,9 +220,8 @@ class YouTubeProvider(AlertProvider):
 		bot: Bot | None = None,
 	) -> tuple[str, str]:
 		cleaned = channel_input.strip()
-		url_match = re.search(r"youtube\.com/(?:channel/|@|c/)?([^/?#]+)", cleaned)
-		candidate = url_match.group(1) if url_match else cleaned
-		candidate = candidate.lstrip("@")
+		url_match = re.search(r"youtube\.com/(channel/|@|c/|user/)?([^/?#]+)", cleaned)
+		candidate = (url_match.group(2) if url_match else cleaned).lstrip("@")
 
 		if candidate.startswith("UC") and len(candidate) == 24:
 			feed_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={candidate}"
@@ -239,9 +237,13 @@ class YouTubeProvider(AlertProvider):
 				logger.debug(f"Failed to fetch YouTube feed for {candidate}: {e}")
 			return candidate, candidate
 
-		handle_url = f"https://www.youtube.com/@{candidate}"
+		# Old custom and user URLs aren't always the channel's handle.
+		prefix = url_match.group(1) if url_match and url_match.group(1) in ("c/", "user/") else "@"
+		page_url = f"https://www.youtube.com/{prefix}{quote(unquote(candidate), safe='')}"
 		try:
-			async with session.get(handle_url, headers=YT_PAGE_HEADERS, timeout=aiohttp.ClientTimeout(total=8)) as resp:
+			async with session.get(page_url, headers=YT_PAGE_HEADERS, timeout=aiohttp.ClientTimeout(total=8)) as resp:
+				if resp.status == 404:
+					raise AccountNotFoundError(f"no YouTube channel named {candidate}")
 				if resp.status == 200:
 					html = await resp.text()
 					cid_match = re.search(r'"externalId":"(UC[a-zA-Z0-9_-]{22})"', html)
@@ -255,9 +257,10 @@ class YouTubeProvider(AlertProvider):
 						title = title_match.group(1) if title_match else candidate
 						return cid, title
 		except (aiohttp.ClientError, TimeoutError, OSError) as e:
-			logger.debug(f"Failed to resolve YouTube handle @{candidate}: {e}")
+			raise AlertSourceError(f"{page_url}: {type(e).__name__}") from e
 
-		return candidate, candidate
+		# An unresolved name has no feed, so an alert for it would never fire.
+		raise AlertSourceError(f"no channel ID on {page_url}")
 
 	async def fetch_latest(
 		self,

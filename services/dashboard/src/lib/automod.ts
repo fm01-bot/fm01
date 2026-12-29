@@ -22,6 +22,22 @@ export type AutoModAction = {
 
 export type AutoModBypasses = { channels: string[]; categories: string[]; users: string[]; roles: string[] };
 
+const BYPASS_KINDS = ["channels", "categories", "roles", "users"] as const;
+
+/** The four lists as one, each ID behind its kind: `roles:123`. */
+export const bypassKeys = (lists: AutoModBypasses) => BYPASS_KINDS.flatMap((kind) => lists[kind].map((id) => `${kind}:${id}`));
+
+/** The reverse. A pasted ID has no kind: it takes the one it has in `known`, or is a member the dashboard doesn't know. */
+export function bypassLists(keys: string[], known: string[]): AutoModBypasses {
+  const lists: AutoModBypasses = { channels: [], categories: [], users: [], roles: [] };
+  for (const key of keys) {
+    const full = key.includes(":") ? key : (known.find((other) => other.endsWith(`:${key}`)) ?? `users:${key}`);
+    const [kind, id] = full.split(":") as [(typeof BYPASS_KINDS)[number], string];
+    if (!lists[kind].includes(id)) lists[kind].push(id);
+  }
+  return lists;
+}
+
 export type AutoModSettings = {
   rules: {
     phrase: { enabled: boolean; phrases: string[] };

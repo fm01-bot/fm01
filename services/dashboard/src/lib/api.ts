@@ -148,7 +148,6 @@ export const dashboardApi = {
   getLogConfig: (t: string, id: string) => get<S["LogConfig"]>(t, `${settings(id)}/log/config`),
   patchLogConfig: (t: string, id: string, body: S["LogConfigUpdate"]) =>
     patch<S["LogConfig"]>(t, `${settings(id)}/log/config`, body),
-  deleteLogConfig: (t: string, id: string) => del(t, `${settings(id)}/log/config`),
   patchLogModules: (t: string, id: string, body: S["LogModulesUpdate"]) =>
     patch<S["LogConfig"]>(t, `${settings(id)}/log/modules`, body),
   putLogEventChannel: (t: string, id: string, event: string, body: S["LogEventChannelUpdate"]) =>

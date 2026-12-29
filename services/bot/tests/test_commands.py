@@ -7,15 +7,13 @@ import discord
 import pytest
 from cogs.afk import AFK
 from cogs.basic import Basic
-from cogs.config_subcommands.leave import setup_leave_subcommands
 from cogs.status import Status
 from core.clustering import ClusterConfig
 from core.settings import GuildSettings
 from discord.ext import commands
-from helpers.cli_parser import CLINode, CLIParseError
 from tests.fake_api import FakeGreetings
 
-from api import AfkToggled, GreetingConfig
+from api import AfkToggled
 
 
 @pytest.fixture
@@ -263,82 +261,6 @@ class TestAFKCog:
 		await cog.answer_afk_reason(message)
 
 		ctx.reply.assert_called_once_with("Sleeper is AFK: Sleeping")
-
-
-class TestLeaveConfigCommands:
-	@pytest.mark.asyncio
-	async def test_leave_enable_and_disable(self, mock_bot):
-		root = CLINode(prog="config")
-		setup_leave_subcommands(root)
-
-		ctx = MagicMock()
-		ctx.guild.id = 123
-		ctx.guild.name = "Test Guild"
-		channel = MagicMock(spec=discord.TextChannel)
-		channel.name = "goodbye"
-		channel.id = 999
-		ctx.guild.channels = [channel]
-		ctx.guild.get_channel.return_value = channel
-		ctx.channel = channel
-		ctx.send = AsyncMock()
-		ctx.bot = mock_bot
-
-		# Execute enable
-		parser_action = root._subparsers_action.choices["leave"]  # type: ignore
-		enable_action = parser_action._subparsers_action.choices["enable"]
-		await enable_action.callback(ctx, channel="#goodbye", message="{user} has left!")
-
-		assert mock_bot.api.greetings.configs[("leave", 123)] == GreetingConfig(
-			enabled=True, channel_id=999, message="{user} has left!"
-		)
-		assert "Leave messages enabled in #goodbye" in ctx.send.call_args[1]["content"]
-
-		# Execute disable
-		ctx.send.reset_mock()
-		disable_action = parser_action._subparsers_action.choices["disable"]
-		await disable_action.callback(ctx)
-
-		assert mock_bot.api.greetings.configs[("leave", 123)].enabled is False
-		assert "Leave messages disabled" in ctx.send.call_args[1]["content"]
-
-	@pytest.mark.asyncio
-	async def test_leave_message_and_status(self, mock_bot):
-		root = CLINode(prog="config")
-		setup_leave_subcommands(root)
-
-		ctx = MagicMock()
-		ctx.guild.id = 123
-		ctx.guild.name = "Test Guild"
-		ctx.channel.id = 888
-		ctx.channel.name = "bye-channel"
-		ctx.guild.get_channel.return_value = ctx.channel
-		ctx.send = AsyncMock()
-		ctx.bot = mock_bot
-
-		parser_action = root._subparsers_action.choices["leave"]  # type: ignore
-		msg_action = parser_action._subparsers_action.choices["message"]
-
-		# Test message without template raises
-		with pytest.raises(CLIParseError):
-			await msg_action.callback(ctx, message=None, message_pos=None)
-
-		# Test setting message
-		await msg_action.callback(ctx, message="Bye bye {user}!")
-		assert mock_bot.api.greetings.configs[("leave", 123)] == GreetingConfig(
-			enabled=True, channel_id=888, message="Bye bye {user}!"
-		)
-		assert "Leave message template updated" in ctx.send.call_args[1]["content"]
-
-		# Test status
-		ctx.send.reset_mock()
-		status_action = parser_action._subparsers_action.choices["status"]
-		await status_action.callback(ctx)
-
-		ctx.send.assert_called_once()
-		status_output = ctx.send.call_args[1]["content"]
-		assert "Leave Configuration (Test Guild)" in status_output
-		assert "Status:   Enabled" in status_output
-		assert "Channel:  #bye-channel" in status_output
 
 
 class TestSayCog:

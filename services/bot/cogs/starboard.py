@@ -198,6 +198,18 @@ def _without_empty(data: Any) -> Any:
 	return data
 
 
+def _source(message: discord.Message) -> discord.Message | discord.MessageSnapshot:
+	"""What a message shows: a forward has no content of its own, only a snapshot of the forwarded message.
+
+	Args:
+		message: The message.
+
+	Returns:
+		The forwarded message's snapshot, or the message itself.
+	"""
+	return message.message_snapshots[0] if message.message_snapshots else message
+
+
 def _image(message: discord.Message) -> discord.Attachment | None:
 	"""Find the attachment to show as a post's image.
 
@@ -207,7 +219,7 @@ def _image(message: discord.Message) -> discord.Attachment | None:
 	Returns:
 		Its first image attachment, if any.
 	"""
-	for attachment in message.attachments:
+	for attachment in _source(message).attachments:
 		if (attachment.content_type or "").startswith("image/"):
 			return attachment
 	return None
@@ -233,8 +245,9 @@ def _reply_text(message: discord.Message) -> str | None:
 	Returns:
 		The text, cut to `REPLY_PREVIEW`, or ``None`` if it has none.
 	"""
-	embeds = [embed.description or embed.title for embed in message.embeds]
-	text = message.content or next(filter(None, embeds), None) or "\n".join(_texts(message.components))
+	source = _source(message)
+	embeds = [embed.description or embed.title for embed in source.embeds]
+	text = source.content or next(filter(None, embeds), None) or "\n".join(_texts(source.components))
 	return text[:REPLY_PREVIEW] + "…" if len(text) > REPLY_PREVIEW else text or None
 
 
@@ -444,7 +457,7 @@ class Starboards(commands.Cog, name="Starboard"):
 			timestamp=message.created_at.isoformat(),
 			attachments="\n".join(
 				f"[{attachment.filename}]({attachment.url})"
-				for attachment in message.attachments
+				for attachment in _source(message).attachments
 				if attachment != _image(message)
 			)
 			or None,
@@ -467,11 +480,16 @@ class Starboards(commands.Cog, name="Starboard"):
 			Keyword arguments for ``send``.
 		"""
 		embeds: list[discord.Embed] = []
+		source = _source(original)
+		content = source.content
 		replied = original.reference.resolved if original.reference else None
+		if original.message_snapshots:
+			replied = None  # a forward's reference is the forwarded message
+			content = f"{await self.responses.get_message('starboard.post.forwarded', guild)}\n{content}"
 		if isinstance(replied, discord.Message):
 			embeds.append(await self._embed("starboard.post.reply", guild, replied, _reply_text(replied)))
-		embeds.append(await self._embed("starboard.post.message", guild, original, original.content or None))
-		for embed in original.embeds:
+		embeds.append(await self._embed("starboard.post.message", guild, original, content or None))
+		for embed in source.embeds:
 			if len(embeds) >= MAX_EMBEDS:
 				break
 			if (copy := _copy_embed(embed)) is not None:

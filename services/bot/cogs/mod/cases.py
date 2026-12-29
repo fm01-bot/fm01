@@ -27,7 +27,6 @@ from helpers.scheduler import ExpiryScheduler
 
 from api import (
 	ESCALATION_SETTING,
-	RETENTION_SETTING,
 	CaseCreate,
 	CaseEscalationConfig,
 	CaseEscalationRule,
@@ -50,11 +49,9 @@ __all__ = (
 	"CloseOutcome",
 	"Kick",
 	"Mute",
-	"Retention",
 	"Softban",
 	"Warn",
 	"escalation_setting",
-	"retention_setting",
 )
 
 logger = logging.getLogger(__name__)
@@ -64,7 +61,6 @@ _ESCALATION_SEQ = itertools.count()
 _MAX_ESCALATION_DEPTH = 3
 _ESCALATION_SEVERITY: dict[int, int] = {1: 1, 2: 2, 3: 3, 5: 4, 4: 5}
 
-type Retention = Literal["keep", "delete"]
 type CaseStatus = Literal["active", "expired", "all"]
 type CloseOutcome = Literal["deleted", "deactivated"]
 
@@ -408,19 +404,6 @@ class CaseScheduler(Protocol):
 	def cancel(self, key: int) -> None: ...
 	def start(self) -> None: ...
 	def stop(self) -> None: ...
-
-
-def retention_setting(settings: GuildSettings, api: ApiClient) -> GuildSetting[Retention]:
-	"""Register the guild's case retention policy, stored behind the API.
-
-	Args:
-		settings: The registry to add it to.
-		api: The API client it loads and saves through.
-
-	Returns:
-		The setting. ``keep`` for guilds that never set one.
-	"""
-	return settings.add_remote(RETENTION_SETTING, api.cases.retention, api.cases.set_retention)
 
 
 def escalation_setting(settings: GuildSettings, api: ApiClient) -> GuildSetting[CaseEscalationConfig]:

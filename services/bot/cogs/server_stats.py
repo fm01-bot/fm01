@@ -113,6 +113,8 @@ class ServerStats(commands.Cog, name="ServerStats"):
 		"""Update all changed stats channel names in ``guild``. Returns how many channels were edited."""
 		async with self._locks[guild.id]:
 			cfg = config if config is not None else await self.stats.get(guild.id)
+			if not guild.chunked and any(entry.metric in ("humans", "bots") for entry in cfg.channels):
+				await guild.chunk(cache=True)  # most members aren't cached, so they wouldn't be counted
 			edited = 0
 			for entry in cfg.channels:
 				channel = guild.get_channel(entry.channel_id)

@@ -204,7 +204,7 @@
         "Kitiltás",
         "Feloldás",
         "Szankciók",
-        "Lassú mód"
+        "Lassítás"
       ],
       "highlight": "a szervered.",
       "kicker": "Moderáció",
@@ -265,11 +265,11 @@
           "title": "Szintek"
         },
         "localization": {
-          "text": "Állítsd át a bot nyelvét a Discordból, és add meg a közösségednek a kívánt élményt.",
+          "text": "Állítsd át a bot nyelvét a vezérlőpulton, és add meg a közösségednek a kívánt élményt.",
           "title": "Lokalizáció"
         },
         "snapshots": {
-          "text": "Félsz hogy elveszted a szervered? Mentsd le, a többiről mi gondoskodunk.",
+          "text": "Mentsd el a szervered beállításait, és töltsd vissza őket, ha helyre kell állítanod.",
           "title": "Mentések"
         }
       },
@@ -392,7 +392,7 @@
   "header": {
     "dashboard": "Vezérlőpult",
     "docs": "Dokumentáció",
-    "features": "Modulok",
+    "features": "Funkciók",
     "premium": "Premium",
     "status": "Státusz"
   },
@@ -561,7 +561,7 @@
             "title": "biztonság"
           },
           {
-            "description": "Kezeld a szerepköröket egyszerűen és gyorsan!",
+            "description": "Kezeld a rangokat egyszerűen és gyorsan!",
             "messages": [
               {
                 "avatar": "/images/logo.webp",
@@ -570,7 +570,7 @@
                 "username": "fm01"
               }
             ],
-            "title": "szerepkör-kezelés"
+            "title": "rangkezelés"
           },
           {
             "description": "Nyelvhez igazítsd szerveredet pillanatok alatt!",
@@ -578,29 +578,19 @@
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "Bárhogyan válthatsz nyelvet, ahogy csak szeretnéd",
+                "message": "Válaszd ki az fm01 nyelvét a vezérlőpulton",
                 "username": "fm01"
-              },
-              {
-                "avatar": "/images/pearoo.webp",
-                "message": "?!config lang hu",
-                "username": "Pearoo"
               },
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "Nyelv beállítva **Magyarra** 🇭🇺",
+                "message": "Üdv a szerveren! 🇭🇺",
                 "username": "fm01"
-              },
-              {
-                "avatar": "/images/pearoo.webp",
-                "message": "?!config lang en",
-                "username": "Pearoo"
               },
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "Language changed to **English** 🇬🇧",
+                "message": "Welcome to the server! 🇬🇧",
                 "username": "fm01"
               }
             ],
@@ -698,7 +688,7 @@
       ]
     },
     "invite": {
-      "subtext": "Vágj bele még ma!",
+      "subtext": "Vágj bele ingyen!",
       "title": "Mire vársz még?"
     },
     "premium": {
@@ -708,7 +698,7 @@
         "custom": {
           "button": "Érdeklődj",
           "features": [
-            "Premium csomag tartalmazva",
+            "Tartalmazza a Premium csomagot",
             "Egyéni név, avatar és bio"
           ],
           "name": "Egyéni",

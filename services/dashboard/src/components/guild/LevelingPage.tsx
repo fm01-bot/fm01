@@ -14,7 +14,7 @@ import {
   RolePill,
   Section,
   Select,
-  TextArea,
+  TemplateTextArea,
   Toggle,
   ToggleRow,
   UnsavedChangesBar,
@@ -25,6 +25,7 @@ import {
   type UnsavedCopy,
 } from "@/components/ui";
 import type { MemberSummary } from "@/lib/members";
+import { channelOptions } from "@/components/guild/HomePage";
 import { isEqual } from "@/lib/equal";
 import { saveLevelingPageAction } from "@/lib/guild-actions";
 import { formatNumber } from "@/lib/guilds";
@@ -116,9 +117,7 @@ export default function LevelingPage(props: Props) {
   const sortedChannels = channels.filter((channel) => channel.type !== "category").sort((a, b) => a.position - b.position);
   const roleOption = (role: S["GuildRole"]) => ({ label: role.name, content: <RolePill role={role} /> });
   const rewardOptions = sortedRoles.filter((role) => !role.managed).map((role) => ({ value: role.id, ...roleOption(role) }));
-  const textChannelOptions = sortedChannels
-    .filter((channel) => channel.type === "text" || channel.type === "news")
-    .map((channel) => ({ value: channel.id, label: `# ${channel.name}` }));
+  const messageChannels = channelOptions(channels, ["text", "news", "voice"]);
 
   const listed = new Set(draft.overrides.map(keyOf));
   const targetOptions = [
@@ -203,16 +202,10 @@ export default function LevelingPage(props: Props) {
             <NumberStepper value={levels.cooldown ?? 0} onChange={number("cooldown")} min={0} max={86_400} />
           </Field>
           <Field label={copy.multiplier}>
-            <NumberStepper value={levels.multiplier ?? 1} onChange={number("multiplier")} min={0} max={100} step={0.1} precision={1} />
+            <NumberStepper value={levels.multiplier ?? 1} onChange={number("multiplier")} min={0} max={100} step={0.1} precision={2} trimZeros />
           </Field>
         </div>
         {rangeError && <InlineNotice>{rangeError}</InlineNotice>}
-        <ToggleRow
-          title={copy.stackRoles}
-          subtitle={copy.stackRolesDescription}
-          checked={levels.stack_roles ?? false}
-          onChange={(value) => set("stack_roles", value)}
-        />
       </Section>
 
       <Divider />
@@ -228,7 +221,7 @@ export default function LevelingPage(props: Props) {
         {levels.message_mode === "channel" && (
           <Field label={common.channel}>
             <Select
-              options={textChannelOptions}
+              options={messageChannels}
               value={levels.message_channel_id ?? null}
               onChange={(value) => set("message_channel_id", value)}
               placeholder={common.selectChannel}
@@ -238,11 +231,12 @@ export default function LevelingPage(props: Props) {
           </Field>
         )}
         <Field label={common.message}>
-          <TextArea
+          <TemplateTextArea
             value={levels.levelup_message ?? ""}
             onChange={(value) => set("levelup_message", value || null)}
             maxLength={2000}
             placeholder={copy.messagePlaceholder}
+            placeholders={copy.placeholderDescriptions}
           />
         </Field>
       </Section>
@@ -286,6 +280,12 @@ export default function LevelingPage(props: Props) {
           </Field>
           <AddButton disabled={!rewardRole || hasReward} onClick={addReward} />
         </div>
+        <ToggleRow
+          title={copy.stackRoles}
+          subtitle={copy.stackRolesDescription}
+          checked={levels.stack_roles ?? false}
+          onChange={(value) => set("stack_roles", value)}
+        />
       </Section>
 
       <Divider />
@@ -331,7 +331,7 @@ export default function LevelingPage(props: Props) {
                       min={0}
                       max={100}
                       step={0.1}
-                      precision={1}
+                      precision={2} trimZeros
                     />
                   </div>
                 ),
@@ -354,7 +354,7 @@ export default function LevelingPage(props: Props) {
             <Select options={targetOptions} value={target} onChange={setTarget} placeholder={common.select} searchable />
           </Field>
           <Field label={copy.overrideMultiplier}>
-            <NumberStepper value={multiplier} onChange={setMultiplier} min={0} max={100} step={0.1} precision={1} nullable placeholder="1.0" />
+            <NumberStepper value={multiplier} onChange={setMultiplier} min={0} max={100} step={0.1} precision={2} trimZeros nullable placeholder="1.0" />
           </Field>
           <AddButton disabled={!target} onClick={addOverride} />
         </div>

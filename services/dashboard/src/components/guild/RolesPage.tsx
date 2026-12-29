@@ -1,11 +1,24 @@
 "use client";
 
 import type { components } from "@fm01/api";
-import { Divider, PageTitle, UnsavedChangesBar, useAction, useDirtyState, type UnsavedCopy } from "@/components/ui";
+import {
+  DataTable,
+  Divider,
+  MemberChip,
+  PageTitle,
+  RolePill,
+  Section,
+  UnsavedChangesBar,
+  useAction,
+  useDirtyState,
+  type UnsavedCopy,
+} from "@/components/ui";
 import type { ReactionRolePanel } from "@/lib/api";
 import type { Dictionary } from "@/lib/i18n";
 import { isEqual } from "@/lib/equal";
 import { saveRolesPageAction } from "@/lib/guild-actions";
+import type { MemberSummary } from "@/lib/members";
+import type { Renamable } from "@/lib/rename";
 import { panelBody, panelOps, panelProblem } from "@/lib/reaction-roles";
 import { Autorole } from "@/components/guild/Autorole";
 import { Autonick } from "@/components/guild/Autonick";
@@ -15,7 +28,7 @@ type S = components["schemas"];
 type Copy = Dictionary["pages"]["roles"];
 type Common = Dictionary["common"];
 type Errors = Dictionary["errors"];
-type Draft = { autorole: S["AutoRoles"]; autonick: S["AutoNickRule"][]; panels: ReactionRolePanel[] };
+type Draft = { autorole: S["AutoRoles"]; autonick: S["AutoNickRule"][]; panels: Renamable<ReactionRolePanel>[] };
 
 const normalizeDraft = (draft: Draft) => ({
   autorole: {
@@ -36,6 +49,8 @@ export default function RolesPage({
   autorole,
   rules,
   panels,
+  tempRoles,
+  members,
   channels,
   roles,
   emojis,
@@ -49,6 +64,9 @@ export default function RolesPage({
   autorole: S["AutoRoles"];
   rules: S["AutoNickRule"][];
   panels: ReactionRolePanel[];
+  /** `expires` is already formatted. */
+  tempRoles: S["TempRole"][];
+  members: MemberSummary[];
   channels: S["GuildChannel"][];
   roles: S["GuildRole"][];
   emojis: S["GuildEmoji"][];
@@ -56,6 +74,8 @@ export default function RolesPage({
   // The guild ID is `@everyone`'s role ID.
   const named = roles.filter((role) => role.id !== guildId).sort((a, b) => b.position - a.position);
   const assignable = named.filter((role) => !role.managed);
+
+  const byId = new Map(members.map((member) => [member.id, member]));
 
   const form = useDirtyState<Draft>({ autorole, autonick: rules, panels }, normalizeDraft);
   const action = useAction();
@@ -106,12 +126,27 @@ export default function RolesPage({
         common={common}
         errors={errors}
         panels={form.draft.panels}
+        savedNames={form.saved.panels.map((panel) => panel.name)}
         onChange={(value) => change("panels", value)}
         channels={channels}
         roles={roles}
         assignable={assignable}
         emojis={emojis}
       />
+      <Divider />
+      <Section id="temp-roles" title={copy.tempRoles} description={copy.tempRolesDescription}>
+        <DataTable
+          aria-label={copy.tempRoles}
+          rows={tempRoles}
+          rowKey={(row) => row.id}
+          empty={copy.noTempRoles}
+          columns={[
+            { key: "member", header: common.member, cell: (row) => <MemberChip id={row.user_id} member={byId.get(row.user_id)} /> },
+            { key: "role", header: common.role, cell: (row) => <RolePill role={roles.find((role) => role.id === row.role_id) ?? { name: row.role_id }} /> },
+            { key: "expires", header: copy.expires, cell: (row) => row.expires },
+          ]}
+        />
+      </Section>
       <UnsavedChangesBar
         dirty={form.isDirty}
         saving={action.pending}

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field, replace
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
 from api import LOG_MODULES, LOG_SETTING, GuildLogConfig
@@ -79,14 +79,6 @@ class LogConfig:
 		"""Return the per-event channel ID override, or the default channel."""
 		return self.channels.get(event) or self.channel_id
 
-	def with_modules(self, added: Iterable[str] = (), removed: Iterable[str] = ()) -> LogConfig:
-		"""Return a copy with modules enabled and disabled. Expands ``*`` when something is removed."""
-		removed = frozenset(removed)
-		base = self.enabled_modules if removed else self.modules
-		if ALL_MODULES in base:
-			return self
-		return replace(self, modules=(base | frozenset(added)) - removed)
-
 
 def _from_guild(stored: GuildLogConfig) -> LogConfig:
 	return LogConfig.from_stored(stored.guild_id, stored)
@@ -101,10 +93,9 @@ class LogHost(Protocol):
 
 
 class LogSettings:
-	"""A guild's log configuration as a guild setting, and the changes the log commands make to it.
+	"""A guild's log configuration as a guild setting.
 
-	Usable without the Logging cog loaded (the config commands use it directly). Keeps
-	``Bot.message_logging_guilds`` in step with which guilds log message deletions or edits.
+	Keeps ``Bot.message_logging_guilds`` in step with which guilds log message deletions or edits.
 	"""
 
 	def __init__(self, bot: LogHost) -> None:
@@ -134,54 +125,3 @@ class LogSettings:
 	async def get(self, guild_id: int) -> LogConfig | None:
 		"""The guild's configuration, or ``None`` if logging was never set up."""
 		return await self.setting.get(guild_id)
-
-	async def _update(self, guild_id: int, change: Callable[[LogConfig], LogConfig]) -> LogConfig:
-		cfg = change(await self.get(guild_id) or LogConfig(guild_id))
-		await self.setting.set(guild_id, cfg)
-		return cfg
-
-	async def enable(self, guild_id: int, channel_id: int | None = None) -> LogConfig:
-		"""Turn logging on, optionally moving it to ``channel_id``. New guilds log every module."""
-		return await self._update(
-			guild_id, lambda cfg: replace(cfg, is_on=True, channel_id=channel_id or cfg.channel_id)
-		)
-
-	async def disable(self, guild_id: int) -> LogConfig:
-		"""Turn logging off, keeping the rest of the configuration."""
-		return await self._update(guild_id, lambda cfg: replace(cfg, is_on=False))
-
-	async def add_modules(self, guild_id: int, modules: Iterable[str]) -> LogConfig:
-		"""Enable event modules. Unknown names are ignored."""
-		valid = frozenset(modules) & LOG_MODULES
-		return await self._update(guild_id, lambda cfg: cfg.with_modules(added=valid))
-
-	async def remove_modules(self, guild_id: int, modules: Iterable[str]) -> LogConfig:
-		"""Disable event modules."""
-		return await self._update(guild_id, lambda cfg: cfg.with_modules(removed=modules))
-
-	async def set_event_channel(self, guild_id: int, event_name: str, channel_id: int | None) -> LogConfig:
-		"""Set or clear a per-event channel override."""
-
-		def change(cfg: LogConfig) -> LogConfig:
-			channels = {k: v for k, v in cfg.channels.items() if k != event_name}
-			if channel_id is not None:
-				channels[event_name] = channel_id
-			return replace(cfg, channels=channels)
-
-		return await self._update(guild_id, change)
-
-	async def set_default_channel(self, guild_id: int, channel_id: int) -> LogConfig:
-		"""Set the fallback log channel."""
-		return await self._update(guild_id, lambda cfg: replace(cfg, channel_id=channel_id))
-
-	async def exclude_channels(self, guild_id: int, channel_ids: Iterable[int]) -> LogConfig:
-		"""Exclude one or more channels from logging."""
-		return await self._update(
-			guild_id, lambda cfg: replace(cfg, excluded_channels=cfg.excluded_channels | frozenset(channel_ids))
-		)
-
-	async def include_channels(self, guild_id: int, channel_ids: Iterable[int]) -> LogConfig:
-		"""Stop excluding one or more channels from logging."""
-		return await self._update(
-			guild_id, lambda cfg: replace(cfg, excluded_channels=cfg.excluded_channels - frozenset(channel_ids))
-		)

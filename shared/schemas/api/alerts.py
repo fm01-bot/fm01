@@ -18,6 +18,7 @@ __all__ = (
 	"DashboardAlertCreate",
 	"MediaAlert",
 	"RemovedAlerts",
+	"ResolvedAlertAccount",
 )
 
 MAX_ALERTS = 5
@@ -33,8 +34,15 @@ class AlertAccount(BaseModel):
 	channel_account: str
 	"""The account as the guild entered it (a handle, a URL or an ID)."""
 	account_id: str | None = None
-	"""The platform's ID for the account, if the bot resolved one."""
+	"""The platform's ID for the account. ``None`` until the bot has looked it up."""
 	account_name: str | None = None
+
+
+class ResolvedAlertAccount(AlertAccount):
+	"""An account the bot looked up on its platform."""
+
+	account_id: str
+	account_name: str
 
 
 class AlertCreate(AlertAccount):

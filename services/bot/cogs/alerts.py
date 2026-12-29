@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import TYPE_CHECKING
 
 import aiohttp
 import discord
 from discord.ext import commands, tasks
-from helpers.alert_providers import get_provider
+from helpers.alert_providers import AlertProvider, AlertSourceError, get_provider
 from helpers.scheduler import is_guild_on_shard
 
 from api import MediaAlert
@@ -21,6 +22,9 @@ logger = logging.getLogger(__name__)
 # so the next stream differs from the baseline and is announced.
 OFFLINE_BASELINE = "offline"
 
+LOOKUP_RETRY_SECONDS = 10 * 60
+"""How long to wait before looking up an account again that couldn't be found."""
+
 
 class Alerts(commands.Cog, name="Alerts"):
 	"""Social media upload and live stream alert monitoring system."""
@@ -28,6 +32,7 @@ class Alerts(commands.Cog, name="Alerts"):
 	def __init__(self, client: Bot) -> None:
 		self.client = client
 		self.session: aiohttp.ClientSession | None = None
+		self._lookup_after: dict[tuple[str, str], float] = {}
 
 	async def cog_load(self) -> None:
 		if not self.poll_loop.is_running():
@@ -54,7 +59,7 @@ class Alerts(commands.Cog, name="Alerts"):
 						session=session,
 						platform=row.platform,
 						channel_account=row.channel_account,
-						account_id=row.account_id or row.channel_account,
+						account_id=row.account_id,
 						account_name=row.account_name,
 					)
 				except Exception as e:
@@ -71,18 +76,27 @@ class Alerts(commands.Cog, name="Alerts"):
 		session: aiohttp.ClientSession,
 		platform: str,
 		channel_account: str,
-		account_id: str,
+		account_id: str | None,
 		account_name: str | None = None,
 	) -> None:
-		"""Fetches latest media for an account and dispatches alerts to subscribed guilds."""
+		"""Fetches latest media for an account and dispatches alerts to subscribed guilds.
+
+		Alerts added on the dashboard have no ``account_id`` yet, so it is looked up and stored first.
+		"""
 		provider = get_provider(platform)
 		if not provider:
 			return
 
-		alerts = await self.client.api.alerts.subscribers(platform, channel_account, account_id)
+		alerts = await self.client.api.alerts.subscribers(platform, channel_account, account_id or channel_account)
 		owned_alerts = [row for row in alerts if is_guild_on_shard(self.client, row.guild_id)]
 		if not owned_alerts:
 			return
+
+		if account_id is None:
+			resolved = await self._look_up(session, provider, channel_account)
+			if resolved is None:
+				return
+			account_id, account_name = resolved
 
 		media = await provider.fetch_latest(
 			session=session,
@@ -107,6 +121,23 @@ class Alerts(commands.Cog, name="Alerts"):
 
 			if await self.dispatch_alert(alert_row, media):
 				await self.client.api.alerts.set_last_media(alert_row.id, media.id)
+
+	async def _look_up(
+		self, session: aiohttp.ClientSession, provider: AlertProvider, channel_account: str
+	) -> tuple[str, str] | None:
+		"""Find an account's ID and name and store them. ``None`` if it can't be found now; a later poll tries again."""
+		key = (provider.platform, channel_account)
+		if time.monotonic() < self._lookup_after.get(key, 0):
+			return None
+		try:
+			account_id, account_name = await provider.resolve_channel(session, channel_account, bot=self.client)
+		except AlertSourceError as e:
+			logger.warning(f"Couldn't look up {provider.display_name} account {channel_account}: {e}")
+			self._lookup_after[key] = time.monotonic() + LOOKUP_RETRY_SECONDS
+			return None
+		self._lookup_after.pop(key, None)
+		await self.client.api.alerts.resolve_account(provider.platform, channel_account, account_id, account_name)
+		return account_id, account_name
 
 	async def dispatch_alert(self, alert_row: MediaAlert, media: Media) -> bool:
 		"""Sends the alert for `media` to the alert's channel. Returns whether it was sent."""

@@ -509,6 +509,7 @@ def message(
 	msg.embeds = list(embeds)
 	msg.reference = reference
 	msg.components = list(components)
+	msg.message_snapshots = []
 	return msg
 
 
@@ -527,6 +528,8 @@ def renderer(cog):
 			return f"{kwargs['emoji']} {kwargs['count']} {kwargs['channel']}"
 		if key == "starboard.post.jump":
 			return "Jump"
+		if key == "starboard.post.forwarded":
+			return "Forwarded"
 		return {"embeds": [{"title": key, "description": kwargs.get("content") or "", "footer": {"text": ""}}]}
 
 	cog.responses.get_message = get_message
@@ -587,6 +590,23 @@ def test_a_field_whose_value_is_empty_is_dropped_whole():
 	payload = {"embeds": [{"description": "hi", "fields": [{"inline": False, "name": "Attachments", "value": ""}]}]}
 
 	assert _without_empty(payload) == {"embeds": [{"description": "hi"}]}
+
+
+async def test_a_forward_shows_the_forwarded_message(renderer, guild, channels):
+	forward = message(channels[SOURCE], content="", reference=SimpleNamespace(resolved=message(channels[SOURCE])))
+	forward.message_snapshots = [
+		SimpleNamespace(
+			content="forwarded text",
+			embeds=[discord.Embed(title="its embed")],
+			attachments=[attachment("a.png", "image/png")],
+		)
+	]
+
+	embeds = (await renderer.render(guild, starred(2), forward))["embeds"]
+
+	assert [embed.title for embed in embeds] == ["starboard.post.message", "its embed"]
+	assert embeds[0].description == "Forwarded\nforwarded text"
+	assert embeds[0].image.url == "https://cdn.example/a.png"
 
 
 async def test_a_post_has_at_most_ten_embeds(renderer, guild, channels):

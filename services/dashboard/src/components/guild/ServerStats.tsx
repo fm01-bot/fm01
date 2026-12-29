@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import type { components } from "@fm01/api";
-import { AddButton, DataTable, Field, Section, Select, TextInput, useUiCopy, VolumeIcon, XIcon } from "@/components/ui";
+import { AddButton, DataTable, Field, Limit, Section, Select, TemplateTextArea, useUiCopy, VolumeIcon, XIcon } from "@/components/ui";
+import { channelOptions } from "@/components/guild/HomePage";
 import type { Dictionary } from "@/lib/i18n";
 
 type S = components["schemas"];
@@ -45,6 +46,7 @@ export function ServerStats({
   const nextKey = useRef(0);
   const [picked, setPicked] = useState<S["StatsChannel"]["metric"] | null>(null);
   const [template, setTemplate] = useState("");
+  const [channelId, setChannelId] = useState<string | null>(null);
 
   const metric = picked ?? METRICS.find((item) => !stats.some((stat) => stat.metric === item)) ?? "members";
   const full = stats.length >= MAX_STATS_CHANNELS;
@@ -65,14 +67,15 @@ export function ServerStats({
     nextKey.current += 1;
     onChange([
       ...stats,
-      { key: `new:${nextKey.current}`, channel_id: null, metric, template: trimmedTemplate || defaultTemplate(metric) },
+      { key: channelId ?? `new:${nextKey.current}`, channel_id: channelId, metric, template: trimmedTemplate || defaultTemplate(metric) },
     ]);
     setPicked(null);
+    setChannelId(null);
     setTemplate("");
   }
 
   return (
-    <Section id="server-stats" title={copy.serverStats} description={copy.serverStatsDescription}>
+    <Section id="server-stats" title={<>{copy.serverStats}<Limit count={stats.length} max={MAX_STATS_CHANNELS} /></>} description={copy.serverStatsDescription}>
       {stats.length > 0 && (
         <DataTable
           aria-label={copy.serverStats}
@@ -112,7 +115,7 @@ export function ServerStats({
           ]}
         />
       )}
-      <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-[11rem_1fr]">
+      <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2">
         <Field label={copy.metric}>
           <Select
             options={METRICS.map((item) => ({ value: item, label: copy.metrics[item] }))}
@@ -121,23 +124,40 @@ export function ServerStats({
             disabled={full}
           />
         </Field>
+        <Field label={common.channel}>
+          <Select
+            options={channelOptions(
+              channels.filter((channel) => !stats.some((stat) => stat.channel_id === channel.id)),
+              ["voice"],
+            )}
+            value={channelId}
+            onChange={setChannelId}
+            placeholder={copy.newStatsChannel}
+            clearable
+            disabled={full}
+          />
+        </Field>
+      </div>
+      <div>
         <Field label={copy.template} error={missingCount ? copy.templateCountError : undefined}>
           {/* The button sits in the input's row, so an error below doesn't move it. */}
           <div className="flex gap-2">
-            <TextInput
-              className="min-w-0 flex-1"
-              value={template}
-              onChange={setTemplate}
-              onKeyDown={(event) => event.key === "Enter" && add()}
-              maxLength={100}
-              placeholder={defaultTemplate(metric)}
-              disabled={full}
-            />
+            <div className="min-w-0 flex-1">
+              <TemplateTextArea
+                singleLine
+                value={template}
+                onChange={setTemplate}
+                onKeyDown={(event) => event.key === "Enter" && add()}
+                maxLength={100}
+                placeholder={defaultTemplate(metric)}
+                placeholders={copy.statsPlaceholders}
+                disabled={full}
+              />
+            </div>
             <AddButton onClick={add} disabled={!canAdd} />
           </div>
         </Field>
       </div>
-      <p className="text-[0.6875rem] text-text-muted">{copy.metricsHint}</p>
     </Section>
   );
 }

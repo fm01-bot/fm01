@@ -4,6 +4,7 @@ import type { components } from "@fm01/api";
 import {
   Divider,
   Field,
+  Limit,
   MemberChip,
   MultiSelect,
   NumberStepper,
@@ -27,6 +28,9 @@ import type { Dictionary } from "@/lib/i18n";
 
 type S = components["schemas"];
 type Copy = Dictionary["pages"]["protection"];
+
+// The API's limit (`shared/schemas/api`).
+const MAX_WHITELIST = 1000;
 
 export default function ProtectionPage({
   guildId,
@@ -184,7 +188,7 @@ export default function ProtectionPage({
       <Divider />
       <Section
         id="whitelist"
-        title={copy.whitelist}
+        title={<>{copy.whitelist}<Limit count={whitelist.user_ids.length} max={MAX_WHITELIST} /></>}
         description={copy.whitelistDescription}
         action={<Toggle aria-label={copy.whitelist} checked={whitelist.enabled} onChange={(enabled) => set("whitelist", { enabled })} />}
       >
@@ -204,7 +208,7 @@ export default function ProtectionPage({
           placeholder={common.addMember}
           allowCustomInput
           mobileChipsAbove
-          max={1000}
+          max={MAX_WHITELIST}
         />
       </Section>
       <Divider />

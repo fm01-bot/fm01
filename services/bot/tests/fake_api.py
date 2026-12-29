@@ -42,7 +42,7 @@ from api import (
 	TempRole,
 	TempRoleCreate,
 	Ticket,
-	TicketConfig,
+	TicketConfigState,
 	TicketConfigUpdate,
 	TicketOpen,
 	Vote,
@@ -342,25 +342,37 @@ class FakeTickets:
 	"""`TicketsApi` over dicts: configurations by guild, tickets by ID."""
 
 	def __init__(self) -> None:
-		self.configs: dict[int, TicketConfig] = {}
+		self.configs: dict[int, TicketConfigState] = {}
 		self.tickets: dict[int, Ticket] = {}
 
-	async def config(self, guild_id: int) -> TicketConfig | None:
+	async def config(self, guild_id: int) -> TicketConfigState | None:
 		return self.configs.get(guild_id)
 
-	async def update_config(self, guild_id: int, changes: TicketConfigUpdate) -> TicketConfig:
+	async def update_config(self, guild_id: int, changes: TicketConfigUpdate) -> TicketConfigState:
 		fields = {
 			k: v
 			for k, v in changes.model_dump(exclude_unset=True).items()
-			if v is not None or k in ("category_id", "log_channel_id", "support_role_id")
+			if v is not None or k.startswith("panel_") or k in ("category_id", "log_channel_id", "support_role_id")
 		}
-		config = self.configs.get(guild_id, TicketConfig()).model_copy(update=fields)
+		# Validated, not copied: dumped IDs are strings, and the real client returns integers.
+		config = TicketConfigState.model_validate(self.configs.get(guild_id, TicketConfigState()).model_dump() | fields)
 		if config.topic_min_length > config.topic_max_length:
 			raise ValueError("the topic's minimum length exceeds its maximum")
 		if config.description_min_length > config.description_max_length:
 			raise ValueError("the description's minimum length exceeds its maximum")
 		self.configs[guild_id] = config
 		return config
+
+	async def all_configs(self) -> dict[int, TicketConfigState | None]:
+		return dict(self.configs)
+
+	async def set_panel_message(
+		self, guild_id: int, channel_id: int | None, message_id: int | None
+	) -> TicketConfigState:
+		self.configs[guild_id] = self.configs[guild_id].model_copy(
+			update={"panel_message_channel_id": channel_id, "panel_message_id": message_id}
+		)
+		return self.configs[guild_id]
 
 	def add(self, guild_id: int, channel_id: int, user_id: int, title: str = "Help", description: str = "") -> Ticket:
 		ticket = Ticket(

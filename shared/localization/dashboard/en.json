@@ -89,7 +89,6 @@
       "events": "Events",
       "perEvent": "Per-event channels",
       "cases": "Cases",
-      "retention": "Case retention",
       "tickets": "Tickets",
       "tempRoles": "Temporary roles",
       "autorole": "Autorole",
@@ -101,7 +100,6 @@
       "antiAlt": "Anti-alt",
       "whitelist": "Whitelist",
       "automod": "AutoMod",
-      "caseEscalation": "Case escalation",
       "bearTrap": "Bear trap",
       "leveling": "Leveling",
       "levelUp": "Level-up message",
@@ -185,7 +183,7 @@
       "language": "Language",
       "languageDescription": "The language fm01 replies in. By default it follows the server's language.",
       "greetings": "Greetings",
-      "greetingsDescription": "Messages sent when a member joins or leaves. Up to 2000 characters.",
+      "greetingsDescription": "Messages sent when a member joins or leaves.",
       "joinMessage": "Join message",
       "leaveMessage": "Leave message",
       "joinPlaceholder": "Welcome {user.mention} ({user}, @{user.name}) to {server}! You are member #{server.members} in {channel.mention}.",
@@ -199,14 +197,14 @@
         "channel.mention": "Channel mention"
       },
       "namedays": "Namedays",
-      "namedaysDescription": "Posts today's Hungarian namedays every morning. Only available on Hungarian Community servers. Up to 500 characters.",
+      "namedaysDescription": "Posts today's Hungarian namedays every morning. Only available on Hungarian Community servers.",
       "namedayPlaceholder": "Happy nameday, {names}!",
       "serverStats": "Server stats",
-      "serverStatsDescription": "Locked voice channels that show a live server count. Pick a metric and fm01 creates the voice channel on save.",
+      "serverStatsDescription": "Voice channels that show a live server count. fm01 creates a locked one on save, or renames one you pick.",
       "metric": "Metric",
       "template": "Template",
       "newChannelBadge": "Created on save",
-      "metricsHint": "Use {count} in the template to show the live number.",
+      "newStatsChannel": "New channel",
       "metrics": {
         "members": "Members",
         "humans": "Humans",
@@ -219,7 +217,7 @@
       "suggestionsDescription": "Members post suggestions with /suggest. fm01 posts them in this channel for voting.",
       "threads": "Open a thread for each suggestion",
       "starboards": "Starboards",
-      "starboardsDescription": "Repost messages that get enough reactions. Up to 5 starboards.",
+      "starboardsDescription": "Repost messages that get enough reactions.",
       "newStarboard": "New starboard",
       "noStarboards": "No starboards yet.",
       "minimum": "Min.",
@@ -234,7 +232,14 @@
       "allowlist": "Allowlist",
       "blocked": "Removed messages",
       "unblock": "Allow again",
-      "templateCountError": "Template must include {count}."
+      "templateCountError": "Template must include {count}.",
+      "namedayPlaceholders": {
+        "names": "Today's names",
+        "other": "Other names for today"
+      },
+      "statsPlaceholders": {
+        "count": "Live number"
+      }
     },
     "economy": {
       "shop": "Shop",
@@ -265,8 +270,6 @@
       "loggingDescription": "Post server events in a channel.",
       "logChannel": "Log channel",
       "ignoredChannels": "Ignored channels",
-      "ignoredHint": "Events in these channels aren't logged.",
-      "reset": "Reset logging",
       "events": "Events",
       "eventsDescription": "Choose which events are logged. Select all to log every event, including new ones.",
       "selectAll": "Select all",
@@ -286,6 +289,58 @@
         "server": "Server & invites",
         "automod": "AutoMod & moderation",
         "events": "Events, stage & soundboard"
+      },
+      "eventNames": {
+        "on_message_delete": "Message delete",
+        "on_bulk_message_delete": "Bulk message delete",
+        "on_message_edit": "Message edit",
+        "on_reaction_add": "Reaction add",
+        "on_reaction_remove": "Reaction remove",
+        "on_reaction_clear": "Reaction clear",
+        "on_reaction_clear_emoji": "Reaction clear emoji",
+        "on_poll_vote_add": "Poll vote add",
+        "on_poll_vote_remove": "Poll vote remove",
+        "on_member_join": "Member join",
+        "on_member_remove": "Member remove",
+        "on_member_update": "Member update",
+        "on_member_ban": "Member ban",
+        "on_member_unban": "Member unban",
+        "on_voice_state_update": "Voice state update",
+        "on_guild_role_create": "Guild role create",
+        "on_guild_role_update": "Guild role update",
+        "on_guild_role_delete": "Guild role delete",
+        "on_guild_channel_create": "Guild channel create",
+        "on_guild_channel_delete": "Guild channel delete",
+        "on_thread_create": "Thread create",
+        "on_thread_delete": "Thread delete",
+        "on_thread_update": "Thread update",
+        "on_thread_join": "Thread join",
+        "on_thread_remove": "Thread remove",
+        "on_thread_member_join": "Thread member join",
+        "on_thread_member_remove": "Thread member remove",
+        "on_guild_channel_update": "Guild channel update",
+        "on_guild_channel_pins_update": "Guild channel pins update",
+        "on_webhooks_update": "Webhooks update",
+        "on_guild_update": "Guild update",
+        "on_guild_emojis_update": "Guild emojis update",
+        "on_guild_stickers_update": "Guild stickers update",
+        "on_invite_create": "Invite create",
+        "on_invite_delete": "Invite delete",
+        "on_guild_integrations_update": "Guild integrations update",
+        "on_raw_integration_delete": "Integration delete",
+        "on_automod_rule_create": "AutoMod rule create",
+        "on_automod_rule_update": "AutoMod rule update",
+        "on_automod_rule_delete": "AutoMod rule delete",
+        "on_automod_action": "AutoMod action",
+        "on_scheduled_event_create": "Scheduled event create",
+        "on_scheduled_event_delete": "Scheduled event delete",
+        "on_scheduled_event_update": "Scheduled event update",
+        "on_stage_instance_create": "Stage instance create",
+        "on_stage_instance_delete": "Stage instance delete",
+        "on_stage_instance_update": "Stage instance update",
+        "on_soundboard_sound_create": "Soundboard sound create",
+        "on_soundboard_sound_delete": "Soundboard sound delete",
+        "on_soundboard_sound_update": "Soundboard sound update"
       }
     },
     "moderation": {
@@ -318,7 +373,11 @@
       "keep": "Keep closed cases",
       "remove": "Delete closed cases",
       "tickets": "Tickets",
-      "ticketsDescription": "Private support channels members open from a panel.",
+      "ticketsDescription": "Private support channels members open from a panel. Choose a panel channel and the bot posts it there.",
+      "panelChannel": "Panel channel",
+      "panelTitle": "Panel title",
+      "panelText": "Panel text",
+      "panelButton": "Panel button",
       "category": "Category",
       "logChannel": "Log channel",
       "supportRole": "Support role",
@@ -333,10 +392,6 @@
       "open": "Open",
       "closed": "Closed",
       "noTickets": "No tickets yet.",
-      "tempRoles": "Temporary roles",
-      "tempRolesDescription": "Roles given for a limited time with /temprole. They're removed when the time runs out.",
-      "expires": "Expires",
-      "noTempRoles": "No temporary roles.",
       "automod": "AutoMod",
       "automodDescription": "Filters that act on messages automatically. Turn each filter on or off, and choose what it does.",
       "features": {
@@ -360,7 +415,6 @@
       "openCase": "Open case",
       "bypass": "Bypass",
       "bypassDescription": "Ignored by every filter. Each filter can also have its own bypass list.",
-      "channelsAndCategories": "Channels and categories",
       "caseEscalation": "Case escalation",
       "caseEscalationDescription": "Automatically open a new moderation case when a member reaches a case threshold.",
       "escalationAddRule": "Add rule",
@@ -382,21 +436,24 @@
         "hours": "Hours",
         "days": "Days",
         "weeks": "Weeks"
-      }
+      },
+      "escalationPlaceholders": {
+        "count": "Number of cases"
+      },
+      "bypassPlaceholder": "Add channels, roles or members…"
     },
     "roles": {
       "autorole": "Autorole",
-      "autoroleDescription": "Roles given to everyone who joins. Bots get their own list. Up to 10 each.",
+      "autoroleDescription": "Roles given to everyone who joins. Bots get their own list.",
       "bots": "Bots",
       "autonick": "Autonick",
-      "autonickDescription": "Rename members who have a role. Up to 25 rules, 64 characters each.",
+      "autonickDescription": "Rename members who have a role.",
       "nicknameTemplate": "Nickname template",
       "template": "Template",
       "templatePlaceholder": "[TAG] {user}",
-      "placeholders": "Placeholders: {user}, {user.name}, {user.id}, {role}, {server}",
       "noRules": "No rules yet.",
       "panels": "Reaction roles",
-      "panelsDescription": "Panels members use to pick roles. Up to 10 panels.",
+      "panelsDescription": "Panels members use to pick roles.",
       "panel": "Panel",
       "newPanel": "New panel",
       "kind": "Kind",
@@ -404,11 +461,7 @@
         "reactions": "Reactions",
         "select": "Select"
       },
-      "kindOptions": {
-        "reactions": "Reactions (up to 20 options)",
-        "select": "Select menu (up to 25 options)"
-      },
-      "kindHint": "Select menus take up to 25 options, each with a label, description and emoji.",
+      "kindHint": "Options in a select menu can have a label, a description and an emoji.",
       "options": "Options",
       "title": "Title",
       "titlePlaceholder": "Pick your pings",
@@ -418,18 +471,29 @@
       "onlyOne": "Only one role",
       "onlyOneDescription": "Picking a role removes the others from this panel.",
       "noPanels": "No panels yet.",
-      "nameHint": "Lowercase letters, digits, - and _."
+      "nameHint": "Lowercase letters, digits, - and _.",
+      "placeholderDescriptions": {
+        "user": "Display name",
+        "user.name": "Username",
+        "user.id": "User ID",
+        "role": "Role name",
+        "server": "Server name"
+      },
+      "tempRoles": "Temporary roles",
+      "tempRolesDescription": "Roles given for a limited time with /temprole. They're removed when the time runs out.",
+      "noTempRoles": "No temporary roles.",
+      "expires": "Expires"
     },
     "socials": {
       "alerts": "Alerts",
-      "alertsDescription": "Post in a channel when a creator uploads or goes live. Up to 5 alerts.",
+      "alertsDescription": "Post in a channel when a creator uploads or goes live.",
       "platform": "Platform",
       "account": "Account",
-      "used": "{count} of {total} alerts used.",
       "noAlerts": "No alerts yet.",
       "newAlert": "New alert",
       "newAlertDescription": "Pick a platform, the creator's account and where to post.",
       "accountPlaceholder": "@channel or channel URL",
+      "accountPending": "Not found yet. If this stays for more than 10 minutes, check the name.",
       "addAlert": "Add alert"
     },
     "protection": {
@@ -484,7 +548,14 @@
       "leaderboardDescription": "Members with the most XP.",
       "xp": "XP",
       "total": "Total",
-      "noMembers": "Nobody has XP yet."
+      "noMembers": "Nobody has XP yet.",
+      "placeholderDescriptions": {
+        "user": "Member mention",
+        "username": "Username",
+        "display_name": "Display name",
+        "level": "New level",
+        "xp": "Total XP"
+      }
     },
     "snapshots": {
       "snapshots": "Snapshots",
@@ -492,8 +563,9 @@
       "code": "Code",
       "author": "Author",
       "created": "Created",
-      "warning": "Deleting a snapshot can't be undone.",
-      "none": "No snapshots yet."
+      "none": "No snapshots yet.",
+      "deleteTitle": "Delete {name}?",
+      "deleteWarning": "This is permanent. You can't get the snapshot back."
     },
     "firstSetup": {
       "title": "Set up fm01",
@@ -514,7 +586,7 @@
       "keepDescription": "They will still show up in their record.",
       "remove": "Delete them",
       "removeDescription": "Removed permanently.",
-      "autoroleDescription": "Roles given to everyone who joins. Pick up to 10.",
+      "autoroleDescription": "Roles given to everyone who joins.",
       "automodDescription": "Delete unwanted messages automatically.",
       "filters": {
         "phrase": "Words and phrases you choose.",

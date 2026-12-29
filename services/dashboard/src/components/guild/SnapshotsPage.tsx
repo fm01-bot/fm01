@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { DataTable, InlineNotice, MemberChip, PageTitle, Section } from "@/components/ui";
+import { useRef, useState, useTransition } from "react";
+import { Button, DataTable, InlineNotice, MemberChip, PageTitle, Section } from "@/components/ui";
 import type { MemberSummary } from "@/lib/members";
 import { deleteSnapshotAction } from "@/lib/guild-actions";
 import type { Dictionary } from "@/lib/i18n";
@@ -15,10 +15,9 @@ type Props = {
   members: MemberSummary[];
 };
 
-const link = "hover:underline disabled:opacity-50";
-
 export default function SnapshotsPage({ guildId, title, copy, common, snapshots, members }: Props) {
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<Props["snapshots"][number] | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -26,7 +25,7 @@ export default function SnapshotsPage({ guildId, title, copy, common, snapshots,
     start(async () => {
       const result = await deleteSnapshotAction(guildId, code);
       setError(result.ok ? null : result.error);
-      setConfirming(null);
+      dialog.current?.close();
     });
   }
 
@@ -51,29 +50,45 @@ export default function SnapshotsPage({ guildId, title, copy, common, snapshots,
             {
               key: "delete",
               header: <span className="sr-only">{common.delete}</span>,
-              className: "w-36 text-right whitespace-nowrap",
-              // The first click only arms the delete. Cancel lands where Delete was, so a double click can't confirm.
-              cell: (row) =>
-                confirming === row.code ? (
-                  <span className="inline-flex gap-3">
-                    <button key="confirm" type="button" disabled={pending} onClick={() => remove(row.code)} className={`${link} font-semibold text-error`}>
-                      {common.delete}
-                    </button>
-                    <button key="cancel" type="button" disabled={pending} onClick={() => setConfirming(null)} className={`${link} text-text-secondary`}>
-                      {common.cancel}
-                    </button>
-                  </span>
-                ) : (
-                  <button key="delete" type="button" disabled={pending} onClick={() => setConfirming(row.code)} className={`${link} text-primary`}>
-                    {common.delete}
-                  </button>
-                ),
+              className: "w-20 text-right",
+              cell: (row) => (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    setConfirming(row);
+                    dialog.current?.showModal();
+                  }}
+                  className="text-primary hover:underline disabled:opacity-50"
+                >
+                  {common.delete}
+                </button>
+              ),
             },
           ]}
         />
-        <p className="text-xs text-text-muted">{copy.warning}</p>
         {error && <InlineNotice>{error}</InlineNotice>}
       </Section>
+
+      <dialog
+        ref={dialog}
+        aria-labelledby="delete-snapshot"
+        onClose={() => setConfirming(null)}
+        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-xl border border-field-border bg-menu p-5 text-text backdrop:bg-black/60"
+      >
+        <h2 id="delete-snapshot" className="text-lg font-semibold break-words">
+          {copy.deleteTitle.replace("{name}", () => confirming?.name ?? "")}
+        </h2>
+        <p className="mt-1 text-sm text-text-secondary">{copy.deleteWarning}</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => dialog.current?.close()} disabled={pending}>
+            {common.cancel}
+          </Button>
+          <Button variant="danger" onClick={() => confirming && remove(confirming.code)} disabled={pending}>
+            {common.delete}
+          </Button>
+        </div>
+      </dialog>
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime
 from unittest.mock import AsyncMock, MagicMock
 
@@ -310,3 +311,24 @@ async def test_verification_reconcile_posts_moves_and_deletes_panel():
 	stored = await bot.api.defense.get(GUILD_ID)
 	assert stored.verification.message_id is None
 	assert stored.verification.message_channel_id is None
+
+
+async def test_a_verification_panel_deleted_by_hand_is_posted_again(monkeypatch):
+	monkeypatch.setattr("cogs.defense.is_guild_on_shard", lambda bot, guild_id: True)
+	bot = _make_bot()
+	bot.wait_until_ready = AsyncMock()
+	channel = MagicMock(spec=discord.TextChannel, id=101)
+	channel.permissions_for.return_value = discord.Permissions(view_channel=True, send_messages=True)
+	channel.send = AsyncMock(return_value=MagicMock(id=5002))
+	bot.get_guild.return_value = MagicMock(spec=discord.Guild, id=GUILD_ID, me=MagicMock())
+	bot.get_guild.return_value.get_channel.return_value = channel
+	cog = Defense(bot)
+	bot.get_cog.return_value = cog
+	posted = VerificationConfig(enabled=True, channel_id=101, role_id=77, message_channel_id=101, message_id=5001)
+	await cog.defense.set(GUILD_ID, ServerDefenseConfig(verification=posted))
+
+	await cog.on_raw_message_delete(MagicMock(guild_id=GUILD_ID, message_id=5001))
+	await asyncio.gather(*cog._background)
+
+	channel.send.assert_awaited_once()
+	assert (await bot.api.defense.get(GUILD_ID)).verification.message_id == 5002

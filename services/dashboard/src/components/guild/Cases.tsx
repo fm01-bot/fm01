@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import type { components } from "@fm01/api";
 import {
   Card,
@@ -46,6 +46,7 @@ export function Cases({
   setResult,
   reasonEdits,
   onReason,
+  children,
 }: {
   guildId: string;
   lang: string;
@@ -58,6 +59,7 @@ export function Cases({
   setResult: (result: CaseResult) => void;
   reasonEdits: Record<string, string>;
   onReason: (item: S["CaseRecord"], reason: string) => void;
+  children?: ReactNode;
 }) {
   const [filter, setFilter] = useState<CaseQuery>({ which: "open", limit: 50 });
   const [selected, setSelected] = useState<string | null>(null);
@@ -178,6 +180,7 @@ export function Cases({
           </Field>
         </Card>
       )}
+      {children}
     </Section>
   );
 }

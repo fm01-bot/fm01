@@ -10,6 +10,7 @@ import {
   EmojiGlyph,
   EmojiPicker,
   Field,
+  Limit,
   InlineNotice,
   RolePill,
   Section,
@@ -24,6 +25,8 @@ import {
 import type { ReactionRolePanel } from "@/lib/api";
 import type { Dictionary } from "@/lib/i18n";
 import { MAX_OPTIONS, panelProblem } from "@/lib/reaction-roles";
+import { nameTaken, rename, type Renamable } from "@/lib/rename";
+import { RenameField } from "@/components/guild/RenameField";
 import { RemoveButton, findRole, roleOptions } from "@/components/guild/role-options";
 
 type S = components["schemas"];
@@ -59,9 +62,14 @@ const emptyPanel: ReactionRolePanel = {
 
 export function Panels({
   panels,
+  savedNames,
   onChange,
   ...props
-}: EditorProps & { panels: ReactionRolePanel[]; onChange: (panels: ReactionRolePanel[]) => void }) {
+}: EditorProps & {
+  panels: Renamable<ReactionRolePanel>[];
+  savedNames: string[];
+  onChange: (panels: Renamable<ReactionRolePanel>[]) => void;
+}) {
   const { copy, common, errors, channels } = props;
   // The panel in the editor: one of the draft's by name, or a new one that isn't in the draft yet.
   const [selected, setSelected] = useState<string | null>(null);
@@ -80,7 +88,7 @@ export function Panels({
 
   function add() {
     if (!created) return;
-    const problem = panels.some((panel) => panel.name === created.name)
+    const problem = nameTaken(created.name, panels)
       ? "reaction_role_name_taken"
       : panelProblem(created);
     if (problem) return setCreateError(errors[problem]);
@@ -89,7 +97,7 @@ export function Panels({
   }
 
   return (
-    <Section id="reaction-roles" title={copy.panels} description={copy.panelsDescription}>
+    <Section id="reaction-roles" title={<>{copy.panels}<Limit count={panels.length} max={MAX_PANELS} /></>} description={copy.panelsDescription}>
       <DataTable
         aria-label={copy.panels}
         rows={panels}
@@ -122,7 +130,7 @@ export function Panels({
         </Button>
       )}
       {created ? (
-        <PanelEditor key="" {...props} isNew panel={created} onChange={setCreated}>
+        <PanelEditor key="" {...props} panel={created} onChange={setCreated}>
           <div className="flex gap-2">
             <Button onClick={add}>{common.add}</Button>
             <Button variant="outline" onClick={() => open(null, null)}>
@@ -133,7 +141,19 @@ export function Panels({
         </PanelEditor>
       ) : (
         editing && (
-          <PanelEditor key={editing.name} {...props} panel={editing} onChange={replace}>
+          <PanelEditor
+            key={editing.savedName ?? editing.name}
+            {...props}
+            panel={editing}
+            onChange={replace}
+            onRename={(name) => {
+              const next = rename(panels, editing, name, savedNames);
+              if (!next) return false;
+              onChange(next);
+              open(name, null);
+              return true;
+            }}
+          >
             <Button
               variant="outline"
               className="self-start"
@@ -160,14 +180,14 @@ function PanelEditor({
   assignable,
   emojis,
   panel,
-  isNew,
   onChange,
+  onRename,
   children,
 }: EditorProps & {
   panel: ReactionRolePanel;
-  /** Only a new panel's name and kind can be set. */
-  isNew?: boolean;
   onChange: (panel: ReactionRolePanel) => void;
+  /** Left out for a new panel. Returns whether the name was free. */
+  onRename?: (name: string) => boolean;
   /** The editor's buttons. */
   children: ReactNode;
 }) {
@@ -179,6 +199,7 @@ function PanelEditor({
   });
   const ui = useUiCopy();
 
+  const isNew = !onRename;
   const { kind } = panel;
   const options: Option[] = panel.options;
   const change = (patch: Partial<Omit<ReactionRolePanel, "kind" | "options">>) => onChange({ ...panel, ...patch });
@@ -216,13 +237,26 @@ function PanelEditor({
   return (
     <Card>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="truncate text-sm font-semibold">{isNew ? copy.newPanel : panel.name}</h3>
+        <h3 className="truncate text-sm font-semibold">{isNew ? copy.newPanel : panel.name}
+          <Limit count={options.length} max={MAX_OPTIONS[kind]} />
+        </h3>
         <Toggle aria-label={common.on} checked={panel.enabled ?? true} onChange={(enabled) => change({ enabled })} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={common.name} hint={isNew ? copy.nameHint : undefined}>
-          <TextInput value={panel.name} onChange={(name) => change({ name })} maxLength={32} disabled={!isNew} />
-        </Field>
+        {onRename ? (
+          <RenameField
+            key={panel.name}
+            label={common.name}
+            name={panel.name}
+            invalid={copy.nameHint}
+            taken={errors.reaction_role_name_taken}
+            onRename={onRename}
+          />
+        ) : (
+          <Field label={common.name} hint={copy.nameHint}>
+            <TextInput value={panel.name} onChange={(name) => change({ name })} maxLength={32} />
+          </Field>
+        )}
         <Field label={common.channel}>
           <Select
             options={channels
@@ -237,9 +271,10 @@ function PanelEditor({
       </div>
       <Field label={copy.kind} hint={copy.kindHint}>
         <Select
-          options={(["reactions", "select"] as const).map((value) => ({ value, label: copy.kindOptions[value] }))}
+          options={(["reactions", "select"] as const).map((value) => ({ value, label: copy.kinds[value] }))}
           value={kind}
           onChange={(value) => value && changeKind(value)}
+          // The API can't change a saved panel's kind.
           disabled={!isNew}
         />
       </Field>

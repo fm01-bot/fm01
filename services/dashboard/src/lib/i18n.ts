@@ -1,11 +1,11 @@
-import type en from "@shared/localization/dashboard/en.json";
-import { defaultLocale, isLocale, type Locale } from "@/lib/locales";
+import en from "@shared/localization/dashboard/en.json";
+import { defaultLocale, isLocale, withFallback, type Locale } from "@/lib/locales";
 
 export { isLocale, type Locale };
 export type Dictionary = typeof en;
 
 export async function getDictionary(locale: Locale): Promise<Dictionary> {
-  return (await import(`@shared/localization/dashboard/${locale}.json`)).default;
+  return withFallback(en, (await import(`@shared/localization/dashboard/${locale}.json`)).default);
 }
 
 /** The first supported language of an `Accept-Language` header, highest quality first. */

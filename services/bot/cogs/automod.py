@@ -119,7 +119,7 @@ class AutoMod(commands.Cog, name="AutoMod"):
 	def __init__(self, client: Bot) -> None:
 		self.client = client
 		self.config: GuildSetting[AutoModConfig] = automod_setting(client)
-		self._ticket_config = ticket_config_setting(client.settings, client.api)
+		self._ticket_config = ticket_config_setting(client.settings, client.api, client)
 		self._ticket_channel_cache: dict[int, tuple[float, bool]] = {}
 		self._spam_tracker: dict[tuple[int, int], collections.deque[float]] = {}
 		self._last_prune: float = time.monotonic()
@@ -145,10 +145,6 @@ class AutoMod(commands.Cog, name="AutoMod"):
 	async def get_config(self, guild_id: int) -> AutoModConfig:
 		"""The guild's AutoMod configuration (disabled defaults if it has none)."""
 		return await self.config.get(guild_id)
-
-	async def save_config(self, config: AutoModConfig) -> None:
-		"""Persist the configuration and tell other instances about it."""
-		await self.config.set(config.guild_id, config)
 
 	def is_bypassed(
 		self,

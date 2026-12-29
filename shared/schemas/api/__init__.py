@@ -20,6 +20,7 @@ from api.alerts import (
 	DashboardAlertCreate,
 	MediaAlert,
 	RemovedAlerts,
+	ResolvedAlertAccount,
 )
 from api.automod import (
 	AUTOMOD_SETTING,
@@ -278,12 +279,15 @@ from api.suggestions import (
 )
 from api.tickets import (
 	TICKET_SETTING,
+	GuildTicketConfig,
 	OpenTicketCount,
 	Ticket,
 	TicketClose,
 	TicketConfig,
+	TicketConfigState,
 	TicketConfigUpdate,
 	TicketOpen,
+	TicketPanelMessage,
 )
 
 __all__ = (
@@ -424,6 +428,7 @@ __all__ = (
 	"GuildServerStats",
 	"GuildSetupStatus",
 	"GuildStarboards",
+	"GuildTicketConfig",
 	"InvalidateSetting",
 	"InviteRuleUpdate",
 	"Leaderboard",
@@ -468,6 +473,7 @@ __all__ = (
 	"ReminderCreate",
 	"RemoveMoneyRequest",
 	"RemovedAlerts",
+	"ResolvedAlertAccount",
 	"Retention",
 	"SelectOption",
 	"SelectPanel",
@@ -511,8 +517,10 @@ __all__ = (
 	"Ticket",
 	"TicketClose",
 	"TicketConfig",
+	"TicketConfigState",
 	"TicketConfigUpdate",
 	"TicketOpen",
+	"TicketPanelMessage",
 	"TransferRequest",
 	"UserIds",
 	"UserLookup",

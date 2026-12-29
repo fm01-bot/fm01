@@ -114,6 +114,31 @@ async def test_youtube_provider_resolve_channel_handle():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("status", "error"), [(404, AccountNotFoundError), (200, AlertSourceError)])
+async def test_youtube_resolve_refuses_a_name_without_a_channel_id(status: int, error: type[Exception]):
+	with pytest.raises(error):
+		await YouTubeProvider().resolve_channel(_mock_session(status, "<html></html>"), "@nobody")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+	("account", "page"),
+	[
+		("https://youtube.com/@Name", "@Name"),
+		("youtube.com/c/Name", "c/Name"),
+		("https://www.youtube.com/user/Name/videos", "user/Name"),
+		("some name", "@some%20name"),
+	],
+)
+async def test_youtube_resolve_loads_the_page_the_url_names(account: str, page: str):
+	session = _mock_session(200, '"externalId":"UCuAXFkgsw1L7xaCfnd5JJOw"')
+
+	await YouTubeProvider().resolve_channel(session, account)
+
+	assert session.get.call_args.args[0] == f"https://www.youtube.com/{page}"
+
+
+@pytest.mark.asyncio
 async def test_twitch_provider_fetch_live_stream(monkeypatch: pytest.MonkeyPatch):
 	provider = TwitchProvider()
 	provider._access_token = "mock_token"

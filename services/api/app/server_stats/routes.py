@@ -8,6 +8,7 @@ from api import DashboardServerStatsConfig, GuildServerStats, ServerStatsConfig,
 from fastapi import APIRouter
 
 from app.auth import ManagedGuildId, Origin, State
+from app.dashboard.resources import require_guild_channel
 from app.errors import ApiError
 
 __all__ = ("dashboard", "internal")
@@ -52,6 +53,13 @@ async def set_server_stats(
 	guild_id: ManagedGuildId, body: DashboardServerStatsConfig, state: State
 ) -> ServerStatsConfig:
 	"""Replace a guild's server stats channels, creating locked voice channels for entries without ``channel_id``."""
+	# A channel already in use isn't checked again: one deleted on Discord must not block saving the others.
+	in_use = {entry.channel_id for entry in (await state.server_stats.get(guild_id)).channels}
+	for entry in body.channels:
+		if entry.channel_id is not None and entry.channel_id not in in_use:
+			await require_guild_channel(
+				state.discord, guild_id, entry.channel_id, allowed_types={_DISCORD_VOICE_CHANNEL}
+			)
 	resolved: list[StatsChannel] = []
 	created_ids: list[int] = []
 	try:

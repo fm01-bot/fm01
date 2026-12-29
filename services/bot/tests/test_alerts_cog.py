@@ -6,6 +6,7 @@ import discord
 import pytest
 from args.media import Media
 from cogs.alerts import OFFLINE_BASELINE, Alerts
+from helpers.alert_providers import AccountNotFoundError
 from tests.fake_api import alert
 
 
@@ -190,3 +191,33 @@ async def test_check_account_announces_stream_after_offline_baseline(alerts_cog,
 
 	alerts_cog.dispatch_alert.assert_awaited_once()
 	mock_bot.api.alerts.set_last_media.assert_awaited_once_with(1, "stream_1")
+
+
+@pytest.mark.asyncio
+async def test_check_account_looks_up_an_alert_without_an_account_id(alerts_cog, mock_bot, monkeypatch):
+	provider = MagicMock(live_only=False, platform="youtube")
+	provider.resolve_channel = AsyncMock(return_value=("UC1", "Creator"))
+	provider.fetch_latest = AsyncMock(return_value=None)
+	monkeypatch.setattr("cogs.alerts.get_provider", lambda _platform: provider)
+	mock_bot.api.alerts.subscribers = AsyncMock(return_value=[alert(id=1)])
+	mock_bot.api.alerts.resolve_account = AsyncMock()
+
+	await alerts_cog.check_account(MagicMock(), "youtube", "@creator", None)
+
+	mock_bot.api.alerts.resolve_account.assert_awaited_once_with("youtube", "@creator", "UC1", "Creator")
+	assert provider.fetch_latest.await_args_list[0].kwargs["account_id"] == "UC1"
+
+
+@pytest.mark.asyncio
+async def test_check_account_waits_before_looking_up_a_missing_account_again(alerts_cog, mock_bot, monkeypatch):
+	provider = MagicMock(live_only=True, platform="twitch")
+	provider.resolve_channel = AsyncMock(side_effect=AccountNotFoundError("no such user"))
+	provider.fetch_latest = AsyncMock()
+	monkeypatch.setattr("cogs.alerts.get_provider", lambda _platform: provider)
+	mock_bot.api.alerts.subscribers = AsyncMock(return_value=[alert(id=1, platform="twitch")])
+
+	for _ in range(2):
+		await alerts_cog.check_account(MagicMock(), "twitch", "nobody", None)
+
+	provider.resolve_channel.assert_awaited_once()
+	provider.fetch_latest.assert_not_awaited()

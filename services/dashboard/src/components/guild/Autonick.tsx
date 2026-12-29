@@ -2,7 +2,7 @@
 
 import type { components } from "@fm01/api";
 import { useState } from "react";
-import { AddButton, DataTable, Field, RolePill, Section, Select, TextInput } from "@/components/ui";
+import { AddButton, DataTable, Field, Limit, RolePill, Section, Select, TemplateTextArea } from "@/components/ui";
 import type { Dictionary } from "@/lib/i18n";
 import { RemoveButton, findRole, roleOptions } from "@/components/guild/role-options";
 
@@ -12,6 +12,7 @@ type Common = Dictionary["common"];
 
 // The API's limits (`shared/schemas/api`).
 const MAX_RULES = 25;
+const MAX_TEMPLATE_LENGTH = 64;
 
 export function Autonick({
   copy,
@@ -39,7 +40,7 @@ export function Autonick({
   }
 
   return (
-    <Section id="autonick" title={copy.autonick} description={copy.autonickDescription}>
+    <Section id="autonick" title={<>{copy.autonick}<Limit count={rules.length} max={MAX_RULES} /></>} description={copy.autonickDescription}>
       <DataTable
         aria-label={copy.autonick}
         rows={rules}
@@ -72,13 +73,19 @@ export function Autonick({
               searchable
             />
           </Field>
-          <Field label={copy.template}>
-            <TextInput value={template} onChange={setTemplate} maxLength={64} placeholder={copy.templatePlaceholder} />
+          <Field label={<>{copy.template}<Limit count={template.length} max={MAX_TEMPLATE_LENGTH} /></>}>
+            <TemplateTextArea
+              singleLine
+              value={template}
+              onChange={setTemplate}
+              maxLength={MAX_TEMPLATE_LENGTH}
+              placeholder={copy.templatePlaceholder}
+              placeholders={copy.placeholderDescriptions}
+            />
           </Field>
         </div>
         <AddButton onClick={add} disabled={!roleId || !template.trim() || rules.length >= MAX_RULES} />
       </div>
-      <p className="text-[0.6875rem] text-text-muted">{copy.placeholders}</p>
     </Section>
   );
 }

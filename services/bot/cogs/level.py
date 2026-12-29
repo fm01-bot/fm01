@@ -7,7 +7,7 @@ import random
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 
 import discord
 from args import User
@@ -22,8 +22,6 @@ from api import (
 	LEVEL_OVERRIDES_SETTING,
 	LEVEL_REWARDS_SETTING,
 	LevelConfig,
-	LevelConfigUpdate,
-	LevelOverrideUpdate,
 )
 
 if TYPE_CHECKING:
@@ -83,10 +81,7 @@ def level_config_setting(settings: GuildSettings, api: ApiClient) -> GuildSettin
 
 
 class LevelSettings:
-	"""A guild's leveling configuration, role rewards and XP overrides, and the changes the commands make to them.
-
-	Usable without the Level cog loaded (the config commands use it directly). Every change goes through the API,
-	which announces it; this instance caches what the API stored, or reloads it.
+	"""A guild's leveling configuration, role rewards and XP overrides.
 
 	Args:
 		bot: The bot, whose settings registry and API client it uses.
@@ -94,7 +89,6 @@ class LevelSettings:
 
 	def __init__(self, bot: Bot) -> None:
 		api = bot.api
-		self._api = api.levels
 
 		async def load_rewards(guild_id: int) -> list[tuple[int, int]]:
 			return [(reward.level, reward.role_id) for reward in await api.levels.rewards(guild_id)]
@@ -121,142 +115,6 @@ class LevelSettings:
 	async def get_role_rewards(self, guild_id: int) -> list[tuple[int, int]]:
 		"""The guild's (level, role_id) rewards, lowest level first."""
 		return await self.rewards.get(guild_id)
-
-	async def _update(self, guild_id: int, **changes: Any) -> None:
-		"""Change the leveling configuration and cache what the API stored.
-
-		Args:
-			guild_id: The guild.
-			**changes: `LevelConfigUpdate` fields. ``None`` clears the channel or message.
-		"""
-		stored = await self._api.update_config(guild_id, LevelConfigUpdate(**changes))
-		self.config.remember(guild_id, _guild_config(guild_id, stored))
-
-	async def enable_leveling(self, guild_id: int) -> None:
-		"""Enable leveling in the given guild.
-
-		Args:
-			guild_id: Discord guild ID.
-		"""
-		await self._update(guild_id, enabled=True)
-
-	async def disable_leveling(self, guild_id: int) -> None:
-		"""Disable leveling in the given guild.
-
-		Args:
-			guild_id: Discord guild ID.
-		"""
-		await self._update(guild_id, enabled=False)
-
-	async def update_xp_config(
-		self,
-		guild_id: int,
-		*,
-		min_xp: int | None = None,
-		max_xp: int | None = None,
-		multiplier: float | None = None,
-		cooldown: int | None = None,
-	) -> None:
-		"""Update XP generation rates and cooldown settings for a guild. ``None`` keeps a value.
-
-		Args:
-			guild_id: Discord guild ID.
-			min_xp: Minimum base XP awarded per message.
-			max_xp: Maximum base XP awarded per message.
-			multiplier: Global XP multiplier.
-			cooldown: Cooldown in seconds between XP gains per member.
-		"""
-		changes = {"min_xp": min_xp, "max_xp": max_xp, "multiplier": multiplier, "cooldown": cooldown}
-		await self._update(guild_id, **{key: value for key, value in changes.items() if value is not None})
-
-	async def update_message_config(
-		self, guild_id: int, *, mode: str | None = None, channel_id: int | None = None, template: str | None = None
-	) -> None:
-		"""Update level-up announcement delivery mode, channel, and message template. ``None`` keeps a value.
-
-		Args:
-			guild_id: Discord guild ID.
-			mode: Delivery mode ('current', 'channel', or 'disabled').
-			channel_id: Target channel ID when mode is 'channel'.
-			template: Custom announcement message template.
-		"""
-		changes = {"message_mode": mode, "message_channel_id": channel_id, "levelup_message": template}
-		await self._update(guild_id, **{key: value for key, value in changes.items() if value is not None})
-
-	async def set_stack_roles(self, guild_id: int, stack: bool) -> None:
-		"""Configure whether role rewards stack or replace previous tiers.
-
-		Args:
-			guild_id: Discord guild ID.
-			stack: True to keep all previous role rewards, False to retain only highest unlocked.
-		"""
-		await self._update(guild_id, stack_roles=stack)
-
-	async def add_role_reward(self, guild_id: int, level: int, role_id: int) -> None:
-		"""Add a role reward unlocked upon reaching a level.
-
-		Args:
-			guild_id: Discord guild ID.
-			level: Level milestone.
-			role_id: Discord role ID to award.
-		"""
-		await self._api.add_reward(guild_id, level, role_id)
-		await self.rewards.refresh(guild_id)
-
-	async def remove_role_reward(self, guild_id: int, level: int, role_id: int | None = None) -> None:
-		"""Remove role reward(s) associated with a level.
-
-		Args:
-			guild_id: Discord guild ID.
-			level: Level milestone.
-			role_id: Optional specific role ID to remove. If None, removes all roles for that level.
-		"""
-		await self._api.remove_rewards(guild_id, level, role_id)
-		await self.rewards.refresh(guild_id)
-
-	async def _override(self, guild_id: int, kind: Literal["channel", "role"], target_id: int, **changes: Any) -> None:
-		await self._api.update_override(guild_id, kind, target_id, LevelOverrideUpdate(**changes))
-		await self.overrides.refresh(guild_id)
-
-	async def set_channel_ignored(self, guild_id: int, channel_id: int, is_ignored: bool) -> None:
-		"""Set whether a channel is excluded from XP gain.
-
-		Args:
-			guild_id: Discord guild ID.
-			channel_id: Discord channel ID.
-			is_ignored: True to ignore channel, False to allow XP.
-		"""
-		await self._override(guild_id, "channel", channel_id, ignored=is_ignored)
-
-	async def set_channel_multiplier(self, guild_id: int, channel_id: int, multiplier: float) -> None:
-		"""Set custom XP multiplier for a channel.
-
-		Args:
-			guild_id: Discord guild ID.
-			channel_id: Discord channel ID.
-			multiplier: XP multiplier factor.
-		"""
-		await self._override(guild_id, "channel", channel_id, multiplier=multiplier)
-
-	async def set_role_ignored(self, guild_id: int, role_id: int, is_ignored: bool) -> None:
-		"""Set whether members with a role are excluded from XP gain.
-
-		Args:
-			guild_id: Discord guild ID.
-			role_id: Discord role ID.
-			is_ignored: True to ignore role, False to allow XP.
-		"""
-		await self._override(guild_id, "role", role_id, ignored=is_ignored)
-
-	async def set_role_multiplier(self, guild_id: int, role_id: int, multiplier: float) -> None:
-		"""Set custom XP multiplier for a role.
-
-		Args:
-			guild_id: Discord guild ID.
-			role_id: Discord role ID.
-			multiplier: XP multiplier factor.
-		"""
-		await self._override(guild_id, "role", role_id, multiplier=multiplier)
 
 
 @app_commands.guild_only()

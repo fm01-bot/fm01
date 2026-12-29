@@ -16,7 +16,7 @@ from core.clustering import LocalEventBus
 from core.settings import GuildSettings
 from discord.ext import commands
 
-from api import TicketConfig
+from api import TicketConfigState
 
 GUILD_ID = 42
 
@@ -71,11 +71,12 @@ async def test_automod_ignores_open_ticket_channels():
 	api = SimpleNamespace(
 		automod=SimpleNamespace(get=AsyncMock(return_value=None), set=AsyncMock()),
 		tickets=SimpleNamespace(
-			config=AsyncMock(return_value=TicketConfig(enabled=True)),
+			config=AsyncMock(return_value=TicketConfigState(enabled=True)),
+			all_configs=AsyncMock(return_value={}),
 			in_channel=AsyncMock(side_effect=lambda cid: ticket_obj if cid == 900 else None),
 		),
 	)
-	bot = SimpleNamespace(settings=settings, api=api)
+	bot = SimpleNamespace(settings=settings, api=api, get_cog=lambda name: None)
 	cog = AutoMod(cast(Any, bot))
 	cfg = AutoModConfig(GUILD_ID, is_on=True)
 	cfg.settings["rules"]["invite"]["enabled"] = True

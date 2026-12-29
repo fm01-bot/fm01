@@ -7,9 +7,8 @@ import {
   Divider,
   MemberChip,
   PageTitle,
-  RolePill,
-  Section,
   Select,
+  SubSection,
   UnsavedChangesBar,
   useAction,
   useDirtyState,
@@ -24,7 +23,7 @@ import { changed, isEqual } from "@/lib/equal";
 import { saveModerationPageAction } from "@/lib/guild-actions";
 import { type Dictionary } from "@/lib/i18n";
 import { Cases, type CaseResult, type Members } from "@/components/guild/Cases";
-import { Tickets, ticketForm } from "@/components/guild/Tickets";
+import { Tickets, ticketForm, type PanelDefaults } from "@/components/guild/Tickets";
 
 type S = components["schemas"];
 type Copy = Dictionary["pages"]["moderation"];
@@ -39,11 +38,10 @@ type Props = {
   retention: Retention;
   automod: S["AutoModConfig"];
   defaultReasons: Record<AutoModFeature, string>;
+  panelDefaults: PanelDefaults;
   escalation: S["CaseEscalationConfig"];
   ticketConfig: S["TicketConfig"];
   tickets: S["Ticket"][];
-  /** `expires` is already formatted. */
-  tempRoles: S["TempRole"][];
   channels: S["GuildChannel"][];
   /** Without `@everyone`. */
   roles: S["GuildRole"][];
@@ -54,10 +52,9 @@ type Props = {
 };
 
 export default function ModerationPage(props: Props) {
-  const { guildId, copy, common, roles, tickets, tempRoles } = props;
+  const { guildId, copy, common, roles, tickets } = props;
   const resolved = useMembers(props.members);
   const members: Members = resolved.byId;
-  const role = (id: string) => roles.find((r) => r.id === id) ?? { name: id };
   const memberChip = (id: string) => <MemberChip id={id} member={members.get(id)} />;
 
   const [result, setResult] = useState<CaseResult>(null);
@@ -144,25 +141,24 @@ export default function ModerationPage(props: Props) {
         setResult={setResult}
         reasonEdits={form.draft.reasonEdits}
         onReason={editReason}
-      />
-      <Divider />
-      <CaseEscalation
-        draft={form.draft.escalation}
-        onChange={(escalation) => form.setDraft((draft) => ({ ...draft, escalation }))}
-        copy={copy}
-      />
-      <Divider />
-      <Section id="retention" title={copy.retention} description={copy.retentionDescription}>
-        <Select
-          aria-label={copy.retention}
-          options={[
-            { value: "keep" as const, label: copy.keep },
-            { value: "delete" as const, label: copy.remove },
-          ]}
-          value={form.draft.retention}
-          onChange={(retention) => retention && form.setDraft((draft) => ({ ...draft, retention }))}
+      >
+        <CaseEscalation
+          draft={form.draft.escalation}
+          onChange={(escalation) => form.setDraft((draft) => ({ ...draft, escalation }))}
+          copy={copy}
         />
-      </Section>
+        <SubSection title={copy.retention} description={copy.retentionDescription}>
+          <Select
+            aria-label={copy.retention}
+            options={[
+              { value: "keep" as const, label: copy.keep },
+              { value: "delete" as const, label: copy.remove },
+            ]}
+            value={form.draft.retention}
+            onChange={(retention) => retention && form.setDraft((draft) => ({ ...draft, retention }))}
+          />
+        </SubSection>
+      </Cases>
       <Divider />
       <AutoMod
         draft={form.draft.automod}
@@ -172,7 +168,6 @@ export default function ModerationPage(props: Props) {
         channels={props.channels}
         roles={roles}
         copy={copy}
-        common={common}
         byId={members}
         onResolveUsers={resolved.resolve}
       />
@@ -204,20 +199,6 @@ export default function ModerationPage(props: Props) {
           ]}
         />
       </Tickets>
-      <Divider />
-      <Section id="temp-roles" title={copy.tempRoles} description={copy.tempRolesDescription}>
-        <DataTable
-          aria-label={copy.tempRoles}
-          rows={tempRoles}
-          rowKey={(row) => row.id}
-          empty={copy.noTempRoles}
-          columns={[
-            { key: "member", header: common.member, cell: (row) => memberChip(row.user_id) },
-            { key: "role", header: common.role, cell: (row) => <RolePill role={role(row.role_id)} /> },
-            { key: "expires", header: copy.expires, cell: (row) => row.expires },
-          ]}
-        />
-      </Section>
       <UnsavedChangesBar
         dirty={form.isDirty}
         saving={pending}

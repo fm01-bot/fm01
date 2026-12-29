@@ -9,7 +9,6 @@ import {
   DataTable,
   Divider,
   Field,
-  InlineNotice,
   MultiSelect,
   PageTitle,
   SearchIcon,
@@ -23,8 +22,9 @@ import {
   XIcon,
   type UnsavedCopy,
 } from "@/components/ui";
+import { channelOptions } from "@/components/guild/HomePage";
 import { isEqual } from "@/lib/equal";
-import { resetLogConfigAction, saveLoggingPageAction } from "@/lib/guild-actions";
+import { saveLoggingPageAction } from "@/lib/guild-actions";
 import { format, type Dictionary } from "@/lib/i18n";
 import {
   ALL_LOG_EVENTS,
@@ -32,7 +32,7 @@ import {
   computeModulesDiff,
   expandEnabledModules,
   LOG_EVENT_CATEGORIES,
-  logEventLabel,
+  type LogEvent,
 } from "@/lib/log-events";
 
 type S = components["schemas"];
@@ -48,7 +48,7 @@ type Props = {
   removeLabel: string;
 };
 
-const TEXT_TYPES = ["text", "news"];
+const TEXT_TYPES = ["text", "news", "voice"];
 const IGNORABLE_TYPES = ["text", "news", "voice", "forum", "category"];
 
 const formOf = (config: S["LogConfig"]) => ({
@@ -66,9 +66,9 @@ const draftOf = (config: S["LogConfig"]) => ({
 export default function LoggingPage(props: Props) {
   const { guildId, config, channels, copy, common } = props;
 
-  const channelOptions = (types: string[]) =>
-    channels.filter((c) => types.includes(c.type)).map((c) => ({ value: c.id, label: `# ${c.name}` }));
-  const textChannels = channelOptions(TEXT_TYPES);
+  // An event the dashboard doesn't know yet shows as its ID.
+  const eventName = (event: string) => copy.eventNames[event as LogEvent] ?? event;
+  const textChannels = channelOptions(channels, TEXT_TYPES);
   const channelName = (id: string) => `# ${channels.find((c) => c.id === id)?.name ?? id}`;
   // A saved channel that's gone (or of another type) still has to show, so it can be seen and cleared.
   const withSaved = (id: string | null) =>
@@ -79,8 +79,6 @@ export default function LoggingPage(props: Props) {
     config: { ...draft.config, ignored: new Set(draft.config.ignored) },
   }));
   const saving = useAction();
-  const resetting = useAction();
-  const [confirmReset, setConfirmReset] = useState(false);
   const [query, setQuery] = useState("");
   const [newEvent, setNewEvent] = useState<string | null>(null);
   const [newChannel, setNewChannel] = useState<string | null>(null);
@@ -112,17 +110,6 @@ export default function LoggingPage(props: Props) {
     );
   }
 
-  function reset() {
-    if (!confirmReset) return setConfirmReset(true);
-    setConfirmReset(false);
-    saving.clearError();
-    resetting.run(
-      () => resetLogConfigAction(guildId),
-      // What the API answers for a server without a configuration.
-      () => form.markSaved(draftOf({ enabled: false, channels: {}, excluded_channels: [], modules: [ALL_LOG_MODULES] })),
-    );
-  }
-
   function setEventChannel(event: string, channelId: string | null) {
     form.setDraft((draft) => {
       const eventChannels = { ...draft.eventChannels };
@@ -143,7 +130,7 @@ export default function LoggingPage(props: Props) {
   const needle = query.trim().toLowerCase();
   const shown = LOG_EVENT_CATEGORIES.map((category) => ({
     ...category,
-    matches: category.events.filter((event) => logEventLabel(event).toLowerCase().includes(needle)),
+    matches: category.events.filter((event) => eventName(event).toLowerCase().includes(needle)),
   })).filter((category) => category.matches.length > 0);
   const overrides = Object.entries(form.draft.eventChannels);
 
@@ -166,24 +153,14 @@ export default function LoggingPage(props: Props) {
             placeholder={common.selectChannel}
           />
         </Field>
-        <Field label={copy.ignoredChannels} hint={copy.ignoredHint}>
+        <Field label={copy.ignoredChannels}>
           <MultiSelect
-            options={channelOptions(IGNORABLE_TYPES)}
+            options={channelOptions(channels, IGNORABLE_TYPES)}
             value={form.draft.config.ignored}
             onChange={(ignored) => change({ ignored })}
             placeholder={common.addChannel}
           />
         </Field>
-        <Button
-          variant={confirmReset ? "danger" : "outline"}
-          className="self-start"
-          onClick={reset}
-          onBlur={() => setConfirmReset(false)}
-          disabled={saving.pending || resetting.pending}
-        >
-          {confirmReset ? `${copy.reset}?` : copy.reset}
-        </Button>
-        {resetting.error && <InlineNotice>{resetting.error}</InlineNotice>}
       </Section>
 
       <Divider />
@@ -219,7 +196,7 @@ export default function LoggingPage(props: Props) {
                 </legend>
                 {category.matches.map((event) => (
                   <Checkbox key={event} checked={form.draft.modules.has(event)} onChange={(checked) => toggleEvent(event, checked)}>
-                    {logEventLabel(event)}
+                    {eventName(event)}
                   </Checkbox>
                 ))}
               </fieldset>
@@ -237,7 +214,7 @@ export default function LoggingPage(props: Props) {
           rowKey={([event]) => event}
           empty={copy.noOverrides}
           columns={[
-            { key: "event", header: copy.event, cell: ([event]) => logEventLabel(event) },
+            { key: "event", header: copy.event, cell: ([event]) => eventName(event) },
             { key: "channel", header: common.channel, cell: ([, id]) => channelName(id) },
             {
               key: "remove",
@@ -246,7 +223,7 @@ export default function LoggingPage(props: Props) {
               cell: ([event]) => (
                 <button
                   type="button"
-                  aria-label={format(props.removeLabel, { name: logEventLabel(event) })}
+                  aria-label={format(props.removeLabel, { name: eventName(event) })}
                   onClick={() => setEventChannel(event, null)}
                   className="text-text-nav hover:text-text"
                 >
@@ -262,7 +239,7 @@ export default function LoggingPage(props: Props) {
               searchable
               options={ALL_LOG_EVENTS.filter((event) => !form.draft.eventChannels[event]).map((event) => ({
                 value: event as string,
-                label: logEventLabel(event),
+                label: eventName(event),
               }))}
               value={newEvent}
               onChange={setNewEvent}

@@ -10,6 +10,8 @@ import {
   RolePill,
   Section,
   Select,
+  TextArea,
+  TextInput,
   Toggle,
   ToggleRow,
   useField,
@@ -18,10 +20,15 @@ import type { Dictionary } from "@/lib/i18n";
 
 type S = components["schemas"];
 type Copy = Dictionary["pages"]["moderation"];
+export type PanelDefaults = { title: string; description: string; button: string };
 type Common = Dictionary["common"];
 
 export const ticketForm = (config: S["TicketConfig"]) => ({
   enabled: config.enabled ?? true,
+  panel_channel_id: config.panel_channel_id ?? null,
+  panel_title: config.panel_title ?? null,
+  panel_description: config.panel_description ?? null,
+  panel_button: config.panel_button ?? null,
   category_id: config.category_id ?? null,
   log_channel_id: config.log_channel_id ?? null,
   support_role_id: config.support_role_id ?? null,
@@ -36,6 +43,7 @@ export const ticketForm = (config: S["TicketConfig"]) => ({
 export function Tickets({
   draft,
   change,
+  panelDefaults,
   channels,
   roles,
   copy,
@@ -49,6 +57,8 @@ export function Tickets({
   common: Common;
   draft: ReturnType<typeof ticketForm>;
   change: (patch: Partial<ReturnType<typeof ticketForm>>) => void;
+  /** What the bot posts for the texts left empty. */
+  panelDefaults: PanelDefaults;
   children: React.ReactNode;
 }) {
   // A saved ID that's gone still has to show, so it can be seen and cleared.
@@ -71,6 +81,9 @@ export function Tickets({
     .map((c) => ({ value: c.id, label: `# ${c.name}` }));
   const roleOptions = roles.map((r) => ({ value: r.id, label: r.name, content: <RolePill role={r} /> }));
 
+  // The API refuses blank texts. `null` is fm01's default.
+  const text = (value: string) => (value.trim() ? value : null);
+
   return (
     <Section
       id="tickets"
@@ -79,6 +92,15 @@ export function Tickets({
       action={<Toggle aria-label={copy.tickets} checked={draft.enabled} onChange={(enabled) => change({ enabled })} />}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label={copy.panelChannel}>
+          <Select
+            clearable
+            options={withSaved(textChannels, draft.panel_channel_id)}
+            value={draft.panel_channel_id}
+            onChange={(panel_channel_id) => change({ panel_channel_id })}
+            placeholder={common.selectChannel}
+          />
+        </Field>
         <Field label={copy.category}>
           <Select
             clearable
@@ -127,6 +149,26 @@ export function Tickets({
           />
         </Field>
       </div>
+      {draft.panel_channel_id && (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label={copy.panelTitle}>
+              <TextInput value={draft.panel_title ?? ""} onChange={(value) => change({ panel_title: text(value) })} maxLength={256} placeholder={panelDefaults.title} />
+            </Field>
+            <Field label={copy.panelButton}>
+              <TextInput value={draft.panel_button ?? ""} onChange={(value) => change({ panel_button: text(value) })} maxLength={80} placeholder={panelDefaults.button} />
+            </Field>
+          </div>
+          <Field label={copy.panelText}>
+            <TextArea
+              value={draft.panel_description ?? ""}
+              onChange={(value) => change({ panel_description: text(value) })}
+              maxLength={3000}
+              placeholder={panelDefaults.description}
+            />
+          </Field>
+        </>
+      )}
       <ToggleRow title={copy.transcript} checked={draft.dm_transcript} onChange={(dm_transcript) => change({ dm_transcript })} />
       {children}
     </Section>

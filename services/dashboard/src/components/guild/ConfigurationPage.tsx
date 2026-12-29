@@ -6,12 +6,12 @@ import { channelOptions, languageOptions } from "@/components/guild/HomePage";
 import {
   Divider,
   Field,
+  Limit,
   PageTitle,
   Section,
   Select,
   SubSection,
   TemplateTextArea,
-  TextArea,
   TextInput,
   Toggle,
   ToggleRow,
@@ -23,8 +23,8 @@ import { isEqual } from "@/lib/equal";
 import { saveConfigPageAction } from "@/lib/guild-actions";
 import type { Dictionary } from "@/lib/i18n";
 import { serverDefaultLanguage } from "@/lib/locales";
-import type { TemplatePlaceholder } from "@/lib/template-autocomplete";
 import { ServerStats, toStatsEntry, type StatsEntry } from "@/components/guild/ServerStats";
+import type { Renamable } from "@/lib/rename";
 import { diffStarboards, normalizeBoard } from "@/lib/starboards";
 import { Starboards } from "@/components/guild/Starboards";
 
@@ -32,6 +32,9 @@ type S = components["schemas"];
 type Copy = Dictionary["pages"]["config"];
 type Common = Dictionary["common"];
 type Greeting = { enabled: boolean; channel_id: string | null; message: string };
+
+// The API's limits (`shared/schemas/api`).
+const GREETING_LENGTH = { join: 2000, leave: 2000, namedays: 500 };
 
 type Settings = {
   prefix: { prefix: string; mention: boolean };
@@ -42,7 +45,7 @@ type Settings = {
   suggestions: { channel_id: string | null; threads: boolean };
 };
 
-type Draft = Settings & { serverStats: StatsEntry[]; starboards: S["Starboard"][] };
+type Draft = Settings & { serverStats: StatsEntry[]; starboards: Renamable<S["Starboard"]>[] };
 
 const isHungarianLocale = (override: string | null, serverLocale: string | null) => {
   const effective = (override ?? serverLocale ?? "").toLowerCase();
@@ -62,6 +65,7 @@ type Props = {
   common: Common;
   unsaved: Dictionary["unsaved"];
   genericError: string;
+  nameTakenError: string;
 };
 
 const normalizeDraft = (draft: Draft) => ({
@@ -101,7 +105,7 @@ export default function ConfigurationPage(props: Props) {
     }));
   }
 
-  const messageChannels = channelOptions(channels, ["text", "news"]);
+  const messageChannels = channelOptions(channels, ["text", "news", "voice"]);
   // An empty box clears the stored message.
   const greeting = (value: Greeting) => ({ ...value, message: value.message || null });
 
@@ -132,24 +136,14 @@ export default function ConfigurationPage(props: Props) {
         }),
       (data) => {
         removedBoards.current.clear();
-        const next: Draft = data.serverStats
-          ? { ...sent, serverStats: (data.serverStats.channels ?? []).map(toStatsEntry) }
-          : sent;
+        const next: Draft = { ...sent, starboards: sent.starboards.map(normalizeBoard) };
+        if (data.serverStats) next.serverStats = (data.serverStats.channels ?? []).map(toStatsEntry);
         form.markSaved(next, sent);
       },
     );
   }
 
-  const greetingPlaceholders: TemplatePlaceholder[] = [
-    { token: "user", description: copy.placeholderDescriptions.user },
-    { token: "user.mention", description: copy.placeholderDescriptions["user.mention"] },
-    { token: "user.name", description: copy.placeholderDescriptions["user.name"] },
-    { token: "server", description: copy.placeholderDescriptions.server },
-    { token: "server.members", description: copy.placeholderDescriptions["server.members"] },
-    { token: "channel.mention", description: copy.placeholderDescriptions["channel.mention"] },
-  ];
-
-  function greetingFields(key: "join" | "leave" | "namedays", maxLength: number, placeholder: string) {
+  function greetingFields(key: "join" | "leave" | "namedays", placeholder: string) {
     const value = draft[key];
     return (
       <>
@@ -162,22 +156,24 @@ export default function ConfigurationPage(props: Props) {
           />
         </Field>
         <Field label={common.message}>
-          {key === "namedays" ? (
-            <TextArea value={value.message} onChange={(message) => set(key, { ...value, message })} maxLength={maxLength} placeholder={placeholder} />
-          ) : (
-            <TemplateTextArea
-              value={value.message}
-              onChange={(message) => set(key, { ...value, message })}
-              maxLength={maxLength}
-              placeholder={placeholder}
-              placeholders={greetingPlaceholders}
-            />
-          )}
+          <TemplateTextArea
+            value={value.message}
+            onChange={(message) => set(key, { ...value, message })}
+            maxLength={GREETING_LENGTH[key]}
+            placeholder={placeholder}
+            placeholders={key === "namedays" ? copy.namedayPlaceholders : copy.placeholderDescriptions}
+          />
         </Field>
       </>
     );
   }
 
+  const greetingTitle = (key: "join" | "leave" | "namedays", label: string) => (
+    <>
+      {label}
+      <Limit count={draft[key].message.length} max={GREETING_LENGTH[key]} />
+    </>
+  );
   const greetingToggle = (key: "join" | "leave" | "namedays", label: string) => (
     <Toggle aria-label={label} checked={draft[key].enabled} onChange={(enabled) => set(key, { ...draft[key], enabled })} />
   );
@@ -218,11 +214,11 @@ export default function ConfigurationPage(props: Props) {
       <Divider />
 
       <Section id="greetings" title={copy.greetings} description={copy.greetingsDescription}>
-        <SubSection title={copy.joinMessage} action={greetingToggle("join", copy.joinMessage)}>
-          {greetingFields("join", 2000, copy.joinPlaceholder)}
+        <SubSection title={greetingTitle("join", copy.joinMessage)} action={greetingToggle("join", copy.joinMessage)}>
+          {greetingFields("join", copy.joinPlaceholder)}
         </SubSection>
-        <SubSection title={copy.leaveMessage} action={greetingToggle("leave", copy.leaveMessage)}>
-          {greetingFields("leave", 2000, copy.leavePlaceholder)}
+        <SubSection title={greetingTitle("leave", copy.leaveMessage)} action={greetingToggle("leave", copy.leaveMessage)}>
+          {greetingFields("leave", copy.leavePlaceholder)}
         </SubSection>
       </Section>
 
@@ -230,8 +226,8 @@ export default function ConfigurationPage(props: Props) {
         <>
           <Divider />
 
-          <Section id="namedays" title={copy.namedays} description={copy.namedaysDescription} action={greetingToggle("namedays", copy.namedays)}>
-            {greetingFields("namedays", 500, copy.namedayPlaceholder)}
+          <Section id="namedays" title={greetingTitle("namedays", copy.namedays)} description={copy.namedaysDescription} action={greetingToggle("namedays", copy.namedays)}>
+            {greetingFields("namedays", copy.namedayPlaceholder)}
           </Section>
         </>
       )}
@@ -269,9 +265,9 @@ export default function ConfigurationPage(props: Props) {
           for (const board of next) removedBoards.current.delete(board.name);
           set("starboards", next);
         }}
-        onDelete={(name) => {
-          removedBoards.current.add(name);
-          set("starboards", draft.starboards.filter((board) => board.name !== name));
+        onDelete={(removed) => {
+          removedBoards.current.add(removed.savedName ?? removed.name);
+          set("starboards", draft.starboards.filter((board) => board !== removed));
         }}
       />
 

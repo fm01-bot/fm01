@@ -4,7 +4,19 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from api import ErrorCode, OpenTicketCount, Snowflake, Ticket, TicketClose, TicketConfig, TicketConfigUpdate, TicketOpen
+from api import (
+	ErrorCode,
+	GuildTicketConfig,
+	OpenTicketCount,
+	Snowflake,
+	Ticket,
+	TicketClose,
+	TicketConfig,
+	TicketConfigState,
+	TicketConfigUpdate,
+	TicketOpen,
+	TicketPanelMessage,
+)
 from fastapi import APIRouter, Query, Response
 
 from app.auth import ManagedGuildId, Origin, State
@@ -17,8 +29,22 @@ internal = APIRouter(tags=["tickets"])
 dashboard = APIRouter(prefix="/guilds/{guild_id}", tags=["tickets"])
 
 
+@internal.get("/settings/tickets")
+async def all_ticket_configs(state: State) -> list[GuildTicketConfig]:
+	"""List every guild's ticket configuration.
+
+	\f
+	Args:
+		state: The app state.
+
+	Returns:
+		The configurations.
+	"""
+	return await state.tickets.all_configs()
+
+
 @internal.get("/guilds/{guild_id}/settings/tickets")
-async def internal_ticket_config(guild_id: Snowflake, state: State) -> TicketConfig | None:
+async def internal_ticket_config(guild_id: Snowflake, state: State) -> TicketConfigState | None:
 	"""Get a guild's ticket configuration. `null` if the guild never configured tickets.
 
 	\f
@@ -35,7 +61,7 @@ async def internal_ticket_config(guild_id: Snowflake, state: State) -> TicketCon
 @internal.patch("/guilds/{guild_id}/settings/tickets")
 async def internal_update_ticket_config(
 	guild_id: Snowflake, body: TicketConfigUpdate, state: State, origin: Origin = None
-) -> TicketConfig:
+) -> TicketConfigState:
 	"""Change a guild's ticket configuration. Fields left out keep their value; `null` clears a channel or role.
 
 	\f
@@ -49,6 +75,25 @@ async def internal_update_ticket_config(
 		The stored configuration.
 	"""
 	return await state.tickets.update_config(guild_id, body, origin)
+
+
+@internal.put("/guilds/{guild_id}/settings/tickets/panel-message")
+async def internal_set_ticket_panel_message(
+	guild_id: Snowflake, body: TicketPanelMessage, state: State, origin: Origin = None
+) -> TicketConfigState:
+	"""Record the ticket panel the bot posted. `null` fields record that it removed it.
+
+	\f
+	Args:
+		guild_id: The guild.
+		body: The message.
+		state: The app state.
+		origin: The calling bot instance.
+
+	Returns:
+		The stored configuration.
+	"""
+	return await state.tickets.set_panel_message(guild_id, body, origin)
 
 
 @internal.post("/guilds/{guild_id}/tickets", status_code=201)
@@ -179,11 +224,16 @@ async def ticket_config(guild_id: ManagedGuildId, state: State) -> TicketConfig:
 
 @dashboard.patch("/settings/tickets/config")
 async def patch_ticket_config(guild_id: ManagedGuildId, body: TicketConfigUpdate, state: State) -> TicketConfig:
-	"""Change a guild's ticket configuration."""
+	"""Change a guild's ticket configuration.
+
+	While tickets are on, the bot keeps the ticket panel in `panel_channel_id`. If it can't post there, it clears it.
+	"""
 	if body.category_id is not None:
 		await require_guild_channel(state.discord, guild_id, body.category_id, allowed_types={4})
 	if body.log_channel_id is not None:
 		await require_guild_channel(state.discord, guild_id, body.log_channel_id)
+	if body.panel_channel_id is not None:
+		await require_guild_channel(state.discord, guild_id, body.panel_channel_id, allowed_types={0, 5})
 	if body.support_role_id is not None:
 		await require_guild_roles(state.discord, guild_id, [body.support_role_id])
 	return await state.tickets.update_config(guild_id, body, origin=None)

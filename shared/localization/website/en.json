@@ -265,7 +265,7 @@
           "title": "Levels"
         },
         "localization": {
-          "text": "Change the bot language from Discord and give your community the experience it wants.",
+          "text": "Change the bot language on the dashboard and give your community the experience it wants.",
           "title": "Localization"
         },
         "snapshots": {
@@ -578,29 +578,19 @@
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "You can change languages however you want to",
+                "message": "Pick fm01's language on the dashboard",
                 "username": "fm01"
-              },
-              {
-                "avatar": "/images/pearoo.webp",
-                "message": "?!config lang hu",
-                "username": "Pearoo"
               },
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "Nyelv beállítva **Magyarra** 🇭🇺",
+                "message": "Üdv a szerveren! 🇭🇺",
                 "username": "fm01"
-              },
-              {
-                "avatar": "/images/pearoo.webp",
-                "message": "?!config lang en",
-                "username": "Pearoo"
               },
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "Language changed to **English** 🇬🇧",
+                "message": "Welcome to the server! 🇬🇧",
                 "username": "fm01"
               }
             ],
