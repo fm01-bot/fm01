@@ -1,4 +1,5 @@
 import asyncio
+import importlib.util
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -1016,5 +1017,22 @@ async def test_a_panel_channel_set_while_the_bot_was_offline_is_posted_at_startu
 
 	await panel.cog.config.preload()
 	await panel.settle()
+
+	panel.channels[PANEL].send.assert_awaited_once()
+
+
+async def test_the_panel_is_posted_when_another_cog_imported_the_ticket_module_first(panel):
+	# discord.py runs an extension's file again when it loads it, so AutoMod, which loads earlier and registers the
+	# setting, has its own copy of the module. The hook must still find the loaded cog.
+	path = "cogs.ticket"
+	spec = importlib.util.find_spec(path)
+	assert spec is not None and spec.loader is not None
+	automods_copy = importlib.util.module_from_spec(spec)
+	spec.loader.exec_module(automods_copy)
+	bot = panel.cog.bot
+	bot.settings = GuildSettings(bot.event_bus)
+	panel.cog.config = automods_copy.ticket_config_setting(bot.settings, bot.api, bot)
+
+	await panel.save(panel_channel_id=PANEL)
 
 	panel.channels[PANEL].send.assert_awaited_once()

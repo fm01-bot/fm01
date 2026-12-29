@@ -7,7 +7,7 @@ import logging
 import re
 from collections import defaultdict
 from collections.abc import Awaitable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import chat_exporter
 import discord
@@ -45,8 +45,10 @@ def ticket_config_setting(settings: GuildSettings, api: ApiClient, bot: Bot) -> 
 	"""
 
 	def on_change(guild_id: int, config: TicketConfigState | None) -> None:
-		cog = bot.get_cog("Ticket")
-		if isinstance(cog, Ticket) and config is not None and needs_reconcile(config):
+		# Not isinstance: AutoMod imports this module before the bot loads it as an extension, which runs the file again,
+		# so this `Ticket` may not be the loaded cog's class.
+		cog = cast("Ticket | None", bot.get_cog("Ticket"))
+		if cog is not None and config is not None and needs_reconcile(config):
 			cog.schedule_reconcile(guild_id)
 
 	return settings.add_remote(
