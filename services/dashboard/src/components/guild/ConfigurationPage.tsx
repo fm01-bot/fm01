@@ -19,6 +19,7 @@ import {
   Section,
   Select,
   SubSection,
+  TemplateTextArea,
   TextArea,
   TextInput,
   Toggle,
@@ -34,6 +35,7 @@ import {
 import { isEqual } from "@/lib/equal";
 import { getStarboardBlocksAction, saveConfigPageAction, unblockStarboardAction } from "@/lib/guild-actions";
 import type { Dictionary } from "@/lib/i18n";
+import type { TemplatePlaceholder } from "@/lib/template-autocomplete";
 
 type S = components["schemas"];
 type Copy = Dictionary["pages"]["config"];
@@ -171,7 +173,16 @@ export default function ConfigurationPage(props: Props) {
     );
   }
 
-  function greetingFields(key: "join" | "leave" | "namedays", maxLength: number, placeholder: string, hint?: string) {
+  const greetingPlaceholders: TemplatePlaceholder[] = [
+    { token: "user", description: copy.placeholderDescriptions.user },
+    { token: "user.mention", description: copy.placeholderDescriptions["user.mention"] },
+    { token: "user.name", description: copy.placeholderDescriptions["user.name"] },
+    { token: "server", description: copy.placeholderDescriptions.server },
+    { token: "server.members", description: copy.placeholderDescriptions["server.members"] },
+    { token: "channel.mention", description: copy.placeholderDescriptions["channel.mention"] },
+  ];
+
+  function greetingFields(key: "join" | "leave" | "namedays", maxLength: number, placeholder: string) {
     const value = draft[key];
     return (
       <>
@@ -183,8 +194,18 @@ export default function ConfigurationPage(props: Props) {
             placeholder={common.selectChannel}
           />
         </Field>
-        <Field label={common.message} hint={hint}>
-          <TextArea value={value.message} onChange={(message) => set(key, { ...value, message })} maxLength={maxLength} placeholder={placeholder} />
+        <Field label={common.message}>
+          {key === "namedays" ? (
+            <TextArea value={value.message} onChange={(message) => set(key, { ...value, message })} maxLength={maxLength} placeholder={placeholder} />
+          ) : (
+            <TemplateTextArea
+              value={value.message}
+              onChange={(message) => set(key, { ...value, message })}
+              maxLength={maxLength}
+              placeholder={placeholder}
+              placeholders={greetingPlaceholders}
+            />
+          )}
         </Field>
       </>
     );
@@ -231,10 +252,10 @@ export default function ConfigurationPage(props: Props) {
 
       <Section id="greetings" title={copy.greetings} description={copy.greetingsDescription}>
         <SubSection title={copy.joinMessage} action={greetingToggle("join", copy.joinMessage)}>
-          {greetingFields("join", 2000, copy.joinPlaceholder, copy.greetingPlaceholders)}
+          {greetingFields("join", 2000, copy.joinPlaceholder)}
         </SubSection>
         <SubSection title={copy.leaveMessage} action={greetingToggle("leave", copy.leaveMessage)}>
-          {greetingFields("leave", 2000, copy.leavePlaceholder, copy.greetingPlaceholders)}
+          {greetingFields("leave", 2000, copy.leavePlaceholder)}
         </SubSection>
       </Section>
 
