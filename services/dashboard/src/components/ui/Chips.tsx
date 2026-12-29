@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import { avatarUrl, customEmojiUrl } from "@/lib/avatar";
-import type { MemberSummary } from "@/lib/dev-preview";
+import type { MemberSummary } from "@/lib/members";
 import { roleColorHex } from "@/lib/guilds";
 import { useUiCopy } from "./copy";
 import { fieldBox } from "./Controls";

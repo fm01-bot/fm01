@@ -37,14 +37,6 @@ def discord(api):
 	return fake
 
 
-async def sign_in(api) -> dict[str, str]:
-	response = await api.client.post(
-		"/dashboard/auth/exchange", json={"code": "code", "redirect_uri": "https://dashboard.example/callback"}
-	)
-	assert response.status_code == 200, response.text
-	return {"Authorization": f"Bearer {response.json()['token']}"}
-
-
 async def test_a_guild_without_a_trap_is_off_with_no_kicks(api):
 	response = await api.client.get(URL, headers=api.internal)
 
@@ -111,7 +103,7 @@ async def test_kicks_survive_moving_and_turning_off_the_trap(api):
 
 
 async def test_manager_sets_a_text_channel_and_the_bot_is_told(api, discord, events):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	response = await api.client.put(
 		f"/dashboard/guilds/{GUILD}/settings/bear-trap", json={"channel_id": str(TEXT)}, headers=auth
@@ -129,7 +121,7 @@ async def test_manager_sets_a_text_channel_and_the_bot_is_told(api, discord, eve
 
 @pytest.mark.parametrize("channel", [VOICE, ELSEWHERE, 404])
 async def test_manager_cannot_set_a_channel_that_is_not_a_text_channel_in_the_guild(api, discord, events, channel):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	response = await api.client.put(
 		f"/dashboard/guilds/{GUILD}/settings/bear-trap", json={"channel_id": str(channel)}, headers=auth
@@ -141,7 +133,7 @@ async def test_manager_cannot_set_a_channel_that_is_not_a_text_channel_in_the_gu
 
 
 async def test_manager_turns_the_trap_off_without_a_channel_lookup(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	discord.calls.clear()
 
 	response = await api.client.put(
@@ -154,7 +146,7 @@ async def test_manager_turns_the_trap_off_without_a_channel_lookup(api, discord)
 
 async def test_manage_server_alone_cannot_set_the_trap(api, discord, events):
 	discord.guilds["access"][0]["permissions"] = str(MANAGE_GUILD)
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	response = await api.client.put(
 		f"/dashboard/guilds/{GUILD}/settings/bear-trap", json={"channel_id": str(TEXT)}, headers=auth

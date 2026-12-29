@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import datetime
-import json
 from collections.abc import AsyncIterator
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -12,7 +11,9 @@ import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 from cogs.bear_trap import BearTrap
-from cogs.games import BlackjackView, RpsChallengeView, TicTacToeView
+from cogs.games.blackjack import BlackjackView
+from cogs.games.rps import RpsChallengeView
+from cogs.games.tictactoe import TicTacToeView
 from cogs.giveaway import Giveaway, GiveawayJoinButton, GiveawayLeaveButton
 from cogs.reaction_roles import ReactionRoles
 from cogs.starboard import Starboards
@@ -20,11 +21,11 @@ from cogs.suggestions import Suggestions, SuggestionVoteButton
 from cogs.ticket import ActiveTicketControlsView, ArchivedTicketControlsView, Ticket, TicketModal
 from core.api import ACTOR_HEADER, ORIGIN_HEADER, ApiClient, api_actor, current_api_actor
 from core.bot import Bot, _ActorCommandTree
-from core.config import Config
 from core.settings import GuildSettings
 from discord.ext import commands
 from helpers.custom_response import CustomResponse
 from helpers.scheduler import ExpiryScheduler
+from tests.support import StandInApi, make_config
 
 from api import (
 	Balance,
@@ -46,58 +47,9 @@ USER_ID = 3003
 OTHER_USER_ID = 4004
 
 
-class _StandIn:
-	def __init__(self) -> None:
-		self.requests: list[dict[str, Any]] = []
-		self.status = 200
-		self.body: Any = {}
-
-	async def handle(self, request: web.Request) -> web.Response:
-		self.requests.append(
-			{
-				"method": request.method,
-				"path": request.path,
-				"headers": dict(request.headers),
-			}
-		)
-		if request.path == "/health":
-			return web.Response(status=200, text="ok")
-		if self.status == 204:
-			return web.Response(status=204)
-		return web.Response(status=self.status, text=json.dumps(self.body), content_type="application/json")
-
-
 @pytest.fixture
-async def stand_in() -> AsyncIterator[tuple[_StandIn, ApiClient]]:
-	fake = _StandIn()
-	app = web.Application()
-	app.router.add_route("*", "/{tail:.*}", fake.handle)
-	server = TestServer(app)
-	await server.start_server()
-	client = ApiClient(str(server.make_url("")), "secret", "instance-a")
-	try:
-		yield fake, client
-	finally:
-		await client.close()
-		await server.close()
-
-
-def _make_config() -> Config:
-	return Config(
-		debug=False,
-		owner_ids=[1],
-		modules=[],
-		log_channel_id=0,
-		allowed_contexts={"guild": True, "dm_channel": True, "private_channel": True},
-		allowed_installs={"guild": True, "user": True},
-		allowed_mentions={"everyone": False, "roles": False, "users": False},
-		emojis={},
-	)
-
-
-@pytest.fixture
-async def bot_with_api(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[tuple[Bot, _StandIn]]:
-	fake = _StandIn()
+async def bot_with_api(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[tuple[Bot, StandInApi]]:
+	fake = StandInApi()
 	app = web.Application()
 	app.router.add_route("*", "/{tail:.*}", fake.handle)
 	server = TestServer(app)
@@ -105,7 +57,7 @@ async def bot_with_api(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[tuple[B
 	monkeypatch.setenv("API_URL", str(server.make_url("")))
 	monkeypatch.setenv("API_INTERNAL_TOKEN", "secret")
 	with patch("core.bot.update_slash_localizations"):
-		bot = Bot(config=_make_config())
+		bot = Bot(config=make_config())
 	bot.loop = asyncio.get_running_loop()
 	bot.blacklist.loaded = True
 	bot._connection.user = MagicMock(spec=discord.ClientUser, id=999999)
@@ -161,7 +113,7 @@ def _make_interaction(client: Any, user_id: int, guild: Any = None, channel: Any
 	return interaction
 
 
-async def test_api_client_sends_actor_header_only_within_scope(stand_in: tuple[_StandIn, ApiClient]) -> None:
+async def test_api_client_sends_actor_header_only_within_scope(stand_in: tuple[StandInApi, ApiClient]) -> None:
 	fake, client = stand_in
 	assert current_api_actor() is None
 
@@ -200,7 +152,7 @@ async def test_api_client_sends_actor_header_only_within_scope(stand_in: tuple[_
 	assert ACTOR_HEADER not in fake.requests[-1]["headers"]
 
 
-async def test_api_actor_nested_clear_and_exception_reset(stand_in: tuple[_StandIn, ApiClient]) -> None:
+async def test_api_actor_nested_clear_and_exception_reset(stand_in: tuple[StandInApi, ApiClient]) -> None:
 	fake, client = stand_in
 	fake.body = {"cash": 1, "bank": 0}
 
@@ -225,7 +177,7 @@ async def test_api_actor_nested_clear_and_exception_reset(stand_in: tuple[_Stand
 
 
 async def test_bot_invoke_sets_actor_and_fetch_prefix_stays_none(
-	bot_with_api: tuple[Bot, _StandIn],
+	bot_with_api: tuple[Bot, StandInApi],
 	monkeypatch: pytest.MonkeyPatch,
 ) -> None:
 	bot, fake = bot_with_api
@@ -264,7 +216,7 @@ async def test_bot_invoke_sets_actor_and_fetch_prefix_stays_none(
 
 	observed.clear()
 	handle_error = AsyncMock()
-	monkeypatch.setattr(bot, "handle_error", handle_error)
+	monkeypatch.setattr("core.bot.handle_error", handle_error)
 	msg.content = "?!actorfail"
 	fail_ctx = await bot.get_context(msg)
 	await bot.invoke(fail_ctx)
@@ -275,7 +227,7 @@ async def test_bot_invoke_sets_actor_and_fetch_prefix_stays_none(
 
 
 async def test_actor_command_tree_propagates_actor_for_slash_and_hybrid_commands(
-	bot_with_api: tuple[Bot, _StandIn],
+	bot_with_api: tuple[Bot, StandInApi],
 ) -> None:
 	bot, fake = bot_with_api
 	assert isinstance(bot.tree, _ActorCommandTree)

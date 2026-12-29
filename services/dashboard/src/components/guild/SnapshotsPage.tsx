@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { DataTable, InlineNotice, MemberChip, PageTitle, Section } from "@/components/ui";
-import type { MemberSummary } from "@/lib/dev-preview";
+import type { MemberSummary } from "@/lib/members";
 import { deleteSnapshotAction } from "@/lib/guild-actions";
 import type { Dictionary } from "@/lib/i18n";
 

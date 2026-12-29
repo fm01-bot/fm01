@@ -10,7 +10,8 @@ import discord
 import pytest
 from cogs.automod import AutoMod, AutoModConfig
 from cogs.info import Info, StealEmojiView
-from cogs.log import LogConfig, Logging
+from cogs.log import Logging
+from cogs.log.settings import LogConfig
 from core.clustering import LocalEventBus
 from core.settings import GuildSettings
 from discord.ext import commands

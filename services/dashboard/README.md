@@ -146,10 +146,6 @@ type ErrorBody = components["schemas"]["ErrorBody"];
 Run these checks from `services/dashboard` before opening a PR:
 
 ```bash
-pnpm schemas
-pnpm exec next typegen
-pnpm exec tsc --noEmit
-pnpm lint
-pnpm test
+pnpm check   # API types, tsc, ESLint and unit tests
 pnpm build
 ```

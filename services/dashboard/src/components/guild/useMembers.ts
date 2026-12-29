@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { MemberSummary } from "@/lib/dev-preview";
+import type { MemberSummary } from "@/lib/members";
 import { lookupUsersAction } from "@/lib/guild-actions";
 import { isSnowflake } from "@/lib/guilds";
 

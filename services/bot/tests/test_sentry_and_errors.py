@@ -5,22 +5,19 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 import pytest
 from core.bot import Bot
-from core.config import Config
 from core.context import Context
+from core.errors import handle_error
 from discord.ext import commands
 from discord.ext.commands.view import StringView
+from tests.support import make_config
 
 
 @pytest.fixture
 def mock_config():
-	return Config(
-		debug=False,
+	return make_config(
 		owner_ids=[123456],
 		modules=["admin"],
 		log_channel_id=987654321,
-		allowed_contexts={"guild": True, "dm_channel": True, "private_channel": True},
-		allowed_installs={"guild": True, "user": True},
-		allowed_mentions={"everyone": False, "roles": False, "users": False},
 		emojis={"check": "✅", "x": "❌", "loading": "⏳"},
 	)
 
@@ -71,9 +68,9 @@ async def test_handle_error_debug_mode(mock_config):
 	test_error = commands.CommandInvokeError(raw_error)
 
 	with patch(
-		"core.bot.traceback.format_exception", return_value=["Traceback line 1\n", "RuntimeError: Debug error\n"]
+		"core.errors.traceback.format_exception", return_value=["Traceback line 1\n", "RuntimeError: Debug error\n"]
 	):
-		await bot.handle_error(ctx, test_error)
+		await handle_error(bot, ctx, test_error)
 
 	# Verify reply sent directly to channel with traceback and mention_author=False
 	ctx.reply.assert_called_once()
@@ -119,7 +116,7 @@ async def test_handle_error_sentry_enabled(mock_config):
 		patch("sentry_sdk.capture_exception", return_value="fake_sentry_event_id_123") as mock_capture,
 		patch.object(bot, "fetch_channel", AsyncMock()) as mock_fetch_channel,
 	):
-		await bot.handle_error(ctx, test_error)
+		await handle_error(bot, ctx, test_error)
 
 		# Sentry capture_exception should be called with root_exc (raw_error)
 		mock_capture.assert_called_once_with(raw_error, scope=fake_scope)
@@ -174,7 +171,7 @@ async def test_handle_error_sentry_disabled_webhook_fallback(mock_config):
 	test_error = commands.CommandInvokeError(raw_error)
 
 	with patch.object(bot, "fetch_channel", AsyncMock(return_value=log_channel)):
-		await bot.handle_error(ctx, test_error)
+		await handle_error(bot, ctx, test_error)
 
 	# Webhook send should be called with message ID
 	webhook.send.assert_called_once()
@@ -199,8 +196,8 @@ async def test_handle_error_debug_mode_long_stack(mock_config):
 	# Create long stack trace > 1700 chars
 	long_error_text = "E" * 2000
 	test_error = commands.CommandInvokeError(RuntimeError("Long error"))
-	with patch("core.bot.traceback.format_exception", return_value=[long_error_text]):
-		await bot.handle_error(ctx, test_error)
+	with patch("core.errors.traceback.format_exception", return_value=[long_error_text]):
+		await handle_error(bot, ctx, test_error)
 
 	ctx.reply.assert_called_once()
 	assert "saved as a file" in ctx.reply.call_args.kwargs["content"]
@@ -231,7 +228,7 @@ async def test_handle_error_sentry_dm_interaction_fallback(mock_config):
 		patch("sentry_sdk.new_scope", mock_new_scope),
 		patch("sentry_sdk.capture_exception", return_value=None),  # Sentry returns None
 	):
-		await bot.handle_error(ctx, test_error)
+		await handle_error(bot, ctx, test_error)
 
 		fake_scope.set_tag.assert_any_call("guild_id", "DM")
 		fake_scope.set_extra.assert_any_call("interaction_id", 55555)

@@ -16,7 +16,7 @@ REDIRECT = "https://dashboard.example/callback"
 @pytest.fixture
 def discord(api):
 	fake = api.discord
-	fake.codes["good-code"] = "access-1"
+	fake.codes["code"] = "access-1"
 	fake.users["access-1"] = {"id": str(USER_ID), "username": "alice", "global_name": None, "avatar": None}
 	fake.guilds["access-1"] = [
 		{"id": str(GUILD), "name": "Guild", "icon": None, "owner": True, "permissions": "0"},
@@ -24,12 +24,6 @@ def discord(api):
 	]
 	fake.bot_guilds = {GUILD, OTHER}
 	return fake
-
-
-async def sign_in(api) -> dict[str, str]:
-	response = await api.client.post("/dashboard/auth/exchange", json={"code": "good-code", "redirect_uri": REDIRECT})
-	assert response.status_code == 200, response.text
-	return {"Authorization": f"Bearer {response.json()['token']}"}
 
 
 async def blacklist(api, kind: str, target_id: int, reason: str | None = None):
@@ -80,7 +74,7 @@ async def test_unknown_kind_is_invalid(api):
 async def test_blacklisted_user_cannot_sign_in(api, discord):
 	await blacklist(api, "user", USER_ID)
 
-	response = await api.client.post("/dashboard/auth/exchange", json={"code": "good-code", "redirect_uri": REDIRECT})
+	response = await api.client.post("/dashboard/auth/exchange", json={"code": "code", "redirect_uri": REDIRECT})
 
 	assert response.status_code == 403
 	assert response.json()["code"] == "blacklisted"
@@ -89,7 +83,7 @@ async def test_blacklisted_user_cannot_sign_in(api, discord):
 
 
 async def test_signed_in_user_is_refused_once_blacklisted_but_may_sign_out(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	await blacklist(api, "user", USER_ID)
 
 	for response in (
@@ -107,7 +101,7 @@ async def test_signed_in_user_is_refused_once_blacklisted_but_may_sign_out(api, 
 
 
 async def test_blacklisted_guild_is_hidden_and_cannot_be_configured(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	await blacklist(api, "guild", GUILD)
 
 	guilds = (await api.client.get("/dashboard/guilds", headers=auth)).json()
@@ -120,7 +114,7 @@ async def test_blacklisted_guild_is_hidden_and_cannot_be_configured(api, discord
 
 
 async def test_non_manager_is_not_told_a_guild_is_blacklisted(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	await blacklist(api, "guild", 999)
 
 	response = await api.client.get("/dashboard/guilds/999/settings/prefix", headers=auth)

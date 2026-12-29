@@ -1,3 +1,5 @@
+"""Dashboard API: logging, AutoMod, join and leave messages, and tickets."""
+
 from __future__ import annotations
 
 import asyncio
@@ -30,7 +32,7 @@ ROLE_ID = 701
 @pytest.fixture
 def discord(api):
 	fake = api.discord
-	fake.codes["good-code"] = "access-1"
+	fake.codes["code"] = "access-1"
 	fake.users["access-1"] = {"id": str(USER_ID), "username": "alice", "global_name": "Alice", "avatar": None}
 	fake.guilds["access-1"] = [
 		{"id": str(GUILD), "name": "Managed", "icon": None, "owner": True, "permissions": "0"},
@@ -55,12 +57,6 @@ def discord(api):
 	return fake
 
 
-async def _sign_in(api) -> dict[str, str]:
-	resp = await api.client.post("/dashboard/auth/exchange", json={"code": "good-code", "redirect_uri": REDIRECT})
-	assert resp.status_code == 200, resp.text
-	return {"Authorization": f"Bearer {resp.json()['token']}"}
-
-
 def _dash_event(key: str, guild_id: int = GUILD) -> dict[str, object]:
 	return {"type": "INVALIDATE_SETTING", "key": key, "guild_id": str(guild_id), "origin": None}
 
@@ -69,7 +65,7 @@ async def test_dashboard_settings_auth_and_permissions(api, discord):
 	unauth = await api.client.get(f"/dashboard/guilds/{GUILD}/settings/log/config")
 	assert unauth.status_code == 401
 
-	auth = await _sign_in(api)
+	auth = await api.sign_in()
 	for path in (
 		f"/dashboard/guilds/{MEMBER_GUILD}/settings/log/config",
 		f"/dashboard/guilds/{MEMBER_GUILD}/settings/automod/config",
@@ -86,7 +82,7 @@ async def test_dashboard_settings_auth_and_permissions(api, discord):
 
 
 async def test_log_config_patch_clear_and_delete(api, discord, events):
-	auth = await _sign_in(api)
+	auth = await api.sign_in()
 	base = f"/dashboard/guilds/{GUILD}/settings/log"
 
 	initial = await api.client.get(f"{base}/config", headers=auth)
@@ -141,7 +137,7 @@ async def test_log_config_patch_clear_and_delete(api, discord, events):
 
 
 async def test_log_config_validation_and_event_channels(api, discord, events):
-	auth = await _sign_in(api)
+	auth = await api.sign_in()
 	base = f"/dashboard/guilds/{GUILD}/settings/log"
 
 	bad_ch = await api.client.patch(f"{base}/config", headers=auth, json={"channel_id": str(OTHER_GUILD_CH)})
@@ -180,7 +176,7 @@ async def test_log_config_validation_and_event_channels(api, discord, events):
 
 
 async def test_log_modules_wildcard_and_partial_updates(api, discord, events):
-	auth = await _sign_in(api)
+	auth = await api.sign_in()
 	url = f"/dashboard/guilds/{GUILD}/settings/log/modules"
 
 	keep_all = await api.client.patch(url, headers=auth, json={"enable": ["on_message_delete"], "disable": []})
@@ -219,7 +215,7 @@ async def test_log_modules_wildcard_and_partial_updates(api, discord, events):
 
 
 async def test_automod_defaults_normalization_features_bypasses_and_actions(api, discord, events):
-	auth = await _sign_in(api)
+	auth = await api.sign_in()
 	base = f"/dashboard/guilds/{GUILD}/settings/automod"
 
 	initial = await api.client.get(f"{base}/config", headers=auth)
@@ -434,7 +430,7 @@ async def test_automod_action_permissions(api, discord, events):
 	discord.guilds["access-1"] = [
 		{"id": str(GUILD), "name": "Managed", "icon": None, "owner": False, "permissions": str(MANAGE_GUILD)}
 	]
-	auth = await _sign_in(api)
+	auth = await api.sign_in()
 	url = f"/dashboard/guilds/{GUILD}/settings/automod/actions"
 
 	warn_res = await api.client.patch(
@@ -490,7 +486,7 @@ async def test_automod_action_permissions(api, discord, events):
 
 
 async def test_greetings_get_patch_and_validation(api, discord, events):
-	auth = await _sign_in(api)
+	auth = await api.sign_in()
 	base = f"/dashboard/guilds/{GUILD}/settings/greetings"
 
 	assert (await api.client.get(f"{base}/join", headers=auth)).json() == {
@@ -532,7 +528,7 @@ async def test_greetings_get_patch_and_validation(api, discord, events):
 
 
 async def test_tickets_config_and_ticket_listing(api, discord, events):
-	auth = await _sign_in(api)
+	auth = await api.sign_in()
 	cfg_url = f"/dashboard/guilds/{GUILD}/settings/tickets/config"
 	list_url = f"/dashboard/guilds/{GUILD}/tickets"
 

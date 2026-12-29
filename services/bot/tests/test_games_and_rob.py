@@ -6,7 +6,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 from cogs.economy import Economy
-from cogs.games import Games, blackjack_score, check_ttt_winner, normalize_guess, rps_outcome
+from cogs.games import Games
+from cogs.games.blackjack import BlackjackView, blackjack_score
+from cogs.games.hangman import normalize_guess
+from cogs.games.rps import rps_outcome
+from cogs.games.tictactoe import TicTacToeView, check_ttt_winner
 
 from api import Balance
 
@@ -105,7 +109,7 @@ async def test_hangman_and_guessmovie_use_localized_data_and_pay_winner():
 	guess.content = "cat"
 	bot.wait_for = AsyncMock(return_value=guess)
 
-	with patch("cogs.games._load_hangman_words", AsyncMock(return_value=["cat"])):
+	with patch("cogs.games.load_hangman_words", AsyncMock(return_value=["cat"])):
 		await cog.hangman.callback(cog, ctx, bet=50, multiplayer=False)
 	bot.api.economy.add_money.assert_awaited_once_with(GUILD_ID, 1, 100)
 	assert ctx.send.await_args is not None
@@ -143,7 +147,6 @@ async def test_standalone_dice_eightball_and_dailymessage():
 
 
 async def test_blackjack_and_tictactoe_timeout_prevent_free_refund_exploit():
-	from cogs.games import BlackjackView, TicTacToeView
 
 	bot = MagicMock()
 	bot.api.economy.add_money = AsyncMock()
@@ -238,7 +241,7 @@ async def test_rps_pvp_both_players_pick_with_buttons_so_no_choice_is_public():
 
 
 async def test_load_hangman_words_fetches_per_locale_and_falls_back_to_english_on_404():
-	import cogs.games as games_mod
+	from cogs.games import hangman
 
 	def make_cm(status: int, body: str = "") -> MagicMock:
 		resp = MagicMock(status=status)
@@ -258,10 +261,10 @@ async def test_load_hangman_words_fetches_per_locale_and_falls_back_to_english_o
 	session = MagicMock(closed=False)
 	session.get = MagicMock(side_effect=fake_get)
 
-	with patch.dict(games_mod._HANGMAN_WORDS, {}, clear=True):
-		hu_first = await games_mod._load_hangman_words("hu", session)
-		hu_second = await games_mod._load_hangman_words("hu", session)
-		missing = await games_mod._load_hangman_words("xx", session)
+	with patch.dict(hangman._HANGMAN_WORDS, {}, clear=True):
+		hu_first = await hangman.load_hangman_words("hu", session)
+		hu_second = await hangman.load_hangman_words("hu", session)
+		missing = await hangman.load_hangman_words("xx", session)
 
 	assert hu_first == ["miért", "szendvicset"]
 	assert hu_second is hu_first
@@ -282,7 +285,7 @@ async def test_hangman_unavailable_does_not_stake_bet():
 	ctx.author = MagicMock(spec=discord.Member, id=1)
 	ctx.send = AsyncMock()
 
-	with patch("cogs.games._load_hangman_words", AsyncMock(return_value=[])):
+	with patch("cogs.games.load_hangman_words", AsyncMock(return_value=[])):
 		await cog.hangman.callback(cog, ctx, bet=50, multiplayer=False)
 
 	bot.api.economy.remove_money.assert_not_awaited()

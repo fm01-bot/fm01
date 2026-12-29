@@ -4,12 +4,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import discord
 import pytest
-from cogs.config import Config
 from cogs.join_leave import JoinLeave
 from core.clustering import LocalEventBus
 from core.settings import GuildSettings
-from helpers.cli_parser import CLIParseError, CLIParser
+from helpers.cli_parser import CLIParseError
 from tests.fake_api import FakeAutoRole, FakeGreetings
+from tests.support import run_config
 
 from api import AutoRoles, GreetingConfig
 
@@ -155,9 +155,7 @@ def make_ctx(bot: MagicMock, guild: MagicMock, author_top: int = 10) -> MagicMoc
 
 
 async def run(ctx: MagicMock, line: str) -> str:
-	node, opts = Config(ctx.bot).parser.parse(CLIParser.split_args(line))
-	assert node.callback is not None
-	await node.callback(ctx, **opts)
+	await run_config(ctx, line)
 	return ctx.send.call_args.kwargs["content"]
 
 

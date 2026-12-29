@@ -20,12 +20,12 @@ from app.auth import AnySession, CurrentSession, ManagedGuildId, State
 from app.dashboard.discord import REQUIRED_SCOPES
 from app.errors import ApiError
 
-__all__ = ("router",)
+__all__ = ("dashboard",)
 
-router = APIRouter(tags=["account"])
+dashboard = APIRouter(tags=["account"])
 
 
-@router.post("/auth/exchange")
+@dashboard.post("/auth/exchange")
 async def exchange(body: SessionExchange, state: State) -> SessionGrant:
 	"""Trade a Discord OAuth2 code for a dashboard session.
 
@@ -57,7 +57,7 @@ async def exchange(body: SessionExchange, state: State) -> SessionGrant:
 	return SessionGrant(token=token, expires_at=expires_at, user=user)
 
 
-@router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
+@dashboard.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(session: AnySession, state: State) -> None:
 	"""Sign out and revoke the user's Discord tokens. Blacklisted users may too.
 
@@ -70,7 +70,7 @@ async def logout(session: AnySession, state: State) -> None:
 	await state.discord.revoke(session.discord.refresh_token)
 
 
-@router.get("/me")
+@dashboard.get("/me")
 async def me(session: CurrentSession) -> DashboardUser:
 	"""Get the signed-in user's Discord profile, as of sign-in.
 
@@ -84,7 +84,7 @@ async def me(session: CurrentSession) -> DashboardUser:
 	return session.user
 
 
-@router.get("/guilds")
+@dashboard.get("/guilds")
 async def guilds(session: CurrentSession, state: State) -> list[ManagedGuild]:
 	"""List the guilds the signed-in user manages, with or without the bot.
 
@@ -102,7 +102,7 @@ async def guilds(session: CurrentSession, state: State) -> list[ManagedGuild]:
 	return await state.access.managed_guilds(session)
 
 
-@router.get("/guilds/{guild_id}/setup")
+@dashboard.get("/guilds/{guild_id}/setup")
 async def guild_setup(guild_id: ManagedGuildId, state: State) -> GuildSetupStatus:
 	"""Get a guild's six security and verification setup criteria.
 
@@ -117,7 +117,7 @@ async def guild_setup(guild_id: ManagedGuildId, state: State) -> GuildSetupStatu
 	return await state.access.setup_status(guild_id)
 
 
-@router.get("/guilds/{guild_id}/channels")
+@dashboard.get("/guilds/{guild_id}/channels")
 async def guild_channels(guild_id: ManagedGuildId, state: State) -> list[GuildChannel]:
 	"""List a guild's channels.
 
@@ -132,7 +132,7 @@ async def guild_channels(guild_id: ManagedGuildId, state: State) -> list[GuildCh
 	return await state.access.guild_channels(guild_id)
 
 
-@router.get("/guilds/{guild_id}/roles")
+@dashboard.get("/guilds/{guild_id}/roles")
 async def guild_roles(guild_id: ManagedGuildId, state: State) -> list[GuildRole]:
 	"""List a guild's roles.
 
@@ -147,7 +147,7 @@ async def guild_roles(guild_id: ManagedGuildId, state: State) -> list[GuildRole]
 	return await state.access.guild_roles(guild_id)
 
 
-@router.get("/guilds/{guild_id}/emojis")
+@dashboard.get("/guilds/{guild_id}/emojis")
 async def guild_emojis(guild_id: ManagedGuildId, state: State) -> list[GuildEmoji]:
 	"""List a guild's custom emojis.
 
@@ -162,7 +162,7 @@ async def guild_emojis(guild_id: ManagedGuildId, state: State) -> list[GuildEmoj
 	return await state.access.guild_emojis(guild_id)
 
 
-@router.post("/users/lookup")
+@dashboard.post("/users/lookup")
 async def lookup_users(body: UserLookup, _session: CurrentSession, state: State) -> list[DashboardUser]:
 	"""Resolve up to 100 Discord user IDs to usernames and avatars, cached in Redis.
 

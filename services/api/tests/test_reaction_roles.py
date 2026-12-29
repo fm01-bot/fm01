@@ -80,14 +80,6 @@ def discord(api):
 	return fake
 
 
-async def sign_in(api) -> dict[str, str]:
-	response = await api.client.post(
-		"/dashboard/auth/exchange", json={"code": "code", "redirect_uri": "https://dashboard.example/callback"}
-	)
-	assert response.status_code == 200, response.text
-	return {"Authorization": f"Bearer {response.json()['token']}"}
-
-
 async def create(api, body: dict) -> dict:
 	response = await api.client.post(PANELS, json=body, headers=api.internal)
 	assert response.status_code == 201, response.text
@@ -288,7 +280,7 @@ async def test_deleting_a_panel_is_announced(api, events):
 
 
 async def test_manager_creates_lists_replaces_and_deletes_a_panel(api, discord, events):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	created = await api.client.post(DASHBOARD, json=select(), headers=auth)
 	listed = await api.client.get(DASHBOARD, headers=auth)
@@ -304,7 +296,7 @@ async def test_manager_creates_lists_replaces_and_deletes_a_panel(api, discord, 
 
 async def test_manager_needs_manage_roles(api, discord):
 	discord.guilds["access"][0]["permissions"] = str(MANAGE_GUILD)
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	listed = await api.client.get(DASHBOARD, headers=auth)
 	created = await api.client.post(DASHBOARD, json=reactions(), headers=auth)
@@ -320,7 +312,7 @@ async def test_manager_needs_manage_roles(api, discord):
 	ids=["@everyone", "managed", "the user's top role", "the bot's top role", "above the bot", "unknown"],
 )
 async def test_manager_cannot_hand_out_roles_they_or_the_bot_cannot_manage(api, discord, events, role_id):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	body = select(options=[{"role_id": str(RED)}, {"role_id": str(role_id)}])
 
 	response = await api.client.post(DASHBOARD, json=body, headers=auth)
@@ -333,7 +325,7 @@ async def test_manager_cannot_hand_out_roles_they_or_the_bot_cannot_manage(api, 
 async def test_the_owner_may_hand_out_roles_above_their_own_but_still_below_the_bot(api, discord):
 	discord.users["access"]["id"] = str(OWNER)
 	discord.guilds["access"][0]["owner"] = True
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	allowed = await api.client.post(DASHBOARD, json=select(options=[{"role_id": str(USER_TOP)}]), headers=auth)
 	refused = await api.client.post(DASHBOARD, json=select("other", options=[{"role_id": str(BOT_TOP)}]), headers=auth)
@@ -351,7 +343,7 @@ async def test_the_owner_may_hand_out_roles_above_their_own_but_still_below_the_
 	],
 )
 async def test_manager_cannot_use_a_channel_or_emoji_the_guild_does_not_have(api, discord, overrides, code):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	response = await api.client.post(DASHBOARD, json=reactions(**overrides), headers=auth)
 
@@ -360,7 +352,7 @@ async def test_manager_cannot_use_a_channel_or_emoji_the_guild_does_not_have(api
 
 
 async def test_manager_may_use_a_guild_emoji(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	response = await api.client.post(
 		DASHBOARD, json=reactions(options=[{"role_id": str(RED), "emoji": str(EMOJI)}]), headers=auth

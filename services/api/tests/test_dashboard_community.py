@@ -1,3 +1,5 @@
+"""Dashboard API: leveling, alerts, the shop, and moderation, with the role hierarchy enforced."""
+
 from __future__ import annotations
 
 import datetime
@@ -68,14 +70,6 @@ def discord(api):
 	return fake
 
 
-async def _sign_in(api) -> dict[str, str]:
-	response = await api.client.post(
-		"/dashboard/auth/exchange", json={"code": "code", "redirect_uri": "https://dashboard.example/callback"}
-	)
-	assert response.status_code == 200, response.text
-	return {"Authorization": f"Bearer {response.json()['token']}"}
-
-
 async def _create_case(api, case_id: int, guild_id: int = GUILD, **fields) -> dict:
 	payload = {
 		"case_id": str(case_id),
@@ -98,7 +92,7 @@ async def test_dashboard_endpoints_require_session_and_guild_access(api, discord
 	unauth = await api.client.get(f"/dashboard/guilds/{GUILD}/settings/levels/config")
 	assert unauth.status_code == 401
 
-	headers = await _sign_in(api)
+	headers = await api.sign_in()
 	no_bot = await api.client.get(f"/dashboard/guilds/{NO_BOT_GUILD}/cases", headers=headers)
 	assert no_bot.status_code == 404
 
@@ -109,7 +103,7 @@ async def test_dashboard_endpoints_require_session_and_guild_access(api, discord
 
 
 async def test_level_config_roundtrip_channel_validation_and_rollback(api, discord, events):
-	headers = await _sign_in(api)
+	headers = await api.sign_in()
 	url = f"/dashboard/guilds/{GUILD}/settings/levels/config"
 
 	defaults = await api.client.get(url, headers=headers)
@@ -166,7 +160,7 @@ async def test_level_config_roundtrip_channel_validation_and_rollback(api, disco
 
 
 async def test_level_rewards_enforce_manage_roles_and_hierarchy(api, discord, events):
-	headers = await _sign_in(api)
+	headers = await api.sign_in()
 	url = f"/dashboard/guilds/{GUILD}/settings/levels/rewards"
 
 	for bad_role in (GUILD, MANAGED, USER_TOP, BOT_TOP, ABOVE_BOT, 12345):
@@ -209,7 +203,7 @@ async def test_level_rewards_enforce_manage_roles_and_hierarchy(api, discord, ev
 
 	discord.users["access"]["id"] = str(OWNER)
 	discord.guilds["access"][0]["owner"] = True
-	owner_headers = await _sign_in(api)
+	owner_headers = await api.sign_in()
 	assert (
 		await api.client.post(url, json={"level": 10, "role_id": str(USER_TOP)}, headers=owner_headers)
 	).status_code == 204
@@ -219,7 +213,7 @@ async def test_level_rewards_enforce_manage_roles_and_hierarchy(api, discord, ev
 
 
 async def test_level_overrides_and_leaderboard(api, discord, events):
-	headers = await _sign_in(api)
+	headers = await api.sign_in()
 	overrides_url = f"/dashboard/guilds/{GUILD}/settings/levels/overrides"
 
 	assert (await api.client.get(overrides_url, headers=headers)).json() == {"channels": [], "roles": []}
@@ -261,7 +255,7 @@ async def test_level_overrides_and_leaderboard(api, discord, events):
 
 
 async def test_alerts_crud_validation_and_isolation(api, discord):
-	headers = await _sign_in(api)
+	headers = await api.sign_in()
 	url = f"/dashboard/guilds/{GUILD}/settings/alerts/items"
 	other_url = f"/dashboard/guilds/{OTHER_GUILD}/settings/alerts/items"
 
@@ -327,7 +321,7 @@ async def test_alerts_crud_validation_and_isolation(api, discord):
 
 
 async def test_shop_crud_enforces_manage_roles_hierarchy_and_creator(api, discord):
-	headers = await _sign_in(api)
+	headers = await api.sign_in()
 	url = f"/dashboard/guilds/{GUILD}/settings/shop/items"
 
 	assert (await api.client.get(url, headers=headers)).json() == []
@@ -386,7 +380,7 @@ async def test_shop_crud_enforces_manage_roles_hierarchy_and_creator(api, discor
 
 
 async def test_moderation_retention_cases_and_temp_roles(api, discord, events):
-	headers = await _sign_in(api)
+	headers = await api.sign_in()
 	retention_url = f"/dashboard/guilds/{GUILD}/settings/case-retention/config"
 
 	assert (await api.client.get(retention_url, headers=headers)).json() == {"retention": "keep"}

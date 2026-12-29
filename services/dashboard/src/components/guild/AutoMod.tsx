@@ -37,7 +37,7 @@ import {
   type AutoModSettings,
 } from "@/lib/automod";
 import type { FeatureUpdate } from "@/lib/api";
-import type { MemberSummary } from "@/lib/dev-preview";
+import type { MemberSummary } from "@/lib/members";
 import { changed } from "@/lib/equal";
 import type { AutoModOps } from "@/lib/guild-actions";
 import type { Dictionary } from "@/lib/i18n";

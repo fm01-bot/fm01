@@ -37,6 +37,7 @@
   "private": true,
   "scripts": {
     "build": "next build",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm check:l10n",
     "check:l10n": "node scripts/check-localization.mjs",
     "dev": "next dev -p 3007",
     "lint": "eslint",

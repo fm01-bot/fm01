@@ -1,4 +1,4 @@
-"""Regression tests for the 0.12.1 bug fixes."""
+"""Tests for bugs that were fixed once and must not come back, across cogs."""
 
 from __future__ import annotations
 
@@ -12,7 +12,8 @@ import discord
 import yaml
 from cogs.afk import AFK
 from cogs.automod import AutoMod, AutoModConfig
-from cogs.log import LogConfig, Logging
+from cogs.log import Logging
+from cogs.log.settings import LogConfig
 from cogs.mod import Ban, Cases, CaseStore, Moderation, Mute
 from cogs.say import Say
 from core.clustering import LocalEventBus

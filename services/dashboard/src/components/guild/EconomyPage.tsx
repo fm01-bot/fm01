@@ -27,7 +27,7 @@ import {
   type UnsavedCopy,
 } from "@/components/ui";
 import { useMembers } from "@/components/guild/useMembers";
-import type { MemberSummary } from "@/lib/dev-preview";
+import type { MemberSummary } from "@/lib/members";
 import { isEqual } from "@/lib/equal";
 import { adjustBalanceAction, lookupBalanceAction, saveEconomyShopAction } from "@/lib/guild-actions";
 import { formatNumber } from "@/lib/guilds";

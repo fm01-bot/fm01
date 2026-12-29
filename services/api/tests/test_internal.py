@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
+from app.main import DOMAINS
 
 pytestmark = pytest.mark.db
 
@@ -76,3 +79,12 @@ async def test_snowflake_path_parameters_must_be_digits(api):
 	response = await api.client.get("/internal/guilds/abc/settings/prefix", headers=api.internal)
 	assert response.status_code == 422
 	assert response.json()["code"] == "invalid_request"
+
+
+def test_every_domain_is_registered():
+	"""A domain whose routes aren't in `DOMAINS` answers 404 to everything."""
+	app_dir = Path(__file__).resolve().parent.parent / "app"
+
+	on_disk = {f"app.{path.parent.name}.routes" for path in app_dir.glob("*/routes.py")}
+
+	assert {routes.__name__ for routes in DOMAINS} == on_disk

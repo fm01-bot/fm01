@@ -2,7 +2,8 @@ import "server-only";
 import type { components } from "@fm01/api";
 import { quoteLargeSnowflakeInts, type AutoModFeature } from "@/lib/automod";
 import { API_URL } from "@/lib/config";
-import { devPreviewRequest, getKnownMembers, isDevPreviewSession, type MemberSummary } from "@/lib/dev-preview";
+import { devPreviewRequest, getKnownMembers, isDevPreviewSession } from "@/lib/dev-preview";
+import type { MemberSummary } from "@/lib/members";
 import { ApiError } from "@/lib/errors";
 import { isSnowflake } from "@/lib/guilds";
 

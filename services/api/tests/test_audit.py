@@ -50,12 +50,6 @@ def discord(api: Api):
 	return fake
 
 
-async def sign_in(api: Api) -> dict[str, str]:
-	response = await api.client.post("/dashboard/auth/exchange", json={"code": "code", "redirect_uri": REDIRECT})
-	assert response.status_code == 200, response.text
-	return {"Authorization": f"Bearer {response.json()['token']}"}
-
-
 def internal_headers(api: Api, actor_id: int | None = None) -> dict[str, str]:
 	if actor_id is None:
 		return api.internal
@@ -133,7 +127,7 @@ async def test_automated_write_clears_updated_by_while_preserving_created_by(api
 
 
 async def test_dashboard_writes_stamp_session_user_id(api: Api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	prefix_res = await api.client.put(
 		f"/dashboard/guilds/{GUILD}/settings/prefix",
@@ -212,7 +206,7 @@ async def test_dashboard_writes_stamp_session_user_id(api: Api, discord):
 
 
 async def test_get_prefix_on_existing_guild_does_not_bump_updated_at_or_updated_by(api: Api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	put_res = await api.client.put(
 		f"/internal/guilds/{GUILD}/settings/prefix",
 		json={"prefix": "!", "mention": True},
@@ -274,7 +268,7 @@ async def test_get_prefix_on_existing_guild_does_not_bump_updated_at_or_updated_
 
 
 async def test_empty_patch_via_upsert_does_not_bump_updated_at_or_updated_by(api: Api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	tickets_url = f"/internal/guilds/{GUILD}/settings/tickets"
 
 	first = await api.client.patch(tickets_url, json={"max_tickets": 3}, headers=internal_headers(api, ACTOR_A))

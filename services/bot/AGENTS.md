@@ -9,7 +9,7 @@ This document defines architectural standards, technical conventions, and operat
 - **Runtime**: Python `>=3.12,<3.14`
 - **Package & Environment Manager**: `uv`
 - **Core Framework**: `discord.py >=2.3.2`, `discord-localization >=1.1.5`
-- **Data & Storage**: the backend API (`services/api/`) through the API client (`core/api.py`), which owns PostgreSQL; the bot has no database connection. Redis 7 (`redis-py`)
+- **Data & Storage**: the backend API (`services/api/`) through the API client (`core/api/`), which owns PostgreSQL; the bot has no database connection. Redis 7 (`redis-py`)
 - **Wire models**: package `api` (`shared/schemas/api/`, a uv path dependency), Pydantic v2
 - **Media & Voice**: Lavalink v4 (`wavelink >=3.5.2`), Pillow (`pillow >=11.3.0`)
 - **Code Quality**:
@@ -29,25 +29,27 @@ This document defines architectural standards, technical conventions, and operat
 ├── cogs/                 # Modular command sets and event listeners (extensions)
 │   └── config_subcommands/ # Modular CLI dispatchers for the ?!config command tree
 ├── core/                 # Framework core, custom abstractions, and clustering
+│   ├── api/              # The API client, one module per domain
 │   └── clustering/       # Distributed shard coordination, Redis event bus, state stores
 ├── helpers/              # Cross-module utility functions and algorithmic helpers
-├── localization/         # User-facing message templates (JSON format)
-├── slash_localization/   # Slash command metadata (command names, param descriptions)
-├── tests/                # Automated pytest test suites and mocking fixtures
+├── tests/                # Pytest suites; helpers in support.py, API client fakes in fake_api.py
 ├── pyproject.toml        # Project dependencies, tool settings, and metadata
 └── main.py               # Bot entry point and runtime initializer
 ```
+
+Texts live outside this folder: responses in `shared/localization/responses/`, slash command names and descriptions in `shared/localization/slash_commands/`.
 
 ### Module Breakdown
 
 #### `core/` (Foundational Abstractions)
 
-- `api.py` (`ApiClient`): The API client, the bot's typed wrapper around the Internal API, one attribute per domain (`bot.api.economy`, `settings`, `bear_trap`, `starboard`, `reaction_roles`, `suggestions`, `greetings`, `automod`, `autorole`, `log`, `cases`, `tickets`, `levels`, `afk`, `snapshots`, `shop`, `giveaways`, `alerts`, `blacklist`). Methods that look something up return `None` for `not_found`. Maps API error codes back to exceptions (`InsufficientFunds`, `ValueError`) and transport failures to `ApiUnavailable`, which the global error handler answers with `errors.api_unavailable`.
+- `api/` (`ApiClient`): The API client, the bot's typed wrapper around the Internal API, one module and one attribute per domain (`core/api/economy.py` is `bot.api.economy`; the full list is `ApiClient.__init__` in `api/client.py`). To add a domain, add its module and one line there. `api/errors.py` has the exceptions, `api/actor.py` the acting user sent with each request. Methods that look something up return `None` for `not_found`. Maps API error codes back to exceptions (`InsufficientFunds`, `ValueError`) and transport failures to `ApiUnavailable`, which the global error handler answers with `errors.api_unavailable`.
 - `blacklist.py` (`Blacklist`, `Blacklisted`): The blacklist cached from the API (`bot.blacklist`), kept current by `BLACKLIST_CHANGED` events and enforced as a global bot check.
-- `bot.py` (`Bot`): Subclasses `commands.AutoShardedBot`. Manages the API client (`self.api`), prefix cache, clustering coordinator, event bus, message logging buffer, and global error handling.
+- `bot.py` (`Bot`): Subclasses `commands.AutoShardedBot`. Manages the API client (`self.api`), prefix cache, clustering coordinator, event bus, and message logging buffer. Cogs load by themselves: every module or package in `cogs/` is discovered (`discover_cogs`).
+- `errors.py` (`handle_error`): What a failed command answers, and how unexpected errors are reported (Sentry or the log webhook).
 - `context.py` (`Context`): Subclasses `commands.Context`. Overrides `send()` to automatically intercept localization keys and format variables via `CustomResponse`.
 - `hybrid.py` (`command`, `group`, `HybridCommand`, `HybridGroup`): Custom command decorators automatically linking commands to the slash command localization tree.
-- `slash_localization.py` (`SlashCommandLocalizer`): Subclasses `app_commands.Translator` to dynamically translate slash command names and descriptions from `slash_localization/`.
+- `slash_localization.py` (`SlashCommandLocalizer`): Subclasses `app_commands.Translator` to dynamically translate slash command names and descriptions from `shared/localization/slash_commands/`.
 - `argument.py` & `command.py`: Serialization helpers converting Discord contexts/commands for formatted messages.
 - `config.py` (`Config`): Runtime configuration parser loading `config.yml`.
 - `settings.py` (`GuildSettings`, `GuildSetting`): Cached per-guild settings with cross-instance invalidation. Register feature settings here instead of keeping a cog-level cache. Every setting is stored behind the API and registered with `add_remote`; the API announces its changes, so the bot doesn't.
@@ -78,11 +80,12 @@ Dataclasses decorated with `@dataclass(slots=True)` that wrap Discord objects (e
 - `bear_trap.py`: The bear trap: soft-bans members who post in the trap channel and keeps the trap message (with its kick counter) in step with the `bear_trap` setting behind the API (`bot.api.bear_trap`).
 - `config.py` & `config_subcommands/`: Hierarchical CLI server settings management (`automod`, `autorole`, `beartrap`, `join`, `leave`, `level`, `log`, `prefix`, `reactionroles`, `starboard`, `suggestions`, `ticket`).
 - `economy.py`: Virtual economy commands and the shop. Balances go through the Ledger in the API (`bot.api.economy`), the shop's items through `bot.api.shop`.
+- `games/`: Games with buttons, one module each (`blackjack`, `rps`, `tictactoe`, `hangman`); `layout.py` has what they share, `__init__.py` the commands.
 - `help.py`: Dynamic help system subclassing `commands.HelpCommand` with paginated views.
 - `info.py`: Server, user, role, and bot diagnostic inspection commands.
 - `join_leave.py`: Welcome/leave announcement handlers and autorole assignment.
 - `level.py`: Message XP awarding, rank card generator (`?!level`), leaderboards (`?!levels`), and level role rewards.
-- `log.py`: Server event audit logger (message edits/deletions, member changes, channel updates). `LogSettings` is the log configuration guild setting; the config commands use it too.
+- `log/`: Server event logger (message edits/deletions, member changes, channel updates). `settings.py` has `LogSettings`, the log configuration guild setting, which the config commands use too; `audit.py` reads Discord's audit log.
 - `mod/`: Moderation command suite (`ban`, `kick`, `mute`, `warn`, `slowmode`, `purge`, `case`). `mod/cases.py` is the Case module: `CaseStore` opens, closes and expires cases through `bot.api.cases`. `Softban` has no command; the bear trap opens it.
 - `reaction_roles.py`: Reaction role panels: posts, edits, moves and deletes each panel message to match the `reaction_roles` setting, grants roles from reactions and from the select menu (`PanelSelect`, a `DynamicItem` keyed by the panel name). Panels are written through `bot.api.reaction_roles`.
 - `say.py`: Echo and Minecraft achievement message generators.
@@ -113,13 +116,13 @@ Dataclasses decorated with `@dataclass(slots=True)` that wrap Discord objects (e
 ### 2. Localization First
 
 - **Zero Hardcoded Strings**: Never hardcode user-facing text, error messages, or default strings in Python files.
-- **Message Responses**: Call `ctx.send("path.to.key", **kwargs)` using dot notation. Strings must be placed in `localization/en.l10n.json`.
-- **Slash Command Metadata**: Slash command names and descriptions must be registered in `slash_localization/en.l10n.json`:
+- **Message Responses**: Call `ctx.send("path.to.key", **kwargs)` using dot notation. Strings must be placed in `shared/localization/responses/en.l10n.json`.
+- **Slash Command Metadata**: Slash command names and descriptions must be registered in `shared/localization/slash_commands/en.l10n.json`:
   - Command Name: `<command>-name`
   - Command Description: `<command>-desc`
   - Parameter Name: `<command>-args-<parameter>-name`
   - Parameter Description: `<command>-args-<parameter>-desc`
-- **English-Only Policy**: Add or modify only English (`en`) localizations. Non-English localizations are managed through Crowdin; do not generate AI translations in other languages.
+- **English-Only Policy**: Add or modify only English (`en`) localizations. Non-English localizations are managed through Weblate; do not generate AI translations in other languages.
 
 ### 3. Argument Passing & Formatting
 
@@ -129,13 +132,13 @@ Dataclasses decorated with `@dataclass(slots=True)` that wrap Discord objects (e
 ### 4. Helper Scope
 
 - Only place utilities in `helpers/` if they are reused across multiple cogs or core subsystems.
-- Cog-specific models or helper functions must remain within their respective cog file.
+- Cog-specific models or helper functions stay with their cog. When one file holds several separate parts, make the cog a package (`cogs/games/`, `cogs/log/`) with the cog class in `__init__.py`.
 
 ### 5. Data Access, Schema & Migrations
 
 - All data is reached through `self.bot.api`. The bot has no database connection; never add one.
 - New data: add its store and Internal API routes in `services/api/` (see its `AGENTS.md`), the wire models in `shared/schemas/`, then the matching methods on the API client.
-- Tests fake the API client (`tests/fake_api.py` holds in-memory fakes that behave like the API); the API's own tests cover the queries against PostgreSQL.
+- Tests fake the API client (`tests/fake_api.py` holds in-memory fakes that behave like the API); the API's own tests cover the queries against PostgreSQL. `tests/support.py` has `make_config`, `run_config` (runs a `?!config` line) and `settle`; the `stand_in` fixture is an HTTP server for testing the API client itself.
 - The bot never runs migrations. Schema changes go in `services/migrations/` (see its `AGENTS.md`); the `migrations` Compose service applies them before the bot starts.
 - Never assume a schema change exists in the bot itself. Reference only tables and columns that the migrations service has already shipped.
 
@@ -151,7 +154,7 @@ Dataclasses decorated with `@dataclass(slots=True)` that wrap Discord objects (e
 
 ## 4. Mandatory Verification Pipeline
 
-Before completing any task, running checks is mandatory. Execute the following commands in order (`just check` runs all four, for the API and the bot):
+Before completing any task, running checks is mandatory. Execute the following commands in order (`just check-python bot` runs all four):
 
 ```bash
 # 1. Check code formatting (must produce zero diffs)

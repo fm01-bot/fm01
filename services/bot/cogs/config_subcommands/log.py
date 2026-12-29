@@ -3,8 +3,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import discord
-from cogs.log import LOG_MODULES, LogSettings
+from cogs.log.settings import LogSettings
 from helpers.cli_parser import CLINode, CLIParseError
+
+from api import LOG_MODULES
 
 from .helpers import resolve_channel
 

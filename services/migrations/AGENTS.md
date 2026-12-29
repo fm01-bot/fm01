@@ -31,7 +31,7 @@ Guidelines for AI agents and tools working on the fm01 database migrations servi
 - Every revision must be backward-compatible with the API and bot releases currently running. Add columns and tables first; drop or rename them in a later release, after the old bot code is gone.
 - Test locally before submitting: `uv run alembic upgrade head`, `uv run alembic downgrade -1`, `uv run alembic upgrade head`.
 - Generate revisions with `uv run alembic revision -m "short_description"`.
-- Keep the pipeline green: `uv run ruff format --check .`, `uv run ruff check .` and `uv run pytest`.
+- Keep the pipeline green: `just check-migrations` runs Ruff and the tests, as CI does.
 - Tests in `tests/` cover the migration chain only (single head, complete revisions, upgrade and downgrade round trip). They run against a throwaway PostgreSQL 16 container, need Docker, and must not import bot or API code. Integration tests for the whole stack belong elsewhere.
 
 ## 4. Operational Directives

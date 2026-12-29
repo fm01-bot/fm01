@@ -20,7 +20,7 @@ REDIRECT = "https://dashboard.example/callback"
 @pytest.fixture
 def discord(api):
 	fake = api.discord
-	fake.codes["good-code"] = "access-1"
+	fake.codes["code"] = "access-1"
 	fake.users["access-1"] = {"id": str(USER_ID), "username": "alice", "global_name": "Alice", "avatar": None}
 	fake.guilds["access-1"] = [
 		{"id": str(OWNED), "name": "Owned", "icon": None, "owner": True, "permissions": "0"},
@@ -32,12 +32,6 @@ def discord(api):
 	return fake
 
 
-async def sign_in(api) -> dict[str, str]:
-	response = await api.client.post("/dashboard/auth/exchange", json={"code": "good-code", "redirect_uri": REDIRECT})
-	assert response.status_code == 200, response.text
-	return {"Authorization": f"Bearer {response.json()['token']}"}
-
-
 def test_guild_manager_rule():
 	assert is_guild_manager({"owner": True, "permissions": "0"})
 	assert is_guild_manager({"owner": False, "permissions": str(ADMINISTRATOR)})
@@ -46,7 +40,7 @@ def test_guild_manager_rule():
 
 
 async def test_exchange_creates_a_session_storing_only_the_salted_hash(api, discord):
-	response = await api.client.post("/dashboard/auth/exchange", json={"code": "good-code", "redirect_uri": REDIRECT})
+	response = await api.client.post("/dashboard/auth/exchange", json={"code": "code", "redirect_uri": REDIRECT})
 
 	body = response.json()
 	assert body["user"] == {"id": str(USER_ID), "username": "alice", "global_name": "Alice", "avatar": None}
@@ -60,7 +54,7 @@ async def test_exchange_creates_a_session_storing_only_the_salted_hash(api, disc
 
 
 async def test_wrong_secret_for_a_real_session_is_unauthorized(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	session_id = auth["Authorization"].removeprefix("Bearer ").split(".")[0]
 
 	for token in (f"{session_id}.wrong", session_id, f"{session_id}."):
@@ -76,7 +70,7 @@ async def test_bad_code_is_unauthorized(api, discord):
 async def test_missing_guilds_scope_is_refused_and_revoked(api, discord):
 	discord.scope = "identify"
 
-	response = await api.client.post("/dashboard/auth/exchange", json={"code": "good-code", "redirect_uri": REDIRECT})
+	response = await api.client.post("/dashboard/auth/exchange", json={"code": "code", "redirect_uri": REDIRECT})
 
 	assert response.status_code == 403
 	assert discord.revoked == ["access-1"]
@@ -84,7 +78,7 @@ async def test_missing_guilds_scope_is_refused_and_revoked(api, discord):
 
 
 async def test_me_and_logout(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	assert (await api.client.get("/dashboard/me", headers=auth)).json()["username"] == "alice"
 	assert (await api.client.post("/dashboard/auth/logout", headers=auth)).status_code == 204
@@ -92,14 +86,14 @@ async def test_me_and_logout(api, discord):
 
 
 async def test_expired_sessions_are_rejected(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	await api.db.execute("UPDATE dashboard_sessions SET expires_at = now() - interval '1 second'")
 
 	assert (await api.client.get("/dashboard/me", headers=auth)).status_code == 401
 
 
 async def test_guilds_lists_only_managed_guilds(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	guilds = (await api.client.get("/dashboard/guilds", headers=auth)).json()
 
@@ -107,7 +101,7 @@ async def test_guilds_lists_only_managed_guilds(api, discord):
 
 
 async def test_guilds_say_whether_the_bot_is_in_them(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	await api.redis.sadd("fm01:bot:guilds", str(OWNED), str(MANAGED))
 
 	guilds = (await api.client.get("/dashboard/guilds", headers=auth)).json()
@@ -116,7 +110,7 @@ async def test_guilds_say_whether_the_bot_is_in_them(api, discord):
 
 
 async def test_manager_changes_prefix_and_the_bot_is_told(api, discord, events):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	response = await api.client.put(
 		f"/dashboard/guilds/{MANAGED}/settings/prefix", json={"prefix": "$", "mention": True}, headers=auth
@@ -130,7 +124,7 @@ async def test_manager_changes_prefix_and_the_bot_is_told(api, discord, events):
 
 
 async def test_non_manager_is_forbidden(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	response = await api.client.put(f"/dashboard/guilds/{MEMBER}/settings/locale", json={"locale": "hu"}, headers=auth)
 
@@ -139,7 +133,7 @@ async def test_non_manager_is_forbidden(api, discord):
 
 
 async def test_guild_without_the_bot_is_not_found(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	response = await api.client.get(f"/dashboard/guilds/{NO_BOT}/settings/locale", headers=auth)
 
@@ -147,7 +141,7 @@ async def test_guild_without_the_bot_is_not_found(api, discord):
 
 
 async def test_manager_check_is_cached(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	for _ in range(3):
 		await api.client.get(f"/dashboard/guilds/{OWNED}/settings/prefix", headers=auth)
 
@@ -156,7 +150,7 @@ async def test_manager_check_is_cached(api, discord):
 
 
 async def test_expired_discord_token_is_refreshed(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	await api.db.execute("UPDATE dashboard_sessions SET discord_expires_at = now() - interval '1 second'")
 
 	response = await api.client.get("/dashboard/guilds", headers=auth)
@@ -167,7 +161,7 @@ async def test_expired_discord_token_is_refreshed(api, discord):
 
 
 async def test_concurrent_requests_refresh_the_discord_token_once(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	await api.db.execute("UPDATE dashboard_sessions SET discord_expires_at = now() - interval '1 second'")
 
 	responses = await asyncio.gather(*(api.client.get("/dashboard/guilds", headers=auth) for _ in range(3)))
@@ -179,7 +173,7 @@ async def test_concurrent_requests_refresh_the_discord_token_once(api, discord):
 
 
 async def test_concurrent_guild_requests_coalesce_discord_checks(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	responses = await asyncio.gather(
 		*(api.client.get(f"/dashboard/guilds/{OWNED}/settings/prefix", headers=auth) for _ in range(6))
@@ -199,7 +193,7 @@ async def test_sign_in_is_off_without_oauth_credentials(api, discord):
 	app_state = api.client._transport.app.state.fm01  # type: ignore[attr-defined]
 	object.__setattr__(app_state, "config", dataclasses.replace(app_state.config, discord_client_secret=None))
 
-	response = await api.client.post("/dashboard/auth/exchange", json={"code": "good-code", "redirect_uri": REDIRECT})
+	response = await api.client.post("/dashboard/auth/exchange", json={"code": "code", "redirect_uri": REDIRECT})
 
 	assert response.status_code == 404
 	assert discord.calls == []
@@ -208,7 +202,7 @@ async def test_sign_in_is_off_without_oauth_credentials(api, discord):
 async def test_dashboard_log_settings_roundtrip(api, discord):
 	discord.channels[555] = {"id": "555", "guild_id": str(OWNED), "name": "logs", "type": 0}
 	discord.channels[777] = {"id": "777", "guild_id": str(OWNED), "name": "excluded", "type": 0}
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	r = await api.client.patch(
 		f"/dashboard/guilds/{OWNED}/settings/log/config",
 		headers=auth,
@@ -231,7 +225,7 @@ async def test_dashboard_log_settings_roundtrip(api, discord):
 async def test_user_lookup_fetches_uncached_and_caches_hits_and_misses(api, discord):
 	discord.users_by_id[1001] = {"id": "1001", "username": "lumi", "global_name": "Lumi", "avatar": "hash_lumi"}
 	discord.users_by_id[1002] = {"id": "1002", "username": "alex", "global_name": None, "avatar": None}
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	# Unauthenticated requests are rejected.
 	assert (await api.client.post("/dashboard/users/lookup", json={"user_ids": ["1001"]})).status_code == 401
