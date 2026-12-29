@@ -27,5 +27,5 @@ Project rules live in `AGENTS.md` files (imported above, plus one per service). 
 
 - Commits use Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`). Work happens on feature branches; PRs target `main` and follow `.github/PULL_REQUEST_TEMPLATE.md`.
 - Pre-commit hooks (`prek.toml`) run ruff and reformat JSON (`pretty-format-json --no-ensure-ascii`). Expect localization JSON files to be rewritten on commit.
-- CI is per service: `.github/workflows/bot-*.yml` and `website-ci.yml`. The website job also runs on `shared/localization/**` changes, since the site references bot responses by exact key.
+- CI is per service: `.github/workflows/bot-*.yml`, `api-ci.yml`, `dashboard-ci.yml` and `website-ci.yml`. The dashboard job also runs on API and shared schema changes, since its types are generated from the API. The website job also runs on `shared/localization/**` changes, since the site references bot responses by exact key.
 - Never commit `config.yml`, `.env`, or certificates.
