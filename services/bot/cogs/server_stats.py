@@ -59,8 +59,6 @@ def compute_metric(guild: discord.Guild, metric: StatsMetric) -> int:
 			return sum(1 for m in guild.members if not m.bot)
 		case "bots":
 			return sum(1 for m in guild.members if m.bot)
-		case "online":
-			return sum(1 for m in guild.members if m.status != discord.Status.offline)
 		case "roles":
 			return len(guild.roles)
 		case "channels":

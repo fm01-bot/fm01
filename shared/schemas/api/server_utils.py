@@ -30,7 +30,7 @@ NAMEDAY_SETTING = "namedays"
 MAX_STATS_CHANNELS = 5
 MAX_USER_REMINDERS = 25
 
-StatsMetric = Literal["members", "humans", "bots", "online", "roles", "channels", "boosts"]
+StatsMetric = Literal["members", "humans", "bots", "roles", "channels", "boosts"]
 
 
 class StatsChannel(BaseModel):
