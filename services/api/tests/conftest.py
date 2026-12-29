@@ -6,8 +6,7 @@ import json
 import os
 import subprocess
 import sys
-from collections.abc import AsyncGenerator, AsyncIterator, Iterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -21,6 +20,7 @@ from app.db import create_pool
 from app.main import create_app
 from app.state import AppState, assemble
 from cryptography.fernet import Fernet
+from fastapi import FastAPI
 
 ROOT = Path(__file__).resolve().parent.parent
 MIGRATIONS_DIR = ROOT.parent / "migrations"
@@ -36,7 +36,10 @@ def postgres_dsn() -> Iterator[str]:
 	try:
 		from testcontainers.community.postgres import PostgresContainer
 
-		container = PostgresContainer("postgres:16-alpine", driver=None)
+		# Without fsync: the database is thrown away, so it needn't survive a crash.
+		container = PostgresContainer("postgres:16-alpine", driver=None).with_command(
+			"postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off"
+		)
 		container.start()
 	except Exception as exc:
 		if os.getenv("REQUIRE_DB_TESTS"):
@@ -64,9 +67,14 @@ async def db(postgres_dsn: str) -> AsyncIterator[asyncpg.Pool]:
 	tables = await pool.fetch(
 		"SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
 	)
-	if tables:
-		names = ", ".join(f'"{row["tablename"]}"' for row in tables)
-		await pool.execute(f"TRUNCATE {names} RESTART IDENTITY CASCADE")
+	# DELETE, not TRUNCATE, which takes over 100 ms on this many tables. This runs before every test.
+	deletes = "".join(f'DELETE FROM "{row["tablename"]}";' for row in tables)
+	async with pool.acquire() as conn, conn.transaction():
+		await conn.execute("SET LOCAL session_replication_role = replica")  # skips foreign key checks and triggers
+		await conn.execute(deletes)
+		await conn.execute(
+			"SELECT setval(format('%I.%I', schemaname, sequencename)::regclass, start_value, false) FROM pg_sequences"
+		)
 	try:
 		yield pool
 	finally:
@@ -229,8 +237,14 @@ class Api:
 		return {"Authorization": f"Bearer {INTERNAL_TOKEN}"}
 
 
+@pytest.fixture(scope="session")
+def app() -> FastAPI:
+	"""The app every test shares. Building it and its routes takes about a second, so `api` only swaps its state."""
+	return create_app()
+
+
 @pytest.fixture
-async def api(db: asyncpg.Pool) -> AsyncIterator[Api]:
+async def api(app: FastAPI, db: asyncpg.Pool) -> AsyncIterator[Api]:
 	redis = fakeredis.FakeAsyncRedis()
 	discord = FakeDiscord()
 	config = Settings(
@@ -243,17 +257,12 @@ async def api(db: asyncpg.Pool) -> AsyncIterator[Api]:
 		session_key=Fernet.generate_key().decode(),
 		status_sampler=False,  # tests sample by hand
 	)
-
-	@asynccontextmanager
-	async def state(cfg: Settings) -> AsyncGenerator[AppState]:
-		async with httpx.AsyncClient(transport=httpx.MockTransport(discord.handler)) as http:
-			yield assemble(cfg, db, redis, http)
-
-	app = create_app(config, state)
-	async with app.router.lifespan_context(app):
+	async with httpx.AsyncClient(transport=httpx.MockTransport(discord.handler)) as http:
+		state = app.state.fm01 = assemble(config, db, redis, http)
 		transport = httpx.ASGITransport(app=app)
 		async with httpx.AsyncClient(transport=transport, base_url="http://api") as client:
-			yield Api(client, db, redis, discord, app.state.fm01)
+			yield Api(client, db, redis, discord, state)
+	del app.state.fm01
 	await redis.aclose()
 
 

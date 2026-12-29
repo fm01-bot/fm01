@@ -24,7 +24,10 @@ def postgres_dsn() -> Iterator[str]:
 	try:
 		from testcontainers.community.postgres import PostgresContainer
 
-		container = PostgresContainer("postgres:16-alpine", driver=None)
+		# Without fsync: the database is thrown away, so it needn't survive a crash.
+		container = PostgresContainer("postgres:16-alpine", driver=None).with_command(
+			"postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off"
+		)
 		container.start()
 	except Exception as exc:
 		if os.getenv("REQUIRE_DB_TESTS"):
