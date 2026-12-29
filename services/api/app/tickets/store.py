@@ -29,6 +29,9 @@ _CONFIG_COLUMNS = {
 	"log_channel_id": "log_channel_id",
 	"support_role_id": "support_role_id",
 	"panel_channel_id": "panel_channel_id",
+	"panel_title": "panel_title",
+	"panel_description": "panel_description",
+	"panel_button": "panel_button",
 	"max_tickets": "max_tickets",
 	"dm_transcript": "dm_transcript",
 	"topic_min_length": "topic_min_length",
@@ -37,7 +40,8 @@ _CONFIG_COLUMNS = {
 	"description_max_length": "description_max_length",
 }
 """`TicketConfig` field -> ``ticket_config`` column."""
-_NULLABLE = frozenset({"category_id", "log_channel_id", "support_role_id", "panel_channel_id"})
+_SNOWFLAKES = frozenset({"category_id", "log_channel_id", "support_role_id", "panel_channel_id"})
+_NULLABLE = _SNOWFLAKES | {"panel_title", "panel_description", "panel_button"}
 
 _TICKET_COLUMNS = (
 	"id, guild_id, channel_id, user_id, title, description, is_archived, is_closed, created_at, closed_at, closed_by"
@@ -59,7 +63,7 @@ def _config(row: Mapping[str, Any]) -> TicketConfigState:
 		The configuration.
 	"""
 	values = {field: row[column] for field, column in _CONFIG_COLUMNS.items()}
-	for field in _NULLABLE:
+	for field in _SNOWFLAKES:
 		values[field] = snowflake(values[field])
 	return TicketConfigState(
 		**values,
@@ -130,7 +134,8 @@ class TicketStore:
 
 		Args:
 			guild_id: The guild.
-			changes: The changes. Only the fields set on it are written; ``None`` clears a channel or role.
+			changes: The changes. Only the fields set on it are written; ``None`` clears a channel, a role or a
+				panel text.
 			origin: The calling bot instance. ``None`` for the dashboard.
 
 		Returns:

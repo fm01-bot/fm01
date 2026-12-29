@@ -48,7 +48,7 @@ def ticket_config_setting(settings: GuildSettings, api: ApiClient, bot: Bot) -> 
 		# Not isinstance: AutoMod imports this module before the bot loads it as an extension, which runs the file again,
 		# so this `Ticket` may not be the loaded cog's class.
 		cog = cast("Ticket | None", bot.get_cog("Ticket"))
-		if cog is not None and config is not None and needs_reconcile(config):
+		if cog is not None and config is not None and cog.panel_outdated(guild_id, config):
 			cog.schedule_reconcile(guild_id)
 
 	return settings.add_remote(
@@ -71,6 +71,10 @@ def needs_reconcile(config: TicketConfigState) -> bool:
 		Whether the posted panel isn't where the configuration wants it.
 	"""
 	return config.panel_message_channel_id != _panel_channel(config)
+
+
+def _panel_text(config: TicketConfigState) -> tuple[str | None, str | None, str | None]:
+	return config.panel_title, config.panel_description, config.panel_button
 
 
 TICKET_OPEN_ID = "ticket:open"
@@ -271,6 +275,9 @@ class Ticket(commands.Cog, name="Ticket"):
 		self.bot = bot
 		self.config = ticket_config_setting(bot.settings, bot.api, bot)
 		self._panel_locks: defaultdict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
+		# shortcut: what each guild's panel last showed. Lost on restart, so every panel is edited once after one. Store it
+		# in the API if those edits hit the rate limits.
+		self._panel_texts: dict[int, tuple[str | None, str | None, str | None]] = {}
 		self._background: set[asyncio.Task[None]] = set()
 		self._create_locks: dict[tuple[int, int], asyncio.Lock] = {}
 		self._create_users: dict[tuple[int, int], int] = {}
@@ -281,12 +288,18 @@ class Ticket(commands.Cog, name="Ticket"):
 		self.bot.add_view(ArchivedTicketControlsView())
 		# The configurations may have been preloaded before this cog loaded (a reload), so catch up on what changed.
 		for guild_id, config in self.config.cache.items():
-			if config is not None and needs_reconcile(config):
+			if config is not None and self.panel_outdated(guild_id, config):
 				self.schedule_reconcile(guild_id)
 
 	async def cog_unload(self) -> None:
 		for task in self._background:
 			task.cancel()
+
+	def panel_outdated(self, guild_id: int, config: TicketConfigState) -> bool:
+		"""Whether the guild's ticket panel has to be posted, moved, deleted or edited."""
+		return needs_reconcile(config) or (
+			config.panel_message_id is not None and self._panel_texts.get(guild_id) != _panel_text(config)
+		)
 
 	def _spawn(self, coro: Awaitable[None]) -> None:
 		async def runner() -> None:
@@ -306,7 +319,8 @@ class Ticket(commands.Cog, name="Ticket"):
 			self._spawn(self.reconcile(guild_id))
 
 	async def reconcile(self, guild_id: int) -> None:
-		"""Make the ticket panel match the configuration: delete one that's in the wrong place, post a missing one.
+		"""Make the ticket panel match the configuration: delete one that's in the wrong place, post a missing one,
+		edit one whose text changed.
 
 		If the bot can't post in the panel's channel, it clears the channel, so the dashboard shows there is no panel.
 
@@ -319,7 +333,10 @@ class Ticket(commands.Cog, name="Ticket"):
 			return
 		async with self._panel_locks[guild_id]:
 			config = await self.config.get(guild_id)
-			if config is None or not needs_reconcile(config):
+			if config is None or not self.panel_outdated(guild_id, config):
+				return
+			if not needs_reconcile(config):
+				await self._edit_panel(guild, config)
 				return
 			if config.panel_message_id is not None:
 				# Recorded before deleting, so `on_raw_message_delete` doesn't take it for a panel deleted by hand.
@@ -328,10 +345,11 @@ class Ticket(commands.Cog, name="Ticket"):
 			channel_id = _panel_channel(config)
 			if channel_id is None:
 				return
-			message = await self._post_panel(guild, channel_id)
+			message = await self._post_panel(guild, channel_id, config)
 			if message is None:
 				await self._clear_panel_channel(guild_id)
 			else:
+				self._panel_texts[guild_id] = _panel_text(config)
 				await self._record_panel(guild_id, message)
 
 	async def _record_panel(self, guild_id: int, message: discord.Message | None) -> None:
@@ -352,19 +370,46 @@ class Ticket(commands.Cog, name="Ticket"):
 			except discord.HTTPException:
 				pass  # already gone, or no longer ours to delete
 
-	async def _post_panel(self, guild: discord.Guild, channel_id: int) -> discord.Message | None:
-		channel = guild.get_channel(channel_id)
-		if not isinstance(channel, discord.TextChannel):
-			logger.warning(f"Clearing the ticket panel channel in {guild.id}: no text channel {channel_id}")
-			return None
-		view = await self.create_launcher_view(guild)
-		payload = await self.bot.custom_response.get_message("ticket.panel", guild)
+	async def _edit_panel(self, guild: discord.Guild, config: TicketConfigState) -> None:
+		channel = guild.get_channel(config.panel_message_channel_id or 0)
+		if not isinstance(channel, discord.TextChannel) or config.panel_message_id is None:
+			return
+		self._panel_texts[guild.id] = _panel_text(config)
+		view = (await self._panel_message(guild, config)).get("view")
+		try:
+			await channel.get_partial_message(config.panel_message_id).edit(
+				view=view, allowed_mentions=discord.AllowedMentions.none()
+			)
+		except discord.NotFound:
+			await self._clear_panel_channel(guild.id)  # deleted by hand while the bot was offline
+		except discord.HTTPException:
+			logger.warning(f"Couldn't edit the ticket panel in {guild.id}", exc_info=True)
+
+	async def _panel_message(self, guild: discord.Guild, config: TicketConfigState) -> dict[str, Any]:
+		"""The panel's send arguments: the guild's own text, or the default one while it has none."""
+		view = await self.create_launcher_view(guild, config.panel_button)
+		if config.panel_title or config.panel_description:
+			parts = (f"# {config.panel_title}" if config.panel_title else None, config.panel_description)
+			body = "\n".join(part for part in parts if part)
+			payload = await self.bot.custom_response.get_message("ticket.custom_panel", guild, body=body)
+		else:
+			payload = await self.bot.custom_response.get_message("ticket.panel", guild)
 		kwargs: dict[str, Any] = {"content": str(payload)}
 		if isinstance(payload, dict):
 			kwargs = {k: v for k, v in payload.items() if k in VALID_SEND_KWARGS}
 		kwargs["view"] = self.bot.custom_response.merge_views(view, kwargs.get("view"))
+		kwargs["allowed_mentions"] = discord.AllowedMentions.none()
+		return kwargs
+
+	async def _post_panel(
+		self, guild: discord.Guild, channel_id: int, config: TicketConfigState
+	) -> discord.Message | None:
+		channel = guild.get_channel(channel_id)
+		if not isinstance(channel, discord.TextChannel):
+			logger.warning(f"Clearing the ticket panel channel in {guild.id}: no text channel {channel_id}")
+			return None
 		try:
-			return await channel.send(**kwargs)
+			return await channel.send(**await self._panel_message(guild, config))
 		except discord.HTTPException:
 			logger.warning(
 				f"Clearing the ticket panel channel in {guild.id}: can't post in {channel_id}", exc_info=True

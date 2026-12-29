@@ -5264,6 +5264,23 @@
         ]
       }
     },
+    "custom_panel": {
+      "components": [
+        {
+          "accent_color": 6656243,
+          "components": [
+            {
+              "content": "{body}",
+              "type": "text_display"
+            },
+            {
+              "type": "separator"
+            }
+          ],
+          "type": "container"
+        }
+      ]
+    },
     "dm": {
       "closed": {
         "content": "Your ticket in **{guild.name}** (#{channel_name}) has been closed. A transcript is attached below."

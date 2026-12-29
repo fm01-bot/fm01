@@ -554,6 +554,20 @@ async def test_ticket_panel_channel_and_the_bots_bookkeeping(api, discord, event
 	assert await events.drain() == [_dash_event("ticket")] * 3
 
 
+async def test_ticket_panel_text_is_stored_and_cleared(api, discord):
+	auth = await api.sign_in()
+	url = f"/dashboard/guilds/{GUILD}/settings/tickets/config"
+	text = {"panel_title": "Help desk", "panel_description": "Ask us.", "panel_button": "Ask"}
+
+	saved = (await api.client.patch(url, headers=auth, json=text)).json()
+	kept = (await api.client.patch(url, headers=auth, json={"panel_title": None})).json()
+	too_long = await api.client.patch(url, headers=auth, json={"panel_button": "x" * 81})
+
+	assert {key: saved[key] for key in text} == text
+	assert (kept["panel_title"], kept["panel_description"], kept["panel_button"]) == (None, "Ask us.", "Ask")
+	assert too_long.status_code == 422
+
+
 async def test_tickets_config_and_ticket_listing(api, discord, events):
 	auth = await api.sign_in()
 	cfg_url = f"/dashboard/guilds/{GUILD}/settings/tickets/config"

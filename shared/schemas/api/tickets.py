@@ -1,8 +1,9 @@
 """Support tickets and the guild's ticket configuration."""
 
 import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from api.snowflake import Snowflake
 
@@ -33,6 +34,11 @@ class TicketConfig(BaseModel):
 	support_role_id: Snowflake | None = None
 	panel_channel_id: Snowflake | None = None
 	"""The channel the bot keeps the ticket panel in: the message with the button that opens a ticket."""
+	panel_title: str | None = None
+	panel_description: str | None = None
+	"""The panel shows the guild's title and description, or the default text while neither is set."""
+	panel_button: str | None = None
+	"""The label of the panel's button. ``None`` for the default."""
 	max_tickets: int = 1
 	"""How many open tickets one member may have."""
 	dm_transcript: bool = True
@@ -61,13 +67,18 @@ class GuildTicketConfig(TicketConfigState):
 
 
 class TicketConfigUpdate(BaseModel):
-	"""Changes to a ticket configuration. Fields left out keep their value; ``null`` clears a channel or role."""
+	"""Changes to a ticket configuration. Fields left out keep their value; ``null`` clears a channel, a role or a panel text."""
 
 	enabled: bool | None = None
 	category_id: Snowflake | None = None
 	log_channel_id: Snowflake | None = None
 	support_role_id: Snowflake | None = None
 	panel_channel_id: Snowflake | None = None
+	panel_title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=256)] | None = None
+	panel_description: (
+		Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=3000)] | None
+	) = None
+	panel_button: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] | None = None
 	max_tickets: int | None = Field(default=None, ge=0)
 	dm_transcript: bool | None = None
 	topic_min_length: int | None = Field(default=None, ge=0, le=4000)

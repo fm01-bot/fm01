@@ -352,7 +352,7 @@ class FakeTickets:
 		fields = {
 			k: v
 			for k, v in changes.model_dump(exclude_unset=True).items()
-			if v is not None or k in ("category_id", "log_channel_id", "support_role_id", "panel_channel_id")
+			if v is not None or k.startswith("panel_") or k in ("category_id", "log_channel_id", "support_role_id")
 		}
 		# Validated, not copied: dumped IDs are strings, and the real client returns integers.
 		config = TicketConfigState.model_validate(self.configs.get(guild_id, TicketConfigState()).model_dump() | fields)

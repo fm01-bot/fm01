@@ -937,6 +937,7 @@ def panel(monkeypatch):
 	bot.settings = GuildSettings(bot.event_bus)
 	bot.debug = False
 	bot.custom_response = CustomResponse(bot)
+	bot.get_guild.return_value.id = GUILD
 	bot.get_guild.return_value.get_channel.side_effect = channels.get
 	cog = Ticket(bot)
 	bot.get_cog.return_value = cog
@@ -963,6 +964,33 @@ async def test_choosing_a_panel_channel_posts_the_panel_once(panel):
 	view = panel.channels[PANEL].send.await_args.kwargs["view"]
 	assert [item.custom_id for item in view.walk_children() if isinstance(item, discord.ui.Button)] == ["ticket:open"]
 	assert (config.panel_message_channel_id, config.panel_message_id) == (PANEL, PANEL * 100)
+
+
+async def test_changing_the_panel_text_edits_the_posted_panel(panel):
+	await panel.save(panel_channel_id=PANEL)
+	edit = panel.channels[PANEL].get_partial_message.return_value.edit = AsyncMock()
+
+	await panel.save(panel_title="Help desk", panel_description="Ask {us}.", panel_button="Ask")
+	await panel.save(max_tickets=3)
+
+	edit.assert_awaited_once()
+	items = list(edit.await_args_list[0].kwargs["view"].walk_children())
+	assert "# Help desk\nAsk {us}." in [i.content for i in items if isinstance(i, discord.ui.TextDisplay)]
+	assert [i.label for i in items if isinstance(i, discord.ui.Button)] == ["Ask"]
+	panel.channels[PANEL].send.assert_awaited_once()
+
+
+async def test_a_panel_deleted_while_the_bot_was_offline_clears_the_channel(panel):
+	panel.api.configs[GUILD] = TicketConfigState(
+		panel_channel_id=PANEL, panel_message_channel_id=PANEL, panel_message_id=5
+	)
+	gone = discord.NotFound(MagicMock(status=404, reason="x"), "x")
+	panel.channels[PANEL].get_partial_message.return_value.edit = AsyncMock(side_effect=gone)
+
+	await panel.cog.config.preload()
+	await panel.settle()
+
+	assert panel.api.configs[GUILD].panel_channel_id is None
 
 
 async def test_changing_the_panel_channel_moves_the_panel(panel):
