@@ -9,9 +9,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from core.blacklist import Blacklist, Blacklisted
 from core.bot import Bot
-from core.config import Config
 from core.context import Context
 from core.errors import handle_error
+from tests.support import make_config
 
 from api import BlacklistEntry, BlacklistKind
 
@@ -124,16 +124,7 @@ async def test_events_from_other_instances_update_the_cache(blacklist):
 
 @pytest.fixture
 def bot() -> Bot:
-	config = Config(
-		debug=False,
-		owner_ids=[OWNER],
-		modules=[],
-		log_channel_id=0,
-		allowed_contexts={"guild": True, "dm_channel": True, "private_channel": True},
-		allowed_installs={"guild": True, "user": True},
-		allowed_mentions={"everyone": False, "roles": False, "users": False},
-		emojis={},
-	)
+	config = make_config(owner_ids=[OWNER], modules=[], log_channel_id=0)
 	return Bot(config=config)
 
 

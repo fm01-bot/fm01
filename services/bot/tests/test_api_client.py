@@ -2,56 +2,12 @@
 
 from __future__ import annotations
 
-import json
-from collections.abc import AsyncIterator
-from typing import Any
-
 import pytest
-from aiohttp import web
-from aiohttp.test_utils import TestServer
 from core.api import ApiClient, ApiError, ApiUnavailable, InsufficientFunds, SuggestionClosed, SuggestionsDisabled
 
 from api import Balance, Prefix, Vote
 
 BIG = 1234567890123456789  # loses precision as a JavaScript number
-
-
-class StandIn:
-	"""Records requests and answers with whatever the test queued."""
-
-	def __init__(self) -> None:
-		self.requests: list[dict[str, Any]] = []
-		self.status = 200
-		self.body: Any = {}
-
-	async def handle(self, request: web.Request) -> web.Response:
-		self.requests.append(
-			{
-				"method": request.method,
-				"path": request.path,
-				"query": dict(request.query),
-				"headers": dict(request.headers),
-				"json": await request.json() if request.can_read_body else None,
-			}
-		)
-		if self.status == 204:
-			return web.Response(status=204)
-		return web.Response(status=self.status, text=json.dumps(self.body), content_type="application/json")
-
-
-@pytest.fixture
-async def stand_in() -> AsyncIterator[tuple[StandIn, ApiClient]]:
-	fake = StandIn()
-	app = web.Application()
-	app.router.add_route("*", "/{tail:.*}", fake.handle)
-	server = TestServer(app)
-	await server.start_server()
-	client = ApiClient(str(server.make_url("")), "secret", "instance-a")
-	try:
-		yield fake, client
-	finally:
-		await client.close()
-		await server.close()
 
 
 async def test_add_money_sends_snowflakes_as_strings_with_token_and_origin(stand_in):

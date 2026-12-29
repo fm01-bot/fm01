@@ -17,6 +17,7 @@ from core.clustering import (
 from core.clustering.gateway_proxy import metrics_url, parse_shard_latency, shard_count_url
 from core.config import Config
 from discord.gateway import DiscordWebSocket
+from tests.support import make_config
 
 PROXY_URL = "ws://gateway-proxy:7878"
 
@@ -28,16 +29,7 @@ def restore_default_gateway(monkeypatch):
 
 @pytest.fixture
 def config() -> Config:
-	return Config(
-		debug=False,
-		owner_ids=[123],
-		modules=["*"],
-		emojis={},
-		log_channel_id=999,
-		allowed_contexts={"guild": True, "dm_channel": True, "private_channel": True},
-		allowed_installs={"guild": True, "user": True},
-		allowed_mentions={"everyone": False, "roles": False, "users": False},
-	)
+	return make_config()
 
 
 def make_bot(config: Config) -> Bot:

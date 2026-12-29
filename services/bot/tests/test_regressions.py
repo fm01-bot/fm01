@@ -1,4 +1,4 @@
-"""Regression tests for the 0.12.1 bug fixes."""
+"""Tests for bugs that were fixed once and must not come back, across cogs."""
 
 from __future__ import annotations
 

@@ -6,9 +6,9 @@ import pytest
 from cogs.help import HelpCommand
 from core.bot import Bot
 from core.command import format_aliases
-from core.config import Config
 from core.hybrid import FullAliasCommand, group
 from discord.ext import commands
+from tests.support import make_config
 
 
 class Cases(commands.Cog):
@@ -27,16 +27,7 @@ class Cases(commands.Cog):
 
 @pytest.fixture
 def bot():
-	cfg = Config(
-		debug=False,
-		owner_ids=[123],
-		modules=["*"],
-		emojis={},
-		log_channel_id=999,
-		allowed_contexts={"guild": True, "dm_channel": True, "private_channel": True},
-		allowed_installs={"guild": True, "user": True},
-		allowed_mentions={"everyone": False, "roles": False, "users": False},
-	)
+	cfg = make_config()
 	with patch("core.bot.update_slash_localizations"):
 		return Bot(config=cfg)
 

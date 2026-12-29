@@ -7,21 +7,12 @@ import pytest
 from cogs.state_sync import StateSync
 from core.bot import Bot
 from core.clustering import InMemoryStateStore
-from core.config import Config
+from tests.support import make_config
 
 
 @pytest.fixture
 def mock_bot():
-	cfg = Config(
-		debug=False,
-		owner_ids=[123],
-		modules=["*"],
-		emojis={},
-		log_channel_id=999,
-		allowed_contexts={"guild": True, "dm_channel": True, "private_channel": True},
-		allowed_installs={"guild": True, "user": True},
-		allowed_mentions={"everyone": False, "roles": False, "users": False},
-	)
+	cfg = make_config()
 	with patch("core.bot.update_slash_localizations"):
 		bot = Bot(config=cfg)
 	bot.process_commands = AsyncMock()

@@ -3,10 +3,10 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from cogs.config import Config
 from core.settings import GuildSettings
-from helpers.cli_parser import CLIParseError, CLIParser
+from helpers.cli_parser import CLIParseError
 from tests.fake_api import FakeCases
+from tests.support import run_config
 
 
 @pytest.fixture
@@ -23,12 +23,7 @@ def mock_ctx():
 
 @pytest.mark.asyncio
 async def test_config_mod_view_default(mock_ctx):
-	config_cog = Config(mock_ctx.bot)
-
-	tokens = CLIParser.split_args("mod")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.callback is not None
-	await node.callback(mock_ctx, **opts)
+	await run_config(mock_ctx, "mod")
 
 	mock_ctx.send.assert_called_once()
 	call_content = mock_ctx.send.call_args.kwargs.get("content", "")
@@ -37,12 +32,7 @@ async def test_config_mod_view_default(mock_ctx):
 
 @pytest.mark.asyncio
 async def test_config_mod_set_delete(mock_ctx):
-	config_cog = Config(mock_ctx.bot)
-
-	tokens = CLIParser.split_args("mod --retention delete")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.callback is not None
-	await node.callback(mock_ctx, **opts)
+	await run_config(mock_ctx, "mod --retention delete")
 
 	# Stored through the API, which tells the other instances; cached here at once
 	assert mock_ctx.bot.api.cases.retentions[12345] == "delete"
@@ -53,11 +43,5 @@ async def test_config_mod_set_delete(mock_ctx):
 
 @pytest.mark.asyncio
 async def test_config_mod_invalid_retention(mock_ctx):
-	config_cog = Config(mock_ctx.bot)
-
-	tokens = CLIParser.split_args("mod --retention purge")
-	node, opts = config_cog.parser.parse(tokens)
-	assert node.callback is not None
-
 	with pytest.raises(CLIParseError, match="must be either 'keep' or 'delete'"):
-		await node.callback(mock_ctx, **opts)
+		await run_config(mock_ctx, "mod --retention purge")

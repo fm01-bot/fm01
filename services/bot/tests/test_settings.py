@@ -6,12 +6,12 @@ echoing the writer's origin.
 
 from __future__ import annotations
 
-import asyncio
 from typing import Any
 
 import pytest
 from core.clustering import LocalEventBus
 from core.settings import EVENTS_CHANNEL, GuildSetting, GuildSettings, Prefix
+from tests.support import settle
 
 GUILD = 42
 
@@ -53,12 +53,6 @@ class Instance:
 		self.prefix: GuildSetting[Prefix] = api.remote(self.settings, "prefix")
 		self.locale: GuildSetting[str | None] = api.remote(self.settings, "locale")
 		self.retention: GuildSetting[str] = api.remote(self.settings, "mod.retention", preloaded=False)
-
-
-async def settle() -> None:
-	"""Let LocalEventBus deliver (it dispatches in tasks) and the handlers finish their queries."""
-	for _ in range(20):
-		await asyncio.sleep(0.01)
 
 
 @pytest.fixture

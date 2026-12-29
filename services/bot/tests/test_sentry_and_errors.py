@@ -5,23 +5,19 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 import pytest
 from core.bot import Bot
-from core.config import Config
 from core.context import Context
 from core.errors import handle_error
 from discord.ext import commands
 from discord.ext.commands.view import StringView
+from tests.support import make_config
 
 
 @pytest.fixture
 def mock_config():
-	return Config(
-		debug=False,
+	return make_config(
 		owner_ids=[123456],
 		modules=["admin"],
 		log_channel_id=987654321,
-		allowed_contexts={"guild": True, "dm_channel": True, "private_channel": True},
-		allowed_installs={"guild": True, "user": True},
-		allowed_mentions={"everyone": False, "roles": False, "users": False},
 		emojis={"check": "✅", "x": "❌", "loading": "⏳"},
 	)
 

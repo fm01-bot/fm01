@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from types import SimpleNamespace
 
 import pytest
@@ -11,6 +10,7 @@ from core.clustering import LocalEventBus
 from core.clustering.interfaces import EventBus
 from core.settings import EVENTS_CHANNEL, GuildSettings
 from tests.fake_api import FakeLog, FakeLogStore
+from tests.support import settle
 
 from api import LOG_MODULES
 
@@ -27,11 +27,6 @@ async def config_of(bot: SimpleNamespace) -> LogConfig:
 	cfg = await LogSettings(bot).get(GUILD)
 	assert cfg is not None
 	return cfg
-
-
-async def settle() -> None:
-	for _ in range(20):
-		await asyncio.sleep(0.01)
 
 
 @pytest.fixture

@@ -7,13 +7,13 @@ from unittest.mock import AsyncMock, MagicMock
 
 import discord
 import pytest
-from cogs.config import Config
 from cogs.suggestions import Suggestions, SuggestionVoteButton, missing_permissions
 from core import Bot
 from core.settings import GuildSettings
-from helpers.cli_parser import CLIParseError, CLIParser
+from helpers.cli_parser import CLIParseError
 from helpers.custom_response import CustomResponse
 from tests.fake_api import FakeSuggestions
+from tests.support import run_config
 
 from api import SuggestionConfig, Vote
 
@@ -377,16 +377,10 @@ def config_ctx(cog, guild, channel) -> MagicMock:
 	return ctx
 
 
-async def run(ctx, line: str):
-	node, opts = Config(ctx.bot).parser.parse(CLIParser.split_args(line))
-	assert node.callback is not None
-	return await node.callback(ctx, **opts)
-
-
 async def test_config_channel_turns_suggestions_on_and_keeps_threads(cog, api, guild, channel):
 	api.configs[GUILD] = SuggestionConfig(threads=True)
 
-	await run(config_ctx(cog, guild, channel), "suggestions channel #suggestions")
+	await run_config(config_ctx(cog, guild, channel), "suggestions channel #suggestions")
 
 	assert api.configs[GUILD] == SuggestionConfig(channel_id=CHANNEL, threads=True)
 
@@ -395,7 +389,7 @@ async def test_config_channel_refuses_a_channel_the_bot_cannot_post_in(cog, api,
 	channel.permissions_for.return_value = discord.Permissions(view_channel=True)
 
 	with pytest.raises(CLIParseError, match="send_messages, embed_links"):
-		await run(config_ctx(cog, guild, channel), "suggestions channel #suggestions")
+		await run_config(config_ctx(cog, guild, channel), "suggestions channel #suggestions")
 
 	assert GUILD not in api.configs
 
@@ -403,7 +397,7 @@ async def test_config_channel_refuses_a_channel_the_bot_cannot_post_in(cog, api,
 async def test_config_off_turns_suggestions_off(cog, api, guild, channel):
 	enable(api, threads=True)
 
-	await run(config_ctx(cog, guild, channel), "suggestions off")
+	await run_config(config_ctx(cog, guild, channel), "suggestions off")
 
 	assert api.configs[GUILD] == SuggestionConfig(channel_id=None, threads=True)
 
@@ -412,21 +406,21 @@ async def test_config_off_turns_suggestions_off(cog, api, guild, channel):
 async def test_config_threads_switches_threads(cog, api, guild, channel, state, expected):
 	enable(api, threads=not expected)
 
-	await run(config_ctx(cog, guild, channel), f"suggestions threads {state}")
+	await run_config(config_ctx(cog, guild, channel), f"suggestions threads {state}")
 
 	assert api.configs[GUILD] == SuggestionConfig(channel_id=CHANNEL, threads=expected)
 
 
 async def test_config_threads_needs_on_or_off(cog, api, guild, channel):
 	with pytest.raises(CLIParseError):
-		await run(config_ctx(cog, guild, channel), "suggestions threads maybe")
+		await run_config(config_ctx(cog, guild, channel), "suggestions threads maybe")
 
 
 async def test_config_status_shows_the_channel_and_threads(cog, api, guild, channel):
 	enable(api, threads=True)
 	ctx = config_ctx(cog, guild, channel)
 
-	await run(ctx, "suggestions")
+	await run_config(ctx, "suggestions")
 
 	shown = ctx.send.call_args.kwargs["content"]
 	assert "Suggestions: on in #suggestions" in shown
