@@ -16,7 +16,6 @@ import {
   MultiSelect,
   NumberStepper,
   PageTitle,
-  PlusIcon,
   Section,
   Select,
   SubSection,
@@ -57,7 +56,7 @@ type StatsEntry = {
 };
 type Draft = Settings & { serverStats: StatsEntry[]; starboards: S["Starboard"][] };
 
-const METRICS = ["members", "humans", "bots", "online", "roles", "channels", "boosts"] as const;
+const METRICS = ["members", "humans", "bots", "roles", "channels", "boosts"] as const;
 const MAX_STATS_CHANNELS = 5;
 const MAX_STARBOARDS = 5;
 const BOARD_NAME = /^[a-z0-9_-]{1,32}$/;
@@ -345,20 +344,14 @@ function ServerStats({
   const trimmedTemplate = template.trim();
   const missingCount = trimmedTemplate.length > 0 && !trimmedTemplate.includes("{count}");
   const canAdd = !full && !missingCount;
-  const unusedMetrics = METRICS.filter((item) => !stats.some((stat) => stat.metric === item));
-
-  function appendStat(targetMetric: S["StatsChannel"]["metric"], targetTemplate: string) {
-    if (full) return;
-    nextKey.current += 1;
-    onChange([
-      ...stats,
-      { key: `new:${nextKey.current}`, channel_id: null, metric: targetMetric, template: targetTemplate },
-    ]);
-  }
 
   function add() {
     if (!canAdd) return;
-    appendStat(metric, trimmedTemplate || defaultTemplate(metric));
+    nextKey.current += 1;
+    onChange([
+      ...stats,
+      { key: `new:${nextKey.current}`, channel_id: null, metric, template: trimmedTemplate || defaultTemplate(metric) },
+    ]);
     setPicked(null);
     setTemplate("");
   }
@@ -403,22 +396,6 @@ function ServerStats({
             },
           ]}
         />
-      )}
-      {!full && unusedMetrics.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-semibold text-text-nav">{copy.quickAddMetric}</span>
-          {unusedMetrics.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => appendStat(item, defaultTemplate(item))}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-field-border bg-field-fill px-2.5 text-xs text-text-nav transition-colors hover:border-primary/60 hover:bg-fill hover:text-text"
-            >
-              <PlusIcon className="size-3" />
-              {copy.metrics[item]}
-            </button>
-          ))}
-        </div>
       )}
       <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-[11rem_1fr]">
         <Field label={copy.metric}>

@@ -197,14 +197,12 @@
       "serverStatsDescription": "Zárt hangcsatornák, amelyek élő számlálót mutatnak. Válassz mérőszámot, és az fm01 mentéskor létrehozza a hangcsatornát.",
       "metric": "Mérőszám",
       "template": "Sablon",
-      "quickAddMetric": "Gyors hozzáadás",
       "newChannelBadge": "Mentéskor jön létre",
       "metricsHint": "Használd a {count} jelölést a sablonban az élő szám megjelenítéséhez.",
       "metrics": {
         "members": "Tagok",
         "humans": "Emberek",
         "bots": "Botok",
-        "online": "Elérhető",
         "roles": "Rangok",
         "channels": "Csatornák",
         "boosts": "Boostok"
