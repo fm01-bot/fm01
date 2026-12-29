@@ -87,10 +87,6 @@ export function GuildShellSkeleton() {
             <Skeleton className="size-[1.125rem] shrink-0 rounded" />
             <Skeleton className="hidden h-4 w-20 xl:block" />
           </div>
-          <div className="flex h-9 items-center gap-2.5 px-3">
-            <Skeleton className="size-[1.125rem] shrink-0 rounded" />
-            <Skeleton className="hidden h-4 w-28 xl:block" />
-          </div>
         </div>
       </aside>
 

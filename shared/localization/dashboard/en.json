@@ -474,7 +474,6 @@
         "current": "The member's channel",
         "channel": "A set channel"
       },
-      "sendToHint": "Disabled, the channel the member chatted in, or a set channel.",
       "messagePlaceholder": "GG {user}, you reached level {level}!",
       "rewards": "Rewards",
       "rewardsDescription": "Roles members get when they reach a level.",

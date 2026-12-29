@@ -474,7 +474,6 @@
         "current": "A tag csatornája",
         "channel": "Egy megadott csatorna"
       },
-      "sendToHint": "Kikapcsolva, a csatorna, ahol a tag írt, vagy egy megadott csatorna.",
       "messagePlaceholder": "GG {user}, elérted a(z) {level}. szintet!",
       "rewards": "Jutalmak",
       "rewardsDescription": "Rangok, amelyeket a tagok egy szint elérésekor kapnak.",
