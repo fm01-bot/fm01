@@ -1,7 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import type { components } from "@fm01/api";
+import {
+  DurationInput,
+  MAX_MUTE_SECONDS,
+  MAX_WINDOW_SECONDS,
+  MUTE_UNITS,
+  WINDOW_UNITS,
+} from "@/components/guild/DurationInput";
 import {
   Button,
   Card,
@@ -15,7 +21,6 @@ import {
   useUiCopy,
   XIcon,
 } from "@/components/ui";
-import { amountRange, pickUnit, toAmount, toSeconds, UNIT_SECONDS, type DurationUnit } from "@/lib/duration";
 import type { Dictionary } from "@/lib/i18n";
 
 type S = components["schemas"];
@@ -33,8 +38,6 @@ type EscalationRule = {
 export type EscalationDraft = { enabled: boolean; rules: EscalationRule[] };
 
 const MAX_ESCALATION_RULES = 20;
-const MAX_MUTE_SECONDS = 28 * 86_400;
-const MAX_WINDOW_SECONDS = 365 * 86_400;
 
 const normalizeRule = (rule: S["CaseEscalationRule"]): EscalationRule => ({
   threshold: rule.threshold,
@@ -57,61 +60,6 @@ const CASE_TYPE_OPTIONS = [
   { value: 4, key: "ban" },
   { value: 5, key: "softban" },
 ] as const;
-
-const WINDOW_UNITS: readonly DurationUnit[] = ["minutes", "hours", "days", "weeks"];
-const MUTE_UNITS: readonly DurationUnit[] = ["minutes", "hours", "days"];
-
-function DurationInput({
-  seconds,
-  onChange,
-  units,
-  maxSeconds,
-  nullable,
-  placeholder,
-  defaultUnit,
-  labels,
-}: {
-  seconds: number | null;
-  onChange: (next: number | null) => void;
-  units: readonly DurationUnit[];
-  maxSeconds: number;
-  nullable: boolean;
-  placeholder?: string;
-  defaultUnit: DurationUnit;
-  labels: Copy["units"];
-}) {
-  // A saved duration opens in its largest whole unit: 12 hours, not 0.5 days.
-  const [chosen, setChosen] = useState<DurationUnit>(
-    () => (seconds !== null && units.findLast((u) => seconds % UNIT_SECONDS[u] === 0)) || defaultUnit,
-  );
-  const unit = pickUnit(seconds, units, units.includes(chosen) ? chosen : defaultUnit);
-  const amount = seconds === null ? null : toAmount(seconds, unit);
-
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-2">
-      <NumberStepper
-        {...amountRange(unit, maxSeconds)}
-        precision={2}
-        trimZeros
-        nullable={nullable}
-        placeholder={placeholder}
-        value={amount}
-        onChange={(next) => onChange(next === null ? null : toSeconds(next, unit))}
-      />
-      <Select
-        options={units.map((u) => ({ value: u, label: labels[u] }))}
-        value={unit}
-        onChange={(next) => {
-          if (!next) return;
-          setChosen(next);
-          if (amount === null) return;
-          const { min, max } = amountRange(next, maxSeconds);
-          onChange(toSeconds(Math.min(max, Math.max(min, amount)), next));
-        }}
-      />
-    </div>
-  );
-}
 
 const DEFAULT_ESCALATION_RULE: EscalationRule = {
   threshold: 3,

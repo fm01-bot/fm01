@@ -31,6 +31,7 @@ import { AutoMod, autoModForm, autoModOps, normalizeAutoMod } from "@/components
 import { CaseEscalation, normalizeEscalation } from "@/components/guild/CaseEscalation";
 import { useMembers } from "@/components/guild/useMembers";
 import type { CaseQuery } from "@/lib/api";
+import type { AutoModFeature } from "@/lib/automod";
 import type { MemberSummary } from "@/lib/dev-preview";
 import { changed, isEqual } from "@/lib/equal";
 import { fetchCasesAction, saveModerationPageAction } from "@/lib/guild-actions";
@@ -52,6 +53,7 @@ type Props = {
   cases: S["CaseRecord"][];
   retention: Retention;
   automod: S["AutoModConfig"];
+  defaultReasons: Record<AutoModFeature, string>;
   escalation: S["CaseEscalationConfig"];
   ticketConfig: S["TicketConfig"];
   tickets: S["Ticket"][];
@@ -122,7 +124,9 @@ export default function ModerationPage(props: Props) {
             tickets: { ...changed(saved.tickets, sent.tickets), enabled: sent.tickets.enabled },
           }),
           ...(!isEqual(escalation, normalizeEscalation(saved.escalation)) && { escalation }),
-          ...(!isEqual(sent.automod, saved.automod) && { automod: autoModOps(saved.automod, sent.automod) }),
+          ...(!isEqual(normalizeAutoMod(sent.automod), normalizeAutoMod(saved.automod)) && {
+            automod: autoModOps(saved.automod, sent.automod),
+          }),
         }),
       (data) => {
         setResult(
@@ -178,6 +182,7 @@ export default function ModerationPage(props: Props) {
       <AutoMod
         draft={form.draft.automod}
         saved={form.saved.automod}
+        defaultReasons={props.defaultReasons}
         onChange={(recipe) => form.setDraft((draft) => ({ ...draft, automod: recipe(draft.automod) }))}
         channels={props.channels}
         roles={roles}

@@ -12,3 +12,15 @@ export const BOT_LANGUAGES = [
   { code: "en", flag: "🇬🇧", nativeName: "English", name: { en: "English", hu: "Angol" } },
   { code: "hu", flag: "🇭🇺", nativeName: "Magyar", name: { en: "Hungarian", hu: "Magyar" } },
 ] as const;
+
+/** The bot's own rule: the override, else the server's language, else English. */
+export function effectiveBotLocale({
+  locale,
+  server_locale,
+}: {
+  locale?: string | null;
+  server_locale?: string | null;
+}): Locale {
+  const language = locale ?? server_locale?.split("-")[0]?.toLowerCase();
+  return BOT_LANGUAGES.find(({ code }) => code === language)?.code ?? "en";
+}

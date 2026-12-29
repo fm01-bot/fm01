@@ -24,7 +24,7 @@ import { AUTOMOD_FEATURES, parseAutoModSettings, type AutoModFeature } from "@/l
 import { finishFirstSetupAction } from "@/lib/guild-actions";
 import { roleColorHex } from "@/lib/guilds";
 import type { Dictionary, Locale } from "@/lib/i18n";
-import { BOT_LANGUAGES } from "@/lib/locales";
+import { BOT_LANGUAGES, effectiveBotLocale } from "@/lib/locales";
 import { ALL_LOG_EVENTS } from "@/lib/log-events";
 
 type S = components["schemas"];
@@ -60,12 +60,6 @@ type Props = {
   invalid: string;
   ui: UiCopyValues;
 };
-
-/** The bot's own rule: the override, else the server's language, else English. */
-function effectiveLanguage({ locale, server_locale }: S["DashboardLocale"]): string {
-  const language = locale ?? server_locale?.split("-")[0];
-  return BOT_LANGUAGES.find(({ code }) => code === language)?.code ?? "en";
-}
 
 const SEARCH_FROM = 9;
 
@@ -161,7 +155,7 @@ export default function FirstSetup({ guildId, lang, current, channels, roles, pa
   const suggestionChannels = channelTiles(channels, ["text"], /suggest|ötlet|otlet|javaslat/i);
   const logChannels = channelTiles(channels, ["text", "news"], /(^|[^a-z])logs?([^a-z]|$)|logging|napló|naplo/i);
 
-  const initialLanguage = effectiveLanguage(current.locale);
+  const initialLanguage = effectiveBotLocale(current.locale);
   const [prefix, setPrefix] = useState(current.prefix.prefix ?? "?!");
   const [locale, setLocale] = useState(initialLanguage);
   const [suggestions, setSuggestions] = useState(suggestionChannels.suggested);
@@ -236,7 +230,7 @@ export default function FirstSetup({ guildId, lang, current, channels, roles, pa
         <Tiles
           label={pages.config.language}
           options={BOT_LANGUAGES.map(({ code, flag, name }) => ({
-            value: code as string,
+            value: code,
             label: name[lang],
             icon: <EmojiGlyph emoji={flag} />,
           }))}

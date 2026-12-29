@@ -318,12 +318,12 @@ function seed(guildId: string) {
           },
         },
         actions: {
-          default: { delete: true, notify: true, case: null },
+          default: { delete: true, case: null },
           features: {
-            phrase: { case: "warn" },
-            invite: { notify: false, case: "warn" },
-            spam: { notify: false, case: "mute", mute_duration: "10m" },
-            mention: { case: "warn" },
+            phrase: { case: { type: "warn", duration_seconds: 604_800, reason: "[AutoMod] Message contained forbidden phrase" } },
+            invite: { case: { type: "warn", duration_seconds: 604_800, reason: "[AutoMod] Server invite link posted" } },
+            spam: { case: { type: "mute", duration_seconds: 600, reason: "[AutoMod] Message spam threshold exceeded" } },
+            mention: { case: { type: "warn", duration_seconds: 604_800, reason: "[AutoMod] Excessive mentions" } },
           },
         },
       }),
