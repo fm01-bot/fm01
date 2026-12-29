@@ -1,9 +1,8 @@
 """Reaction roles: panels the bot posts that let members pick up roles with a reaction or a select menu.
 
 Panels live behind the API (`ReactionRolesApi`) as the ``reaction_roles`` guild setting, preloaded so reaction events
-can read it synchronously. Whoever changes a panel (``?!config reactionroles`` or the dashboard), the instance that owns
-the guild's shard reconciles its message: posts, edits, moves or deletes it. The select menu is a `DynamicItem` whose
-custom ID carries the panel's name, so any instance can handle it, also after a restart.
+can read it synchronously. When the dashboard changes a panel, the instance that owns the guild's shard reconciles its
+message: posts, edits, moves or deletes it. The select menu is a `DynamicItem` whose custom ID carries the panel's name, so any instance can handle it, also after a restart.
 """
 
 from __future__ import annotations
@@ -170,12 +169,6 @@ class ReactionRoles(commands.Cog, name="ReactionRoles"):
 	def panels(self, guild_id: int) -> list[ReactionRolePanel]:
 		"""A guild's panels, from the preloaded setting."""
 		return self.setting.cache.get(guild_id, [])
-
-	async def reload(self, guild_id: int) -> list[ReactionRolePanel]:
-		"""Reload a guild's panels after this instance changed them through the API."""
-		panels = await self.bot.api.reaction_roles.panels(guild_id)
-		self.setting.remember(guild_id, panels)
-		return panels
 
 	# Panel messages
 

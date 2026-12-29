@@ -7,9 +7,7 @@ import json
 from typing import Any
 
 from aiohttp import web
-from cogs.config import Config as ConfigCog
 from core.config import Config
-from helpers.cli_parser import CLIParser
 
 
 def make_config(**overrides: Any) -> Config:
@@ -25,13 +23,6 @@ def make_config(**overrides: Any) -> Config:
 		"allowed_mentions": {"everyone": False, "roles": False, "users": False},
 	}
 	return Config(**fields | overrides)
-
-
-async def run_config(ctx: Any, line: str) -> None:
-	"""Run a ``?!config`` command line, e.g. ``run_config(ctx, "autorole add 2")``."""
-	node, opts = ConfigCog(ctx.bot).parser.parse(CLIParser.split_args(line))
-	assert node.callback is not None
-	await node.callback(ctx, **opts)
 
 
 async def settle() -> None:

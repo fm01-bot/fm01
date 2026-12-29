@@ -27,7 +27,6 @@ This document defines architectural standards, technical conventions, and operat
 ├── args/                 # Dataclasses wrapping discord.py objects for safe string formatting
 ├── assets/               # Static assets (fonts, images, badges)
 ├── cogs/                 # Modular command sets and event listeners (extensions)
-│   └── config_subcommands/ # Modular CLI dispatchers for the ?!config command tree
 ├── core/                 # Framework core, custom abstractions, and clustering
 │   ├── api/              # The API client, one module per domain
 │   └── clustering/       # Distributed shard coordination, Redis event bus, state stores
@@ -66,7 +65,6 @@ Dataclasses decorated with `@dataclass(slots=True)` that wrap Discord objects (e
 #### `helpers/` (Shared Utility Modules)
 
 - `custom_response.py` (`CustomResponse`): Core localization interpolation engine. Translates dot-delimited message keys, formats embed dictionaries, and maps Discord models via `KWARG_MAPPING` to `args/` wrappers.
-- `cli_parser.py`: Robust command-line parsing engine powering the `?!config` tree.
 - `convert.py`: Converters between durations and text (`10m` and back), and text to regional indicator emoji.
 - `leveling.py` & `level_card.py`: Level math algorithms and Pillow-based rank card canvas generation.
 - `regex.py` & `random_helper.py`: Compiled pattern matching and randomization helpers.
@@ -78,14 +76,13 @@ Dataclasses decorated with `@dataclass(slots=True)` that wrap Discord objects (e
 - `automod.py`: Server protection rule engine (invite blocking, links, caps, spam, word filters).
 - `basic.py`: Core utility commands (`ping`, `uptime`).
 - `bear_trap.py`: The bear trap: soft-bans members who post in the trap channel and keeps the trap message (with its kick counter) in step with the `bear_trap` setting behind the API (`bot.api.bear_trap`).
-- `config.py` & `config_subcommands/`: Hierarchical CLI server settings management (`automod`, `autorole`, `beartrap`, `join`, `leave`, `level`, `log`, `prefix`, `reactionroles`, `starboard`, `suggestions`, `ticket`).
 - `economy.py`: Virtual economy commands and the shop. Balances go through the Ledger in the API (`bot.api.economy`), the shop's items through `bot.api.shop`.
 - `games/`: Games with buttons, one module each (`blackjack`, `rps`, `tictactoe`, `hangman`); `layout.py` has what they share, `__init__.py` the commands.
 - `help.py`: Dynamic help system subclassing `commands.HelpCommand` with paginated views.
 - `info.py`: Server, user, role, and bot diagnostic inspection commands.
 - `join_leave.py`: Welcome/leave announcement handlers and autorole assignment.
 - `level.py`: Message XP awarding, rank card generator (`?!level`), leaderboards (`?!levels`), and level role rewards.
-- `log/`: Server event logger (message edits/deletions, member changes, channel updates). `settings.py` has `LogSettings`, the log configuration guild setting, which the config commands use too; `audit.py` reads Discord's audit log.
+- `log/`: Server event logger (message edits/deletions, member changes, channel updates). `settings.py` has `LogSettings`, the log configuration guild setting; `audit.py` reads Discord's audit log.
 - `mod/`: Moderation command suite (`ban`, `kick`, `mute`, `warn`, `slowmode`, `purge`, `case`). `mod/cases.py` is the Case module: `CaseStore` opens, closes and expires cases through `bot.api.cases`. `Softban` has no command; the bear trap opens it.
 - `reaction_roles.py`: Reaction role panels: posts, edits, moves and deletes each panel message to match the `reaction_roles` setting, grants roles from reactions and from the select menu (`PanelSelect`, a `DynamicItem` keyed by the panel name). Panels are written through `bot.api.reaction_roles`.
 - `say.py`: Echo and Minecraft achievement message generators.
@@ -138,7 +135,7 @@ Dataclasses decorated with `@dataclass(slots=True)` that wrap Discord objects (e
 
 - All data is reached through `self.bot.api`. The bot has no database connection; never add one.
 - New data: add its store and Internal API routes in `services/api/` (see its `AGENTS.md`), the wire models in `shared/schemas/`, then the matching methods on the API client.
-- Tests fake the API client (`tests/fake_api.py` holds in-memory fakes that behave like the API); the API's own tests cover the queries against PostgreSQL. `tests/support.py` has `make_config`, `run_config` (runs a `?!config` line) and `settle`; the `stand_in` fixture is an HTTP server for testing the API client itself.
+- Tests fake the API client (`tests/fake_api.py` holds in-memory fakes that behave like the API); the API's own tests cover the queries against PostgreSQL. `tests/support.py` has `make_config` and `settle`; the `stand_in` fixture is an HTTP server for testing the API client itself.
 - The bot never runs migrations. Schema changes go in `services/migrations/` (see its `AGENTS.md`); the `migrations` Compose service applies them before the bot starts.
 - Never assume a schema change exists in the bot itself. Reference only tables and columns that the migrations service has already shipped.
 

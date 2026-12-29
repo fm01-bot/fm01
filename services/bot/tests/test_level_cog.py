@@ -417,13 +417,9 @@ async def test_overrides_are_cached_until_changed(level_cog):
 	await level_cog.get_role_overrides(guild_id)
 	assert overrides.await_count == 1
 
-	await level_cog.levels.set_role_multiplier(guild_id, 123, 3.0)
+	await level_cog.levels.overrides.refresh(guild_id)  # as when the API announces a change
 	await level_cog.get_role_overrides(guild_id)
-	assert overrides.await_count == 2  # reloaded what the API stored
-	update = level_cog.client.api.levels.update_override.await_args.args
-	assert update[:3] == (guild_id, "role", 123)
-	assert update[3].multiplier == 3.0
-	assert update[3].ignored is None
+	assert overrides.await_count == 2
 
 
 @pytest.mark.asyncio

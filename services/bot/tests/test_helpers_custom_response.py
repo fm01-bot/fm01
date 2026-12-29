@@ -610,3 +610,35 @@ class TestLocalizationOwnedLayout:
 		assert len(embed.fields) == fields
 		if debt:
 			assert "250" in embed.fields[2].value
+
+
+@pytest.mark.asyncio
+async def test_custom_response_respects_locale_cache():
+	bot = MagicMock()
+	bot.debug = False
+	bot.config.emojis = {"check": "✅", "x": "❌"}
+	bot.locale_cache = {12345: "hu"}
+
+	cr = CustomResponse(bot)
+	cr.update_localizations(
+		{
+			"en": {"test": {"greeting": "Hello"}},
+			"hu": {"test": {"greeting": "Szia"}},
+		}
+	)
+
+	guild = MagicMock(spec=discord.Guild)
+	guild.id = 12345
+	guild.preferred_locale = "en"
+
+	ctx = MagicMock()
+	ctx.guild = guild
+	ctx.author = MagicMock(spec=discord.Member)
+	ctx.author.guild = guild
+	ctx.author.id = 1
+	ctx.author.name = "testuser"
+	ctx.author.roles = []
+	ctx.author.display_avatar.url = ""
+
+	res = await cr.get_message("test.greeting", ctx)
+	assert str(res) == "Szia"

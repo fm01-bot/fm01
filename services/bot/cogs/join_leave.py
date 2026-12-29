@@ -8,7 +8,7 @@ from cogs.defense import Defense
 from discord.ext import commands
 from helpers.formatting import format_member_template
 
-from api import AUTOROLE_SETTING, AutoRoles, GreetingConfig, GreetingKind, GreetingUpdate
+from api import AUTOROLE_SETTING, AutoRoles, GreetingConfig, GreetingKind
 
 if TYPE_CHECKING:
 	from core import Bot
@@ -49,23 +49,6 @@ def autorole_setting(settings: GuildSettings, api: ApiClient) -> GuildSetting[Au
 		The setting. Empty for guilds without autoroles.
 	"""
 	return settings.add_remote(AUTOROLE_SETTING, api.autorole.get, None)
-
-
-async def update_greeting(bot: Bot, kind: GreetingKind, guild_id: int, changes: GreetingUpdate) -> GreetingConfig:
-	"""Change a guild's join or leave configuration and cache what the API stored.
-
-	Args:
-		bot: The bot.
-		kind: Join or leave messages.
-		guild_id: The guild.
-		changes: The changes. ``None`` fields keep their value; a new configuration starts on.
-
-	Returns:
-		The stored configuration.
-	"""
-	config = await bot.api.greetings.update(kind, guild_id, changes)
-	greeting_setting(bot.settings, bot.api, kind).remember(guild_id, config)
-	return config
 
 
 class JoinLeave(commands.Cog, name="JoinLeave"):

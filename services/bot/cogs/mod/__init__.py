@@ -17,10 +17,8 @@ from cogs.mod.cases import (
 	CaseType,
 	Kick,
 	Mute,
-	Retention,
 	Softban,
 	Warn,
-	retention_setting,
 )
 from core import Bot, Context
 from core.hybrid import command, group

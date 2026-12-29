@@ -47,80 +47,24 @@ async def bots(store: FakeLogStore) -> tuple[SimpleNamespace, SimpleNamespace]:
 	return a, b
 
 
-async def test_enable_on_a_new_guild_logs_every_module(store, bots):
-	a, _ = bots
-
-	cfg = await LogSettings(a).enable(GUILD, channel_id=123)
-
-	assert cfg.enabled_modules == LOG_MODULES
-	stored = store.configs[GUILD]
-	assert (stored.enabled, stored.channel_id, stored.modules) == (True, 123, ["*"])
-	assert GUILD in a.message_logging_guilds
-
-
-async def test_enable_keeps_the_channel_when_none_is_given(bots):
-	a, _ = bots
-	logs = LogSettings(a)
-	await logs.enable(GUILD, channel_id=123)
-	await logs.disable(GUILD)
-
-	cfg = await logs.enable(GUILD)
-
-	assert (cfg.is_on, cfg.channel_id) == (True, 123)
-
-
-async def test_disable_stops_message_buffering_on_every_instance(bots):
+async def test_a_change_reaches_every_instance_and_its_message_buffering(store, bots):
 	a, b = bots
 	await LogSettings(b).get(GUILD)  # b knows the log setting
-	await LogSettings(a).enable(GUILD, channel_id=1)
+	logs = LogSettings(a)
+
+	await logs.setting.set(GUILD, LogConfig(GUILD, is_on=True, channel_id=1, channels={"on_member_join": 55}))
 	await settle()
+	cfg = await config_of(b)
+	assert cfg.enabled_modules == LOG_MODULES
+	assert (cfg.channel_for("on_member_join"), cfg.channel_for("on_member_remove")) == (55, 1)
+	assert GUILD in a.message_logging_guilds
 	assert GUILD in b.message_logging_guilds  # regression: other clusters never refreshed this
 
-	await LogSettings(a).disable(GUILD)
+	await logs.setting.set(GUILD, LogConfig(GUILD, is_on=True, channel_id=1, modules=frozenset({"on_member_join"})))
 	await settle()
-
+	assert (await config_of(b)).enabled_modules == {"on_member_join"}
 	assert GUILD not in a.message_logging_guilds
 	assert GUILD not in b.message_logging_guilds
-
-
-async def test_other_instance_sees_new_modules_without_restart(bots):
-	a, b = bots
-	logs_a = LogSettings(a)
-	await logs_a.enable(GUILD, channel_id=1)
-	await logs_a.remove_modules(GUILD, LOG_MODULES)
-	await settle()
-	assert not (await config_of(b)).is_enabled("on_member_join")
-
-	await logs_a.add_modules(GUILD, ["on_member_join", "not_a_module"])
-	await settle()
-
-	cfg = await config_of(b)
-	assert cfg.is_enabled("on_member_join")
-	assert cfg.enabled_modules == {"on_member_join"}
-
-
-async def test_removing_a_module_from_all_expands_the_wildcard(store, bots):
-	a, _ = bots
-	logs = LogSettings(a)
-	await logs.enable(GUILD, channel_id=1)
-
-	cfg = await logs.remove_modules(GUILD, ["on_message_delete"])
-
-	assert cfg.enabled_modules == LOG_MODULES - {"on_message_delete"}
-	stored = store.configs[GUILD].modules
-	assert "*" not in stored and "on_message_edit" in stored
-
-
-async def test_per_event_channels_round_trip(bots):
-	a, b = bots
-	logs = LogSettings(a)
-	await logs.enable(GUILD, channel_id=1)
-	await logs.set_event_channel(GUILD, "on_member_join", 55)
-	await settle()
-
-	cfg = await config_of(b)
-	assert cfg.channel_for("on_member_join") == 55
-	assert cfg.channel_for("on_member_remove") == 1
 
 
 def test_wildcard_rows_from_the_old_config_fallback_log_everything():

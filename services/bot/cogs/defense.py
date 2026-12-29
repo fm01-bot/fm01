@@ -294,7 +294,7 @@ class Defense(commands.Cog, name="Defense"):
 		if is_guild_on_shard(self.client, guild_id):
 			self._spawn(self.reconcile_verification(guild_id))
 
-	async def reconcile_verification(self, guild_id: int, *, verify: bool = False) -> bool:
+	async def reconcile_verification(self, guild_id: int) -> bool:
 		"""Make the verification panel message match the guild's verification config."""
 		await self.client.wait_until_ready()
 		if not is_guild_on_shard(self.client, guild_id):
@@ -306,11 +306,7 @@ class Defense(commands.Cog, name="Defense"):
 			cfg = await self.defense.get(guild_id)
 			v = cfg.verification
 			wanted = v.channel_id if v.enabled and v.channel_id is not None and v.role_id is not None else None
-			if v.message_id is not None and (
-				wanted is None
-				or v.message_channel_id != wanted
-				or (verify and not await self._message_exists(guild, v))
-			):
+			if v.message_id is not None and (wanted is None or v.message_channel_id != wanted):
 				# Recorded before deleting, so `on_raw_message_delete` doesn't take it for a panel deleted by hand.
 				cfg = await self.client.api.defense.set_verification_message(guild_id, None, None)
 				self.defense.remember(guild_id, cfg)
@@ -364,18 +360,6 @@ class Defense(commands.Cog, name="Defense"):
 	@commands.Cog.listener()
 	async def on_raw_bulk_message_delete(self, payload: discord.RawBulkMessageDeleteEvent) -> None:
 		await self._message_deleted(payload.guild_id, payload.message_ids)
-
-	async def _message_exists(self, guild: discord.Guild, vcfg: VerificationConfig) -> bool:
-		channel = guild.get_channel(vcfg.message_channel_id or vcfg.channel_id or 0)
-		if not isinstance(channel, discord.TextChannel) or vcfg.message_id is None:
-			return False
-		try:
-			await channel.fetch_message(vcfg.message_id)
-		except discord.NotFound:
-			return False
-		except discord.HTTPException:
-			return True
-		return True
 
 	async def _delete_panel_message(self, guild: discord.Guild, vcfg: VerificationConfig) -> None:
 		channel = guild.get_channel(vcfg.message_channel_id or vcfg.channel_id or 0)

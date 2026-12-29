@@ -308,7 +308,7 @@ async def test_background_reconcile_and_spawn_runners_clear_actor(monkeypatch: p
 	bt_bot.api.bear_trap.all = AsyncMock(return_value={})
 	bt_cog = BearTrap(bt_bot)
 
-	async def fake_bt_reconcile(guild_id: int, *, verify: bool = False) -> bool:
+	async def fake_bt_reconcile(guild_id: int) -> bool:
 		observed.append(("bear_trap", current_api_actor()))
 		return True
 

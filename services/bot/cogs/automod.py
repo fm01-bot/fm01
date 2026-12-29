@@ -146,10 +146,6 @@ class AutoMod(commands.Cog, name="AutoMod"):
 		"""The guild's AutoMod configuration (disabled defaults if it has none)."""
 		return await self.config.get(guild_id)
 
-	async def save_config(self, config: AutoModConfig) -> None:
-		"""Persist the configuration and tell other instances about it."""
-		await self.config.set(config.guild_id, config)
-
 	def is_bypassed(
 		self,
 		member: discord.Member,

@@ -1,8 +1,8 @@
 """The bear trap: a honeypot channel. Anyone who posts in it is soft-banned and told their account was likely hacked.
 
 The trap's channel, its message and its kick count live behind the API (`BearTrapApi`) as the ``bear_trap`` guild
-setting. Whoever changes the channel (``?!config beartrap`` or the dashboard), the instance that owns the guild's shard
-reconciles the trap message: posts it, moves it, or deletes it.
+setting. When the dashboard changes the channel, the instance that owns the guild's shard reconciles the trap message:
+posts it, moves it, or deletes it.
 """
 
 from __future__ import annotations
@@ -199,14 +199,13 @@ class BearTrap(commands.Cog, name="BearTrap"):
 		if is_guild_on_shard(self.bot, guild_id):
 			self._spawn(self.reconcile(guild_id))
 
-	async def reconcile(self, guild_id: int, *, verify: bool = False) -> bool:
+	async def reconcile(self, guild_id: int) -> bool:
 		"""Make the trap message match the trap: delete a message outside the trap's channel, post a missing one.
 
 		If the bot can't post in the trap's channel, it turns the trap off.
 
 		Args:
 			guild_id: The guild.
-			verify: Also check that a message the API knows of still exists, and post a new one if it doesn't.
 
 		Returns:
 			Whether the trap is off, or on with its message in place.
@@ -217,27 +216,13 @@ class BearTrap(commands.Cog, name="BearTrap"):
 			return False
 		async with self._locks[guild_id]:
 			trap = await self.setting.get(guild_id)
-			if trap.message_id is not None and (
-				trap.message_channel_id != trap.channel_id or (verify and not await self._message_exists(guild, trap))
-			):
+			if trap.message_id is not None and trap.message_channel_id != trap.channel_id:
 				# Recorded before deleting, so `on_raw_message_delete` doesn't take it for a message deleted by hand.
 				old, trap = trap, await self._record_message(guild_id, None)
 				await self._delete_message(guild, old)
 			if trap.channel_id is None or trap.message_id is not None:
 				return True
 			return await self._post(guild, trap.channel_id)
-
-	async def _message_exists(self, guild: discord.Guild, trap: BearTrapState) -> bool:
-		channel = guild.get_channel(trap.message_channel_id or 0)
-		if not isinstance(channel, discord.TextChannel) or trap.message_id is None:
-			return False
-		try:
-			await channel.fetch_message(trap.message_id)
-		except discord.NotFound:
-			return False
-		except discord.HTTPException:
-			return True  # unknown; better than posting a duplicate
-		return True
 
 	async def _delete_message(self, guild: discord.Guild, trap: BearTrapState) -> None:
 		channel = guild.get_channel(trap.message_channel_id or 0)
@@ -280,19 +265,6 @@ class BearTrap(commands.Cog, name="BearTrap"):
 	async def _layout(self, guild: discord.Guild) -> dict[str, Any]:
 		trap = self.setting.cache.get(guild.id) or BearTrapState()
 		return _send_kwargs(await self.responses.get_message("bear_trap.message", guild, kicks=trap.kicks))
-
-	async def set_channel(self, guild_id: int, channel_id: int | None) -> bool:
-		"""Move the trap to a channel, or turn it off, and reconcile the message at once.
-
-		Args:
-			guild_id: The guild.
-			channel_id: The channel. ``None`` turns the trap off.
-
-		Returns:
-			Whether the trap message is in place (or removed, when turning the trap off).
-		"""
-		self.setting.remember(guild_id, await self.bot.api.bear_trap.set_channel(guild_id, channel_id))
-		return await self.reconcile(guild_id, verify=True)
 
 	async def _message_deleted(self, guild_id: int | None, message_ids: set[int]) -> None:
 		"""Post the trap message again if someone deleted it."""

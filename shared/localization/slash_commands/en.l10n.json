@@ -321,17 +321,6 @@
     "name": "coinflip",
     "usage": "coinflip [heads|tails] (bet)"
   },
-  "config": {
-    "args": {
-      "flags_and_args": {
-        "desc": "Flags and arguments for the config command, -h for help",
-        "name": "flags_and_args"
-      }
-    },
-    "desc": "Configure the bot with a command-line like interface",
-    "name": "config",
-    "usage": "config [flags_and_args]"
-  },
   "convert": {
     "args": {
       "amount": {
@@ -1117,7 +1106,7 @@
         "name": "price"
       },
       "role": {
-        "desc": "The role required to buy the item",
+        "desc": "The role members get for buying the item",
         "name": "role"
       }
     },

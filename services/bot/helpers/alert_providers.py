@@ -20,7 +20,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_PLATFORMS = ("youtube", "twitch", "tiktok")
 
 YT_NAMESPACES = {
 	"atom": "http://www.w3.org/2005/Atom",

@@ -172,7 +172,6 @@
     "afk": "💤 AFK",
     "automod": "🤖 AutoMod",
     "basic": "⚙️ Basic",
-    "config": "🔧 Config",
     "economy": "💰 Economy",
     "games": "🎮 Games",
     "giveaway": "🎉 Giveaway",
@@ -4980,7 +4979,7 @@
       "content": "⚠️ An error occurred while restoring snapshot `{code}`: {error}. You can restore the previous state with the backup code `{backup}`."
     },
     "strings": {
-      "save_load_reason": "Lumin save load - {author.name}",
+      "save_load_reason": "fm01 snapshot load - {author.name}",
       "server_snapshot": "Snapshot of {guild.name}"
     }
   },
@@ -5264,23 +5263,6 @@
         ]
       }
     },
-    "custom_panel": {
-      "components": [
-        {
-          "accent_color": 6656243,
-          "components": [
-            {
-              "content": "{body}",
-              "type": "text_display"
-            },
-            {
-              "type": "separator"
-            }
-          ],
-          "type": "container"
-        }
-      ]
-    },
     "dm": {
       "closed": {
         "content": "Your ticket in **{guild.name}** (#{channel_name}) has been closed. A transcript is attached below."
@@ -5427,13 +5409,12 @@
       "topic_placeholder": "Brief summary of the issue"
     },
     "panel": {
-      "button": "Open Ticket",
       "components": [
         {
           "accent_color": 6656243,
           "components": [
             {
-              "content": "# 🎫 Support Tickets\nNeed assistance? Click the button below to open a support ticket.",
+              "content": "# {title}\n{description}",
               "type": "text_display"
             },
             {
@@ -5444,6 +5425,8 @@
         }
       ]
     },
+    "panel_description": "Need assistance? Click the button below to open a support ticket.",
+    "panel_title": "🎫 Support Tickets",
     "strings": {
       "category_name": "Tickets",
       "category_reason": "Ticket system category",
