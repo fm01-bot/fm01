@@ -15,8 +15,8 @@ import {
   Limit,
   MultiSelect,
   NumberStepper,
-  Section,
   Select,
+  SubSection,
   TemplateTextArea,
   Toggle,
   useUiCopy,
@@ -102,8 +102,7 @@ export function CaseEscalation({
   }
 
   return (
-    <Section
-      id="case-escalation"
+    <SubSection
       title={<>{copy.caseEscalation}<Limit count={draft.rules.length} max={MAX_ESCALATION_RULES} /></>}
       description={copy.caseEscalationDescription}
       action={
@@ -122,7 +121,7 @@ export function CaseEscalation({
         return (
           <Card key={index}>
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-semibold">{title}</h3>
+              <h4 className="text-sm font-semibold">{title}</h4>
               <button
                 type="button"
                 aria-label={ui.remove.replace("{name}", title)}
@@ -209,6 +208,6 @@ export function CaseEscalation({
           {copy.escalationAddRule}
         </Button>
       )}
-    </Section>
+    </SubSection>
   );
 }

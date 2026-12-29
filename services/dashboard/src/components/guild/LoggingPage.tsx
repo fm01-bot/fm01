@@ -32,7 +32,7 @@ import {
   computeModulesDiff,
   expandEnabledModules,
   LOG_EVENT_CATEGORIES,
-  logEventLabel,
+  type LogEvent,
 } from "@/lib/log-events";
 
 type S = components["schemas"];
@@ -66,6 +66,8 @@ const draftOf = (config: S["LogConfig"]) => ({
 export default function LoggingPage(props: Props) {
   const { guildId, config, channels, copy, common } = props;
 
+  // An event the dashboard doesn't know yet shows as its ID.
+  const eventName = (event: string) => copy.eventNames[event as LogEvent] ?? event;
   const textChannels = channelOptions(channels, TEXT_TYPES);
   const channelName = (id: string) => `# ${channels.find((c) => c.id === id)?.name ?? id}`;
   // A saved channel that's gone (or of another type) still has to show, so it can be seen and cleared.
@@ -128,7 +130,7 @@ export default function LoggingPage(props: Props) {
   const needle = query.trim().toLowerCase();
   const shown = LOG_EVENT_CATEGORIES.map((category) => ({
     ...category,
-    matches: category.events.filter((event) => logEventLabel(event).toLowerCase().includes(needle)),
+    matches: category.events.filter((event) => eventName(event).toLowerCase().includes(needle)),
   })).filter((category) => category.matches.length > 0);
   const overrides = Object.entries(form.draft.eventChannels);
 
@@ -194,7 +196,7 @@ export default function LoggingPage(props: Props) {
                 </legend>
                 {category.matches.map((event) => (
                   <Checkbox key={event} checked={form.draft.modules.has(event)} onChange={(checked) => toggleEvent(event, checked)}>
-                    {logEventLabel(event)}
+                    {eventName(event)}
                   </Checkbox>
                 ))}
               </fieldset>
@@ -212,7 +214,7 @@ export default function LoggingPage(props: Props) {
           rowKey={([event]) => event}
           empty={copy.noOverrides}
           columns={[
-            { key: "event", header: copy.event, cell: ([event]) => logEventLabel(event) },
+            { key: "event", header: copy.event, cell: ([event]) => eventName(event) },
             { key: "channel", header: common.channel, cell: ([, id]) => channelName(id) },
             {
               key: "remove",
@@ -221,7 +223,7 @@ export default function LoggingPage(props: Props) {
               cell: ([event]) => (
                 <button
                   type="button"
-                  aria-label={format(props.removeLabel, { name: logEventLabel(event) })}
+                  aria-label={format(props.removeLabel, { name: eventName(event) })}
                   onClick={() => setEventChannel(event, null)}
                   className="text-text-nav hover:text-text"
                 >
@@ -237,7 +239,7 @@ export default function LoggingPage(props: Props) {
               searchable
               options={ALL_LOG_EVENTS.filter((event) => !form.draft.eventChannels[event]).map((event) => ({
                 value: event as string,
-                label: logEventLabel(event),
+                label: eventName(event),
               }))}
               value={newEvent}
               onChange={setNewEvent}

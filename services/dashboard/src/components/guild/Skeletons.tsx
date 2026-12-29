@@ -234,14 +234,9 @@ export function ModerationSkeleton() {
           <FieldSkeleton labelWidth="w-16" />
         </div>
         <TableSkeleton rows={4} cols={5} />
-      </SectionSkeleton>
-      <DividerSkeleton />
-      <SectionSkeleton titleWidth="w-36" descWidth="w-72" toggle>
+        <ToggleRowSkeleton titleWidth="w-36" />
         <Skeleton className="h-8 w-24" />
-      </SectionSkeleton>
-      <DividerSkeleton />
-      <SectionSkeleton titleWidth="w-32" descWidth="w-72">
-        <div className="h-[2.375rem] w-full animate-pulse rounded-lg border border-field-border bg-field-fill" />
+        <FieldSkeleton labelWidth="w-32" />
       </SectionSkeleton>
       <DividerSkeleton />
       <SectionSkeleton titleWidth="w-28" descWidth="w-72" toggle>
@@ -287,6 +282,10 @@ export function RolesSkeleton() {
       <SectionSkeleton titleWidth="w-36" descWidth="w-64">
         <TableSkeleton rows={3} cols={5} />
         <Skeleton className="h-7 w-24 rounded-lg" />
+      </SectionSkeleton>
+      <DividerSkeleton />
+      <SectionSkeleton titleWidth="w-36" descWidth="w-72">
+        <TableSkeleton rows={2} cols={3} />
       </SectionSkeleton>
     </PageFrame>
   );

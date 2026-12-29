@@ -91,12 +91,6 @@ export type LogCategoryKey = (typeof LOG_EVENT_CATEGORIES)[number]["key"];
 export const ALL_LOG_EVENTS: readonly LogEvent[] = LOG_EVENT_CATEGORIES.flatMap((category) => [...category.events]);
 export const ALL_LOG_MODULES = "*";
 
-/** `on_guild_role_create` -> "Guild role create". */
-export function logEventLabel(event: string): string {
-  const words = event.replace(/^on_(raw_)?/, "").replaceAll("_", " ").replace("automod", "AutoMod");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 export function expandEnabledModules(modules: readonly string[]): Set<string> {
   return new Set<string>(modules.includes(ALL_LOG_MODULES) ? ALL_LOG_EVENTS : modules);
 }
