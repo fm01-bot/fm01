@@ -1,6 +1,7 @@
 import type { ReactionRolePanel } from "@/lib/api";
 import type { Dictionary } from "@/lib/i18n";
 import { isEqual } from "./equal.ts";
+import { savedVersion, type Renamable } from "./rename.ts";
 
 type Errors = Dictionary["errors"];
 type Kind = ReactionRolePanel["kind"];
@@ -10,9 +11,10 @@ export const MAX_OPTIONS: Record<Kind, number> = { reactions: 20, select: 25 };
 const PANEL_NAME = /^[a-z0-9_-]{1,32}$/;
 
 /** A panel as it is written. The message fields are the bot's, so they don't count as a change. */
-export const panelBody = (panel: ReactionRolePanel): ReactionRolePanel =>
+export const panelBody = (panel: Renamable<ReactionRolePanel>): ReactionRolePanel =>
   ({
     ...panel,
+    savedName: undefined,
     enabled: panel.enabled ?? true,
     exclusive: panel.exclusive ?? false,
     title: panel.title?.trim() || null,
@@ -28,7 +30,7 @@ export const panelBody = (panel: ReactionRolePanel): ReactionRolePanel =>
             description: option.description?.trim() || null,
           }))
         : panel.options.map((option) => ({ role_id: option.role_id, emoji: option.emoji })),
-  }) as ReactionRolePanel;
+  }) as Renamable<ReactionRolePanel>;
 
 /** Why the API would refuse the panel's fields, as an `errors` key. */
 export function panelProblem(panel: ReactionRolePanel): keyof Errors | null {
@@ -42,16 +44,16 @@ export function panelProblem(panel: ReactionRolePanel): keyof Errors | null {
   return null;
 }
 
-export function panelOps(saved: ReactionRolePanel[], draft: ReactionRolePanel[]) {
+export function panelOps(saved: ReactionRolePanel[], draft: Renamable<ReactionRolePanel>[]) {
   const before = new Map(saved.map((panel) => [panel.name, panelBody(panel)]));
-  const after = draft.map(panelBody);
-  // A kind can't change, so a panel re-created under the same name with another kind is a delete and a create.
-  const kept = (panel: ReactionRolePanel) => after.some((other) => other.name === panel.name && other.kind === panel.kind);
+  const pairs = draft.map((item) => {
+    const old = savedVersion(before, item);
+    // A kind can't change, so a panel re-created under the same name with another kind is a delete and a create.
+    return { panel: panelBody(item), old: old?.kind === item.kind ? old : undefined };
+  });
   return {
-    deleted: [...before.values()].filter((panel) => !kept(panel)).map((panel) => panel.name),
-    updated: after
-      .filter((panel) => before.get(panel.name)?.kind === panel.kind && !isEqual(before.get(panel.name), panel))
-      .map((panel) => ({ name: panel.name, panel })),
-    created: after.filter((panel) => before.get(panel.name)?.kind !== panel.kind),
+    deleted: [...before.values()].filter((panel) => !pairs.some(({ old }) => old === panel)).map((panel) => panel.name),
+    updated: pairs.flatMap(({ panel, old }) => (old && !isEqual(old, panel) ? [{ name: old.name, panel }] : [])),
+    created: pairs.filter(({ old }) => !old).map(({ panel }) => panel),
   };
 }

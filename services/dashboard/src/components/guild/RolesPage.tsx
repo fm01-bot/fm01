@@ -6,6 +6,7 @@ import type { ReactionRolePanel } from "@/lib/api";
 import type { Dictionary } from "@/lib/i18n";
 import { isEqual } from "@/lib/equal";
 import { saveRolesPageAction } from "@/lib/guild-actions";
+import type { Renamable } from "@/lib/rename";
 import { panelBody, panelOps, panelProblem } from "@/lib/reaction-roles";
 import { Autorole } from "@/components/guild/Autorole";
 import { Autonick } from "@/components/guild/Autonick";
@@ -15,7 +16,7 @@ type S = components["schemas"];
 type Copy = Dictionary["pages"]["roles"];
 type Common = Dictionary["common"];
 type Errors = Dictionary["errors"];
-type Draft = { autorole: S["AutoRoles"]; autonick: S["AutoNickRule"][]; panels: ReactionRolePanel[] };
+type Draft = { autorole: S["AutoRoles"]; autonick: S["AutoNickRule"][]; panels: Renamable<ReactionRolePanel>[] };
 
 const normalizeDraft = (draft: Draft) => ({
   autorole: {
@@ -106,6 +107,7 @@ export default function RolesPage({
         common={common}
         errors={errors}
         panels={form.draft.panels}
+        savedNames={form.saved.panels.map((panel) => panel.name)}
         onChange={(value) => change("panels", value)}
         channels={channels}
         roles={roles}

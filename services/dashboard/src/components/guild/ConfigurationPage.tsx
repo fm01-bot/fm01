@@ -25,6 +25,7 @@ import type { Dictionary } from "@/lib/i18n";
 import { serverDefaultLanguage } from "@/lib/locales";
 import type { TemplatePlaceholder } from "@/lib/template-autocomplete";
 import { ServerStats, toStatsEntry, type StatsEntry } from "@/components/guild/ServerStats";
+import type { Renamable } from "@/lib/rename";
 import { diffStarboards, normalizeBoard } from "@/lib/starboards";
 import { Starboards } from "@/components/guild/Starboards";
 
@@ -42,7 +43,7 @@ type Settings = {
   suggestions: { channel_id: string | null; threads: boolean };
 };
 
-type Draft = Settings & { serverStats: StatsEntry[]; starboards: S["Starboard"][] };
+type Draft = Settings & { serverStats: StatsEntry[]; starboards: Renamable<S["Starboard"]>[] };
 
 const isHungarianLocale = (override: string | null, serverLocale: string | null) => {
   const effective = (override ?? serverLocale ?? "").toLowerCase();
@@ -62,6 +63,7 @@ type Props = {
   common: Common;
   unsaved: Dictionary["unsaved"];
   genericError: string;
+  nameTakenError: string;
 };
 
 const normalizeDraft = (draft: Draft) => ({
@@ -101,7 +103,7 @@ export default function ConfigurationPage(props: Props) {
     }));
   }
 
-  const messageChannels = channelOptions(channels, ["text", "news"]);
+  const messageChannels = channelOptions(channels, ["text", "news", "voice"]);
   // An empty box clears the stored message.
   const greeting = (value: Greeting) => ({ ...value, message: value.message || null });
 
@@ -132,9 +134,8 @@ export default function ConfigurationPage(props: Props) {
         }),
       (data) => {
         removedBoards.current.clear();
-        const next: Draft = data.serverStats
-          ? { ...sent, serverStats: (data.serverStats.channels ?? []).map(toStatsEntry) }
-          : sent;
+        const next: Draft = { ...sent, starboards: sent.starboards.map(normalizeBoard) };
+        if (data.serverStats) next.serverStats = (data.serverStats.channels ?? []).map(toStatsEntry);
         form.markSaved(next, sent);
       },
     );
@@ -269,9 +270,9 @@ export default function ConfigurationPage(props: Props) {
           for (const board of next) removedBoards.current.delete(board.name);
           set("starboards", next);
         }}
-        onDelete={(name) => {
-          removedBoards.current.add(name);
-          set("starboards", draft.starboards.filter((board) => board.name !== name));
+        onDelete={(removed) => {
+          removedBoards.current.add(removed.savedName ?? removed.name);
+          set("starboards", draft.starboards.filter((board) => board !== removed));
         }}
       />
 

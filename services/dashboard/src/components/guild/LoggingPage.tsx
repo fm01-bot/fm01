@@ -23,6 +23,7 @@ import {
   XIcon,
   type UnsavedCopy,
 } from "@/components/ui";
+import { channelOptions } from "@/components/guild/HomePage";
 import { isEqual } from "@/lib/equal";
 import { resetLogConfigAction, saveLoggingPageAction } from "@/lib/guild-actions";
 import { format, type Dictionary } from "@/lib/i18n";
@@ -48,7 +49,7 @@ type Props = {
   removeLabel: string;
 };
 
-const TEXT_TYPES = ["text", "news"];
+const TEXT_TYPES = ["text", "news", "voice"];
 const IGNORABLE_TYPES = ["text", "news", "voice", "forum", "category"];
 
 const formOf = (config: S["LogConfig"]) => ({
@@ -66,9 +67,7 @@ const draftOf = (config: S["LogConfig"]) => ({
 export default function LoggingPage(props: Props) {
   const { guildId, config, channels, copy, common } = props;
 
-  const channelOptions = (types: string[]) =>
-    channels.filter((c) => types.includes(c.type)).map((c) => ({ value: c.id, label: `# ${c.name}` }));
-  const textChannels = channelOptions(TEXT_TYPES);
+  const textChannels = channelOptions(channels, TEXT_TYPES);
   const channelName = (id: string) => `# ${channels.find((c) => c.id === id)?.name ?? id}`;
   // A saved channel that's gone (or of another type) still has to show, so it can be seen and cleared.
   const withSaved = (id: string | null) =>
@@ -168,7 +167,7 @@ export default function LoggingPage(props: Props) {
         </Field>
         <Field label={copy.ignoredChannels} hint={copy.ignoredHint}>
           <MultiSelect
-            options={channelOptions(IGNORABLE_TYPES)}
+            options={channelOptions(channels, IGNORABLE_TYPES)}
             value={form.draft.config.ignored}
             onChange={(ignored) => change({ ignored })}
             placeholder={common.addChannel}

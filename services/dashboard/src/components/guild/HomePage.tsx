@@ -38,7 +38,7 @@ export function channelOptions(channels: S["GuildChannel"][], types: string[]): 
   return channels
     .filter((channel) => types.includes(channel.type))
     .sort((a, b) => a.position - b.position)
-    .map((channel) => ({ value: channel.id, label: `# ${channel.name}` }));
+    .map((channel) => ({ value: channel.id, label: `${channel.type === "voice" ? "🔊" : "#"} ${channel.name}` }));
 }
 
 export const languageOptions: SelectOption<string>[] = BOT_LANGUAGES.map((language) => ({
@@ -139,7 +139,7 @@ export default function HomePage({ guildId, settings, serverLocale, setup, chann
         </div>
         <Field label={copy.loggingChannel}>
           <Select
-            options={channelOptions(channels, ["text", "news"])}
+            options={channelOptions(channels, ["text", "news", "voice"])}
             value={draft.logChannelId}
             onChange={(logChannelId) => set({ logChannelId })}
             placeholder={common.selectChannel}

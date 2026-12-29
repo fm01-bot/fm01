@@ -414,6 +414,8 @@ export function seed(guildId: string) {
       guild_id: guildId,
       platform,
       channel_account: account,
+      account_id: String(id),
+      account_name: account,
       target_channel_id: target,
       enabled,
       created_at: at(-30 * day),

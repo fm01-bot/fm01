@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { withFallback } from "../locales.ts";
 import { panelOps, panelProblem } from "../reaction-roles.ts";
+import { rename } from "../rename.ts";
 import { diffStarboards, normalizeBoard } from "../starboards.ts";
 
 type Panel = Parameters<typeof panelProblem>[0];
@@ -53,4 +54,27 @@ test("withFallback fills missing translations with English", () => {
     title: "Tickets",
     nested: { panel: "Panel channel", role: "Rang" },
   });
+});
+
+test("rename keeps the saved name, so a save updates the item instead of creating another", () => {
+  const saved = [board()];
+  const renamed = rename(saved, saved[0], "best", ["stars"])!;
+  const diff = diffStarboards(saved, renamed, new Set());
+  assert.deepEqual(diff, { deleted: [], created: [], updated: [{ name: "stars", patch: { name: "best" } }] });
+
+  const panels = [panel()];
+  const ops = panelOps(panels, rename(panels, panels[0], "colours", ["colors"])!);
+  assert.deepEqual([ops.deleted, ops.created], [[], []]);
+  assert.deepEqual(ops.updated.map((item) => [item.name, item.panel.name]), [["colors", "colours"]]);
+
+  const back = rename(renamed, renamed[0], "stars", ["stars"])!;
+  assert.deepEqual(diffStarboards(saved, back, new Set()).updated, []);
+});
+
+test("rename refuses a name another item has, here or on the server", () => {
+  const items = [board(), board({ name: "b" })];
+  assert.equal(rename(items, items[0], "b", ["stars", "b"]), null);
+  assert.equal(rename([items[0]], items[0], "b", ["stars", "b"]), null);
+  const freed = rename(items, items[1], "c", ["stars", "b"])!;
+  assert.equal(rename(freed, freed[0], "b", ["stars", "b"]), null);
 });

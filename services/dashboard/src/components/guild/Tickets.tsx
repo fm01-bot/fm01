@@ -10,6 +10,8 @@ import {
   RolePill,
   Section,
   Select,
+  TextArea,
+  TextInput,
   Toggle,
   ToggleRow,
   useField,
@@ -23,6 +25,9 @@ type Common = Dictionary["common"];
 export const ticketForm = (config: S["TicketConfig"]) => ({
   enabled: config.enabled ?? true,
   panel_channel_id: config.panel_channel_id ?? null,
+  panel_title: config.panel_title ?? null,
+  panel_description: config.panel_description ?? null,
+  panel_button: config.panel_button ?? null,
   category_id: config.category_id ?? null,
   log_channel_id: config.log_channel_id ?? null,
   support_role_id: config.support_role_id ?? null,
@@ -71,6 +76,9 @@ export function Tickets({
     .filter((c) => c.type === "text" || c.type === "news")
     .map((c) => ({ value: c.id, label: `# ${c.name}` }));
   const roleOptions = roles.map((r) => ({ value: r.id, label: r.name, content: <RolePill role={r} /> }));
+
+  // The API refuses blank texts. `null` is fm01's default.
+  const text = (value: string) => (value.trim() ? value : null);
 
   return (
     <Section
@@ -137,6 +145,25 @@ export function Tickets({
           />
         </Field>
       </div>
+      {draft.panel_channel_id && (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label={copy.panelTitle}>
+              <TextInput value={draft.panel_title ?? ""} onChange={(value) => change({ panel_title: text(value) })} maxLength={256} />
+            </Field>
+            <Field label={copy.panelButton}>
+              <TextInput value={draft.panel_button ?? ""} onChange={(value) => change({ panel_button: text(value) })} maxLength={80} />
+            </Field>
+          </div>
+          <Field label={copy.panelText} hint={copy.panelTextHint}>
+            <TextArea
+              value={draft.panel_description ?? ""}
+              onChange={(value) => change({ panel_description: text(value) })}
+              maxLength={3000}
+            />
+          </Field>
+        </>
+      )}
       <ToggleRow title={copy.transcript} checked={draft.dm_transcript} onChange={(dm_transcript) => change({ dm_transcript })} />
       {children}
     </Section>

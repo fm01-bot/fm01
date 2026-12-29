@@ -63,6 +63,7 @@ async function ConfigurationContent({ params }: Pick<PageProps<"/[lang]/[guildId
       common={dictionary.common}
       unsaved={dictionary.unsaved}
       genericError={dictionary.errors.generic}
+      nameTakenError={dictionary.errors.starboard_name_taken}
     />
   );
 }

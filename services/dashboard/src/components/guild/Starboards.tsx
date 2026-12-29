@@ -22,6 +22,8 @@ import {
 } from "@/components/ui";
 import { getStarboardBlocksAction, unblockStarboardAction } from "@/lib/guild-actions";
 import type { Dictionary } from "@/lib/i18n";
+import { nameTaken, rename, type Renamable } from "@/lib/rename";
+import { ITEM_NAME, RenameField } from "@/components/guild/RenameField";
 
 type S = components["schemas"];
 type Copy = Dictionary["pages"]["config"];
@@ -29,7 +31,8 @@ type Common = Dictionary["common"];
 
 // The API's limits (`shared/schemas/api`).
 const MAX_STARBOARDS = 5;
-const BOARD_NAME = /^[a-z0-9_-]{1,32}$/;
+const NAME_HINT = "a-z 0-9 _ - (1–32)";
+type Board = Renamable<S["Starboard"]>;
 
 type FieldsProps = {
   channels: S["GuildChannel"][];
@@ -41,10 +44,11 @@ type FieldsProps = {
 type StarboardsProps = FieldsProps & {
   guildId: string;
   genericError: string;
-  starboards: S["Starboard"][];
+  nameTakenError: string;
+  starboards: Board[];
   savedNames: string[];
-  onChange: (starboards: S["Starboard"][]) => void;
-  onDelete: (name: string) => void;
+  onChange: (starboards: Board[]) => void;
+  onDelete: (board: Board) => void;
 };
 
 export function Starboards(props: StarboardsProps) {
@@ -53,7 +57,7 @@ export function Starboards(props: StarboardsProps) {
   const [selected, setSelected] = useState<string | null | undefined>(undefined);
   const board = selected === null ? null : (starboards.find((item) => item.name === selected) ?? starboards[0]);
   const channelLabel = (id: string) => `# ${channels.find((channel) => channel.id === id)?.name ?? id}`;
-  const replace = (next: S["Starboard"]) => onChange(starboards.map((item) => (item.name === next.name ? next : item)));
+  const replace = (next: Board) => onChange(starboards.map((item) => (item.name === next.name ? next : item)));
 
   return (
     <Section id="starboards" title={copy.starboards} description={copy.starboardsDescription}>
@@ -101,12 +105,19 @@ export function Starboards(props: StarboardsProps) {
       ) : (
         board && (
           <StarboardEditor
-            key={board.name}
+            key={board.savedName ?? board.name}
             {...props}
             board={board}
             onEdit={replace}
+            onRename={(name) => {
+              const next = rename(starboards, board, name, props.savedNames);
+              if (!next) return false;
+              onChange(next);
+              setSelected(name);
+              return true;
+            }}
             onRemove={() => {
-              props.onDelete(board.name);
+              props.onDelete(board);
               setSelected(undefined);
             }}
           />
@@ -132,16 +143,16 @@ function NewStarboard({ onAdd, onCancel, ...props }: StarboardsProps & { onAdd: 
   const { starboards, common } = props;
   const [value, setValue] = useState(newBoard);
   const valid =
-    BOARD_NAME.test(value.name) &&
+    ITEM_NAME.test(value.name) &&
     !!value.channel_id &&
     starboards.length < MAX_STARBOARDS &&
-    !starboards.some((item) => item.name === value.name);
+    !nameTaken(value.name, starboards);
 
   return (
     <Card>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <Field label={common.name} hint="a-z 0-9 _ - (1–32)">
+          <Field label={common.name} hint={NAME_HINT}>
             <TextInput value={value.name} onChange={(name) => setValue((current) => ({ ...current, name }))} maxLength={32} />
           </Field>
         </div>
@@ -164,10 +175,17 @@ function NewStarboard({ onAdd, onCancel, ...props }: StarboardsProps & { onAdd: 
 function StarboardEditor({
   board,
   onEdit,
+  onRename,
   onRemove,
   ...props
-}: StarboardsProps & { board: S["Starboard"]; onEdit: (board: S["Starboard"]) => void; onRemove: () => void }) {
+}: StarboardsProps & {
+  board: Board;
+  onEdit: (board: Board) => void;
+  onRename: (name: string) => boolean;
+  onRemove: () => void;
+}) {
   const { guildId, savedNames, copy, common, genericError } = props;
+  const savedName = board.savedName ?? board.name;
 
   return (
     <Card>
@@ -175,8 +193,16 @@ function StarboardEditor({
         <h3 className="min-w-0 truncate text-sm font-semibold">{board.name}</h3>
         <Toggle aria-label={common.on} checked={board.enabled} onChange={(enabled) => onEdit({ ...board, enabled })} />
       </div>
-      <StarboardFields {...props} value={board} onEdit={onEdit} />
-      {savedNames.includes(board.name) && <BlockedMessages guildId={guildId} name={board.name} copy={copy} genericError={genericError} />}
+      <RenameField
+        key={board.name}
+        label={common.name}
+        name={board.name}
+        invalid={NAME_HINT}
+        taken={props.nameTakenError}
+        onRename={onRename}
+      />
+      <StarboardFields {...props} value={board} onEdit={(next) => onEdit({ ...board, ...next })} />
+      {savedNames.includes(savedName) && <BlockedMessages guildId={guildId} name={savedName} copy={copy} genericError={genericError} />}
       <Button variant="outline" className="self-start" onClick={onRemove}>
         {common.delete}
       </Button>

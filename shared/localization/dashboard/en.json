@@ -202,10 +202,11 @@
       "namedaysDescription": "Posts today's Hungarian namedays every morning. Only available on Hungarian Community servers. Up to 500 characters.",
       "namedayPlaceholder": "Happy nameday, {names}!",
       "serverStats": "Server stats",
-      "serverStatsDescription": "Locked voice channels that show a live server count. Pick a metric and fm01 creates the voice channel on save.",
+      "serverStatsDescription": "Voice channels that show a live server count. fm01 creates a locked one on save, or renames one you pick.",
       "metric": "Metric",
       "template": "Template",
       "newChannelBadge": "Created on save",
+      "newStatsChannel": "New channel",
       "metricsHint": "Use {count} in the template to show the live number.",
       "metrics": {
         "members": "Members",
@@ -320,6 +321,10 @@
       "tickets": "Tickets",
       "ticketsDescription": "Private support channels members open from a panel. Choose a panel channel and the bot posts it there.",
       "panelChannel": "Panel channel",
+      "panelTitle": "Panel title",
+      "panelText": "Panel text",
+      "panelTextHint": "Leave the title and the text empty to use fm01's own.",
+      "panelButton": "Panel button",
       "category": "Category",
       "logChannel": "Log channel",
       "supportRole": "Support role",
@@ -431,6 +436,7 @@
       "newAlert": "New alert",
       "newAlertDescription": "Pick a platform, the creator's account and where to post.",
       "accountPlaceholder": "@channel or channel URL",
+      "accountPending": "Not found yet. If this stays for more than 10 minutes, check the name.",
       "addAlert": "Add alert"
     },
     "protection": {

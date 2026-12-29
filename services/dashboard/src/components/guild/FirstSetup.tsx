@@ -438,7 +438,7 @@ export default function FirstSetup({ guildId, lang, current, channels, roles, pa
                 <NumberStepper value={levels.cooldown} onChange={level("cooldown")} min={0} max={86_400} />
               </Field>
               <Field label={pages.levels.multiplier}>
-                <NumberStepper value={levels.multiplier} onChange={level("multiplier")} min={0} max={100} step={0.1} precision={1} />
+                <NumberStepper value={levels.multiplier} onChange={level("multiplier")} min={0} max={100} step={0.1} precision={2} trimZeros />
               </Field>
             </div>
           )}

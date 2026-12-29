@@ -44,11 +44,12 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/modera
     getAutoModDefaultReasons(displayLang),
   ]);
 
+  const { bypasses } = parseAutoModSettings(automod.settings);
   const members = await resolveMembers(token, guildId, user, [
     ...cases.flatMap((c) => [c.user_id, c.moderator_id]),
     ...tickets.map((t) => t.user_id),
     ...tempRoles.map((r) => r.user_id),
-    ...parseAutoModSettings(automod.settings).bypasses.global.users,
+    ...[bypasses.global, ...Object.values(bypasses.features)].flatMap((lists) => lists.users),
   ]);
 
   return (
