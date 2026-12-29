@@ -13,7 +13,6 @@ from api import (
 	DashboardAlertCreate,
 	ErrorCode,
 	MediaAlert,
-	RemovedAlerts,
 	ResolvedAlertAccount,
 	Snowflake,
 )
@@ -127,112 +126,6 @@ async def internal_guild_alerts(guild_id: Snowflake, state: State) -> list[Media
 		The alerts.
 	"""
 	return await state.alerts.for_guild(guild_id)
-
-
-@internal.post("/guilds/{guild_id}/alerts", status_code=201)
-async def internal_add_alert(guild_id: Snowflake, body: AlertCreate, state: State) -> MediaAlert:
-	"""Add an alert, or enable it again and update its account if the guild has it.
-
-	\f
-	Args:
-		guild_id: The guild.
-		body: The alert.
-		state: The app state.
-
-	Returns:
-		The stored alert.
-	"""
-	return await state.alerts.add(guild_id, body)
-
-
-@internal.delete("/guilds/{guild_id}/alerts")
-async def internal_remove_account_alerts(
-	guild_id: Snowflake,
-	platform: Annotated[str, Query()],
-	account: Annotated[str, Query()],
-	state: State,
-) -> RemovedAlerts:
-	"""Remove a guild's alerts that follow an account, by `channel_account` or `account_id`, ignoring case.
-
-	\f
-	Args:
-		guild_id: The guild.
-		platform: The platform.
-		account: The account.
-		state: The app state.
-
-	Returns:
-		How many alerts were removed.
-	"""
-	return RemovedAlerts(removed=await state.alerts.remove_account(guild_id, platform, account))
-
-
-@internal.get("/guilds/{guild_id}/alerts/{alert_id}")
-async def internal_alert(guild_id: Snowflake, alert_id: int, state: State) -> MediaAlert:
-	"""Get an alert.
-
-	\f
-	Args:
-		guild_id: The guild.
-		alert_id: The alert.
-		state: The app state.
-
-	Returns:
-		The alert.
-
-	Raises:
-		ApiError: ``not_found`` if the guild has no such alert.
-	"""
-	alert = await state.alerts.get(guild_id, alert_id)
-	if alert is None:
-		raise ApiError(ErrorCode.NOT_FOUND, "no such alert")
-	return alert
-
-
-@internal.delete("/guilds/{guild_id}/alerts/{alert_id}", status_code=204)
-async def internal_remove_alert(guild_id: Snowflake, alert_id: int, state: State) -> Response:
-	"""Remove an alert.
-
-	\f
-	Args:
-		guild_id: The guild.
-		alert_id: The alert.
-		state: The app state.
-
-	Returns:
-		An empty response.
-
-	Raises:
-		ApiError: ``not_found`` if the guild has no such alert.
-	"""
-	if not await state.alerts.remove(guild_id, alert_id):
-		raise ApiError(ErrorCode.NOT_FOUND, "no such alert")
-	return Response(status_code=204)
-
-
-@internal.put("/guilds/{guild_id}/alerts/{alert_id}/enabled")
-async def internal_set_alert_enabled(
-	guild_id: Snowflake, alert_id: int, body: AlertEnabled, state: State
-) -> MediaAlert:
-	"""Turn an alert on or off.
-
-	\f
-	Args:
-		guild_id: The guild.
-		alert_id: The alert.
-		body: Whether it is on.
-		state: The app state.
-
-	Returns:
-		The stored alert.
-
-	Raises:
-		ApiError: ``not_found`` if the guild has no such alert.
-	"""
-	alert = await state.alerts.set_enabled(guild_id, alert_id, body.enabled)
-	if alert is None:
-		raise ApiError(ErrorCode.NOT_FOUND, "no such alert")
-	return alert
 
 
 @dashboard.get("/items")

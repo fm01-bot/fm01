@@ -141,7 +141,7 @@ async def test_close_reports_what_the_api_did_under_retention(store, world, api)
 	assert await store.close(await store.get(world["guild"], 40)) == "deactivated"
 	assert api.cases[40].active is False
 
-	await api.set_retention(GUILD_ID, "delete")
+	api.retentions[GUILD_ID] = "delete"
 	await store.open(warn(world, 41))
 	assert await store.close(await store.get(world["guild"], 41)) == "deleted"
 	assert 41 not in api.cases

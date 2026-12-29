@@ -52,21 +52,6 @@ class StarboardApi:
 		entries = await self._client.request("GET", "/settings/starboards", list[GuildStarboards])
 		return {entry.guild_id: entry.boards for entry in entries}
 
-	async def create(self, guild_id: int, board: Starboard) -> Starboard:
-		"""Add a board to a guild.
-
-		Args:
-			guild_id: The guild.
-			board: The board.
-
-		Returns:
-			The stored board.
-
-		Raises:
-			ApiError: ``starboard_limit``, ``starboard_name_taken`` or ``starboard_tier_taken``.
-		"""
-		return await self._client.request("POST", f"/guilds/{guild_id}/settings/starboards", Starboard, body=board)
-
 	async def update(self, guild_id: int, name: str, changes: StarboardUpdate) -> Starboard:
 		"""Change a board. Fields not set on ``changes`` keep their value.
 
@@ -84,18 +69,6 @@ class StarboardApi:
 		path = f"/guilds/{guild_id}/settings/starboards/{name}"
 		data = await self._client.send("PATCH", path, body=changes, exclude_unset=True)
 		return Starboard.model_validate_json(data)
-
-	async def delete(self, guild_id: int, name: str) -> None:
-		"""Remove a board with its entries and blocks.
-
-		Args:
-			guild_id: The guild.
-			name: The board.
-
-		Raises:
-			ApiError: ``not_found`` if the guild has no such board.
-		"""
-		await self._client.send("DELETE", f"/guilds/{guild_id}/settings/starboards/{name}")
 
 	async def star(
 		self, guild_id: int, message_id: int, emoji: str, user_id: int, starred: bool

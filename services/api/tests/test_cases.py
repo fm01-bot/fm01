@@ -76,9 +76,7 @@ async def test_closing_follows_retention(api):
 	await create(api, 2)
 
 	kept = await api.client.post(f"/internal/guilds/{GUILD}/cases/1/close", headers=api.internal)
-	await api.client.put(
-		f"/internal/guilds/{GUILD}/settings/case-retention", json={"retention": "delete"}, headers=api.internal
-	)
+	await api.state.cases.set_retention(GUILD, "delete", None)
 	deleted = await api.client.post(f"/internal/guilds/{GUILD}/cases/2/close", headers=api.internal)
 
 	assert kept.json() == {"outcome": "deactivated"}

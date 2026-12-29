@@ -6,6 +6,7 @@ import asyncio
 from typing import Any
 
 import pytest
+from api import Starboard
 from app.dashboard.access import MANAGE_GUILD
 
 pytestmark = pytest.mark.db
@@ -14,6 +15,7 @@ GUILD, OTHER_GUILD = 200, 300
 TEXT, VOICE, ELSEWHERE, OTHER_TEXT = 2001, 2002, 3001, 2003
 EMOJI = 123456789012345678
 BOARDS = f"/internal/guilds/{GUILD}/settings/starboards"
+DASHBOARD = f"/dashboard/guilds/{GUILD}/settings/starboards"
 STARS = f"/internal/guilds/{GUILD}/starboard"
 MESSAGE, AUTHOR, POST = 7000, 50, 8000
 
@@ -41,9 +43,8 @@ def discord(api):
 
 
 async def create(api, **overrides) -> dict:
-	response = await api.client.post(BOARDS, json=board(**overrides), headers=api.internal)
-	assert response.status_code == 201, response.text
-	return response.json()
+	stored = await api.state.starboards.create(GUILD, Starboard(**board(**overrides)), None)
+	return stored.model_dump(mode="json")
 
 
 async def seed(api, user_ids, *, message=MESSAGE, emoji="⭐") -> dict:
@@ -81,9 +82,9 @@ async def post(api, name="starboard", *, message=MESSAGE, post_id=POST, emoji: s
 
 
 async def test_a_board_gets_defaults_and_is_announced_with_the_origin(api, events):
-	response = await api.client.post(BOARDS, json=board(), headers={**api.internal, "X-Fm01-Origin": "instance-a"})
+	stored = await api.state.starboards.create(GUILD, Starboard(**board()), "instance-a")
 
-	assert response.json() == {
+	assert stored.model_dump(mode="json") == {
 		"name": "starboard",
 		"channel_id": str(TEXT),
 		"emoji": "⭐",
@@ -101,9 +102,7 @@ async def test_a_board_gets_defaults_and_is_announced_with_the_origin(api, event
 async def test_all_groups_boards_by_guild(api):
 	await create(api, name="b")
 	await create(api, name="a", threshold=10)
-	await api.client.post(
-		f"/internal/guilds/{OTHER_GUILD}/settings/starboards", json=board(name="x"), headers=api.internal
-	)
+	await api.state.starboards.create(OTHER_GUILD, Starboard(**board(name="x")), None)
 
 	guilds = (await api.client.get("/internal/settings/starboards", headers=api.internal)).json()
 
@@ -113,29 +112,32 @@ async def test_all_groups_boards_by_guild(api):
 	}
 
 
-async def test_a_guild_can_have_at_most_five_boards_even_when_created_at_once(api):
+async def test_a_guild_can_have_at_most_five_boards_even_when_created_at_once(api, discord):
+	auth = await api.sign_in()
 	responses = await asyncio.gather(
-		*(api.client.post(BOARDS, json=board(name=f"b{i}", threshold=i + 1), headers=api.internal) for i in range(7))
+		*(api.client.post(DASHBOARD, json=board(name=f"b{i}", threshold=i + 1), headers=auth) for i in range(7))
 	)
 
 	assert sorted(r.status_code for r in responses) == [201] * 5 + [409] * 2
 	assert {r.json()["code"] for r in responses if r.status_code == 409} == {"starboard_limit"}
 
 
-async def test_names_are_unique_per_guild(api):
+async def test_names_are_unique_per_guild(api, discord):
+	auth = await api.sign_in()
 	await create(api)
 
-	response = await api.client.post(BOARDS, json=board(threshold=9), headers=api.internal)
+	response = await api.client.post(DASHBOARD, json=board(threshold=9), headers=auth)
 
 	assert response.status_code == 409
 	assert response.json()["code"] == "starboard_name_taken"
 
 
-async def test_tiers_share_an_emoji_but_not_a_threshold(api):
+async def test_tiers_share_an_emoji_but_not_a_threshold(api, discord):
+	auth = await api.sign_in()
 	await create(api, name="starboard", threshold=3)
 	await create(api, name="hall-of-fame", threshold=10)
 
-	response = await api.client.post(BOARDS, json=board(name="again", threshold=10), headers=api.internal)
+	response = await api.client.post(DASHBOARD, json=board(name="again", threshold=10), headers=auth)
 
 	assert response.status_code == 409
 	assert response.json()["code"] == "starboard_tier_taken"
@@ -145,8 +147,9 @@ async def test_tiers_share_an_emoji_but_not_a_threshold(api):
 	"overrides",
 	[{"name": "Has Caps"}, {"name": "x" * 33}, {"threshold": 0}, {"threshold": 101}, {"emoji": "star"}, {"emoji": ""}],
 )
-async def test_invalid_boards_are_rejected(api, overrides):
-	response = await api.client.post(BOARDS, json=board(**overrides), headers=api.internal)
+async def test_invalid_boards_are_rejected(api, discord, overrides):
+	auth = await api.sign_in()
+	response = await api.client.post(DASHBOARD, json=board(**overrides), headers=auth)
 
 	assert response.status_code == 422
 	assert response.json()["code"] == "invalid_request"
@@ -168,9 +171,10 @@ async def test_an_update_changes_only_the_fields_given(api):
 	assert cleared.json()["channel_ids"] == [str(OTHER_TEXT)]
 
 
-async def test_updating_or_deleting_an_unknown_board_is_not_found(api):
+async def test_updating_or_deleting_an_unknown_board_is_not_found(api, discord):
+	auth = await api.sign_in()
 	patched = await api.client.patch(f"{BOARDS}/nope", json={"threshold": 5}, headers=api.internal)
-	deleted = await api.client.delete(f"{BOARDS}/nope", headers=api.internal)
+	deleted = await api.client.delete(f"{DASHBOARD}/nope", headers=auth)
 
 	assert patched.status_code == deleted.status_code == 404
 
@@ -322,9 +326,9 @@ async def test_deleting_a_board_drops_stars_no_board_uses_any_more(api):
 	await seed(api, [1])
 	await seed(api, [1], emoji="💀")
 
-	await api.client.delete(f"{BOARDS}/starboard", headers=api.internal)
+	await api.state.starboards.delete(GUILD, "starboard", None)
 	still_used = await star(api, 2)
-	await api.client.delete(f"{BOARDS}/skulls", headers=api.internal)
+	await api.state.starboards.delete(GUILD, "skulls", None)
 
 	assert still_used["count"] == 2
 	assert await api.db.fetchval("SELECT count(*) FROM starboard_messages WHERE emoji = '💀'") == 0
@@ -415,7 +419,7 @@ async def test_blocks_of_an_unknown_board_are_not_found(api, discord):
 	assert response.status_code == 404
 
 
-async def test_any_emoji_board_can_be_created_via_internal_and_dashboard_routes(api, discord):
+async def test_any_emoji_board_can_be_created(api, discord):
 	created_internal = await create(api, name="any-internal", emoji=None, threshold=3)
 	assert created_internal["emoji"] is None
 
@@ -429,14 +433,13 @@ async def test_any_emoji_board_can_be_created_via_internal_and_dashboard_routes(
 	assert response.json()["emoji"] is None
 
 
-async def test_any_emoji_tier_uniqueness_uses_nulls_not_distinct(api):
+async def test_any_emoji_tier_uniqueness_uses_nulls_not_distinct(api, discord):
+	auth = await api.sign_in()
 	await create(api, name="star-3", emoji="⭐", threshold=3)
 	await create(api, name="any-3", emoji=None, threshold=3)
 	await create(api, name="any-10", emoji=None, threshold=10)
 
-	duplicate = await api.client.post(
-		BOARDS, json=board(name="any-3-dup", emoji=None, threshold=3), headers=api.internal
-	)
+	duplicate = await api.client.post(DASHBOARD, json=board(name="any-3-dup", emoji=None, threshold=3), headers=auth)
 
 	assert duplicate.status_code == 409
 	assert duplicate.json()["code"] == "starboard_tier_taken"

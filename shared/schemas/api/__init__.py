@@ -19,7 +19,6 @@ from api.alerts import (
 	AlertPlatform,
 	DashboardAlertCreate,
 	MediaAlert,
-	RemovedAlerts,
 	ResolvedAlertAccount,
 )
 from api.automod import (
@@ -121,7 +120,6 @@ from api.greetings import (
 	DashboardGreetingUpdate,
 	GreetingConfig,
 	GreetingKind,
-	GreetingUpdate,
 )
 from api.leveling import (
 	LEVEL_CONFIG_SETTING,
@@ -414,7 +412,6 @@ __all__ = (
 	"GiveawayWinners",
 	"GreetingConfig",
 	"GreetingKind",
-	"GreetingUpdate",
 	"GuildBearTrap",
 	"GuildChannel",
 	"GuildEmoji",
@@ -472,7 +469,6 @@ __all__ = (
 	"Reminder",
 	"ReminderCreate",
 	"RemoveMoneyRequest",
-	"RemovedAlerts",
 	"ResolvedAlertAccount",
 	"Retention",
 	"SelectOption",

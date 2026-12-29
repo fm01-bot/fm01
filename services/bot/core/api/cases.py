@@ -10,10 +10,8 @@ from api import (
 	CaseEscalationConfig,
 	CaseFilter,
 	CaseRecord,
-	CaseRetention,
 	CaseUpdate,
 	PendingCase,
-	Retention,
 	TempRole,
 	TempRoleCreate,
 )
@@ -32,28 +30,6 @@ class CasesApi:
 
 	def __init__(self, client: ApiClient) -> None:
 		self._client = client
-
-	async def retention(self, guild_id: int) -> Retention:
-		"""Get a guild's case retention.
-
-		Args:
-			guild_id: The guild.
-
-		Returns:
-			The retention. ``keep`` if the guild never set one.
-		"""
-		path = f"/guilds/{guild_id}/settings/case-retention"
-		return (await self._client.request("GET", path, CaseRetention)).retention
-
-	async def set_retention(self, guild_id: int, retention: Retention) -> None:
-		"""Set a guild's case retention.
-
-		Args:
-			guild_id: The guild.
-			retention: The retention.
-		"""
-		body = CaseRetention(retention=retention)
-		await self._client.send("PUT", f"/guilds/{guild_id}/settings/case-retention", body=body)
 
 	async def escalation(self, guild_id: int) -> CaseEscalationConfig:
 		"""Get a guild's automatic case escalation settings."""

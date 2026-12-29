@@ -151,13 +151,6 @@ async def test_level_config_roundtrip_channel_validation_and_rollback(api, disco
 	assert cleared.status_code == 200
 	assert cleared.json()["message_channel_id"] is None
 
-	internal_crossed = await api.client.patch(
-		f"/internal/guilds/{GUILD}/settings/leveling", json={"min_xp": 25}, headers=api.internal
-	)
-	assert internal_crossed.status_code == 422
-	assert internal_crossed.json()["code"] == "invalid_request"
-	assert (await api.client.get(url, headers=headers)).json()["min_xp"] == 20
-
 
 async def test_level_rewards_enforce_manage_roles_and_hierarchy(api, discord, events):
 	headers = await api.sign_in()

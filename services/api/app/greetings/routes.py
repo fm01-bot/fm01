@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from api import DashboardGreetingUpdate, GreetingConfig, GreetingKind, GreetingUpdate, Snowflake
+from api import DashboardGreetingUpdate, GreetingConfig, GreetingKind, Snowflake
 from fastapi import APIRouter
 
-from app.auth import ManagedGuildId, Origin, State
+from app.auth import ManagedGuildId, State
 from app.dashboard.resources import require_guild_channel
 
 __all__ = ("dashboard", "internal")
@@ -28,26 +28,6 @@ async def internal_greeting(guild_id: Snowflake, kind: GreetingKind, state: Stat
 		The configuration, or ``None``.
 	"""
 	return await state.greetings.get(kind, guild_id)
-
-
-@internal.patch("")
-async def internal_update_greeting(
-	guild_id: Snowflake, kind: GreetingKind, body: GreetingUpdate, state: State, origin: Origin = None
-) -> GreetingConfig:
-	"""Change a guild's join or leave configuration. `null` fields keep their value; a new configuration starts on.
-
-	\f
-	Args:
-		guild_id: The guild.
-		kind: Join or leave messages.
-		body: The changes.
-		state: The app state.
-		origin: The calling bot instance.
-
-	Returns:
-		The stored configuration.
-	"""
-	return await state.greetings.update(kind, guild_id, body, origin)
 
 
 @dashboard.get("/{kind}")

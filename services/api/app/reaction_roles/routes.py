@@ -42,22 +42,6 @@ async def internal_panels(guild_id: Snowflake, state: State) -> list[ReactionRol
 	return await state.reaction_roles.panels(guild_id)
 
 
-@internal.post("/guilds/{guild_id}/settings/reaction-roles", status_code=201)
-async def internal_create_panel(
-	guild_id: Snowflake, body: ReactionRolePanel, state: State, origin: Origin = None
-) -> ReactionRolePanel:
-	"""Add a panel to a guild. The bot checks the roles itself, against the member who asked.
-
-	\f
-	Args:
-		guild_id: The guild.
-		body: The panel.
-		state: The app state.
-		origin: The calling bot instance.
-	"""
-	return await state.reaction_roles.create(guild_id, body, origin)
-
-
 @internal.put("/guilds/{guild_id}/settings/reaction-roles/{name}")
 async def internal_replace_panel(
 	guild_id: Snowflake, name: PanelName, body: ReactionRolePanel, state: State, origin: Origin = None
@@ -73,21 +57,6 @@ async def internal_replace_panel(
 		origin: The calling bot instance.
 	"""
 	return await state.reaction_roles.replace(guild_id, name, body, origin)
-
-
-@internal.delete("/guilds/{guild_id}/settings/reaction-roles/{name}", status_code=204)
-async def internal_delete_panel(guild_id: Snowflake, name: PanelName, state: State, origin: Origin = None) -> Response:
-	"""Remove a panel. The bot deletes its message.
-
-	\f
-	Args:
-		guild_id: The guild.
-		name: The panel.
-		state: The app state.
-		origin: The calling bot instance.
-	"""
-	await state.reaction_roles.delete(guild_id, name, origin)
-	return Response(status_code=204)
 
 
 @internal.put("/guilds/{guild_id}/settings/reaction-roles/{name}/message")

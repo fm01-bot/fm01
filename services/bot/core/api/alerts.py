@@ -7,14 +7,10 @@ from typing import TYPE_CHECKING
 from api import (
 	AlertAccount,
 	AlertBaseline,
-	AlertCreate,
-	AlertEnabled,
 	AlertMedia,
 	MediaAlert,
-	RemovedAlerts,
 	ResolvedAlertAccount,
 )
-from core.api.errors import or_none
 
 if TYPE_CHECKING:
 	from core.api.client import ApiClient
@@ -105,59 +101,3 @@ class AlertsApi:
 			The alerts.
 		"""
 		return await self._client.request("GET", f"/guilds/{guild_id}/alerts", list[MediaAlert])
-
-	async def add(self, guild_id: int, alert: AlertCreate) -> MediaAlert:
-		"""Add an alert, or enable it again and update its account if the guild has it.
-
-		Args:
-			guild_id: The guild.
-			alert: The alert.
-
-		Returns:
-			The stored alert.
-
-		Raises:
-			ApiError: ``alert_limit`` if the guild has the most alerts it may.
-		"""
-		return await self._client.request("POST", f"/guilds/{guild_id}/alerts", MediaAlert, body=alert)
-
-	async def remove(self, guild_id: int, alert_id: int) -> bool:
-		"""Remove an alert.
-
-		Args:
-			guild_id: The guild.
-			alert_id: The alert.
-
-		Returns:
-			Whether the guild had such an alert.
-		"""
-		return await or_none(self._client.send("DELETE", f"/guilds/{guild_id}/alerts/{alert_id}")) is not None
-
-	async def remove_account(self, guild_id: int, platform: str, account: str) -> int:
-		"""Remove a guild's alerts that follow an account, ignoring case.
-
-		Args:
-			guild_id: The guild.
-			platform: The platform.
-			account: Matches the alerts' ``channel_account`` or ``account_id``.
-
-		Returns:
-			How many alerts were removed.
-		"""
-		path = f"/guilds/{guild_id}/alerts"
-		return (await self._client.request("DELETE", path, RemovedAlerts, platform=platform, account=account)).removed
-
-	async def set_enabled(self, guild_id: int, alert_id: int, enabled: bool) -> bool:
-		"""Turn an alert on or off.
-
-		Args:
-			guild_id: The guild.
-			alert_id: The alert.
-			enabled: Whether it is on.
-
-		Returns:
-			Whether the guild had such an alert.
-		"""
-		path = f"/guilds/{guild_id}/alerts/{alert_id}/enabled"
-		body = AlertEnabled(enabled=enabled)
-		return await or_none(self._client.request("PUT", path, MediaAlert, body=body)) is not None

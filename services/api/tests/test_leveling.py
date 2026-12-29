@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from api import level_from_total_xp
+from api import LevelConfigUpdate, LevelOverrideUpdate, LevelReward, level_from_total_xp
 
 pytestmark = pytest.mark.db
 
@@ -77,55 +77,50 @@ async def test_lookup_returns_members_with_xp(api):
 
 
 async def test_config_defaults_and_partial_updates(api, events):
-	url = f"{BASE}/settings/leveling"
-	defaults = (await api.client.get(url, headers=api.internal)).json()
+	levels = api.state.levels
+	defaults = await levels.config(GUILD)
 
-	changed = await api.client.patch(
-		url, json={"min_xp": 5, "message_mode": "channel", "message_channel_id": "7"}, headers=api.internal
+	changed = await levels.update_config(
+		GUILD, LevelConfigUpdate(min_xp=5, message_mode="channel", message_channel_id=7), None
 	)
-	cleared = await api.client.patch(url, json={"message_channel_id": None, "enabled": None}, headers=api.internal)
+	cleared = await levels.update_config(GUILD, LevelConfigUpdate(message_channel_id=None, enabled=None), None)
 
-	assert defaults["enabled"] is True
-	assert defaults["min_xp"] == 15
-	assert changed.json()["min_xp"] == 5
-	assert changed.json()["max_xp"] == 25
-	assert changed.json()["message_channel_id"] == "7"
-	assert cleared.json()["message_channel_id"] is None
-	assert cleared.json()["enabled"] is True
+	assert (defaults.enabled, defaults.min_xp) == (True, 15)
+	assert (changed.min_xp, changed.max_xp, changed.message_channel_id) == (5, 25, 7)
+	assert (cleared.message_channel_id, cleared.enabled) == (None, True)
+	assert (await api.client.get(f"{BASE}/settings/leveling", headers=api.internal)).json()["min_xp"] == 5
 	assert [e["key"] for e in await events.drain()] == ["level.config", "level.config"]
 
 
 async def test_rewards_are_added_once_and_removed_by_level_or_role(api, events):
-	url = f"{BASE}/settings/leveling/rewards"
+	levels = api.state.levels
 	for level, role in ((5, 50), (5, 51), (5, 51), (2, 20)):
-		await api.client.post(url, json={"level": level, "role_id": str(role)}, headers=api.internal)
+		await levels.add_reward(GUILD, LevelReward(level=level, role_id=role), None)
 
-	listed = (await api.client.get(url, headers=api.internal)).json()
-	await api.client.delete(f"{url}/5", params={"role_id": "50"}, headers=api.internal)
-	after_one = (await api.client.get(url, headers=api.internal)).json()
-	await api.client.delete(f"{url}/5", headers=api.internal)
-	after_all = (await api.client.get(url, headers=api.internal)).json()
+	listed = (await api.client.get(f"{BASE}/settings/leveling/rewards", headers=api.internal)).json()
+	await levels.remove_rewards(GUILD, 5, 50, None)
+	after_one = await levels.rewards(GUILD)
+	await levels.remove_rewards(GUILD, 5, None, None)
+	after_all = await levels.rewards(GUILD)
 
 	assert listed == [
 		{"level": 2, "role_id": "20"},
 		{"level": 5, "role_id": "50"},
 		{"level": 5, "role_id": "51"},
 	]
-	assert after_one == [{"level": 2, "role_id": "20"}, {"level": 5, "role_id": "51"}]
-	assert after_all == [{"level": 2, "role_id": "20"}]
+	assert [(r.level, r.role_id) for r in after_one] == [(2, 20), (5, 51)]
+	assert [(r.level, r.role_id) for r in after_all] == [(2, 20)]
 	assert {e["key"] for e in await events.drain()} == {"level.rewards"}
 
 
 async def test_overrides_keep_the_other_field(api):
-	url = f"{BASE}/settings/leveling/overrides"
+	levels = api.state.levels
 
-	ignored = await api.client.patch(f"{url}/channel/5", json={"ignored": True}, headers=api.internal)
-	boosted = await api.client.patch(f"{url}/channel/5", json={"multiplier": 2.5}, headers=api.internal)
-	await api.client.patch(f"{url}/role/6", json={"multiplier": 0.5}, headers=api.internal)
+	await levels.update_override(GUILD, "channel", 5, LevelOverrideUpdate(ignored=True), None)
+	await levels.update_override(GUILD, "channel", 5, LevelOverrideUpdate(multiplier=2.5), None)
+	await levels.update_override(GUILD, "role", 6, LevelOverrideUpdate(multiplier=0.5), None)
 
-	assert ignored.json() == {"id": "5", "multiplier": 1.0, "ignored": True}
-	assert boosted.json() == {"id": "5", "multiplier": 2.5, "ignored": True}
-	assert (await api.client.get(url, headers=api.internal)).json() == {
+	assert (await api.client.get(f"{BASE}/settings/leveling/overrides", headers=api.internal)).json() == {
 		"channels": [{"id": "5", "multiplier": 2.5, "ignored": True}],
 		"roles": [{"id": "6", "multiplier": 0.5, "ignored": False}],
 	}
