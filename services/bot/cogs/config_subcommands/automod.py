@@ -6,6 +6,16 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from helpers.cli_parser import CLINode, CLIParseError
+from helpers.convert import seconds_to_text, text_to_seconds
+from pydantic import ValidationError
+
+from api import (
+	DEFAULT_AUTOMOD_CASE_DURATION_SECONDS,
+	MAX_MUTE_DURATION_SECONDS,
+	AutoModCaseAction,
+	AutoModCaseConfig,
+	parse_automod_case,
+)
 
 from .helpers import resolve_category, resolve_channel, resolve_member_or_user, resolve_role
 
@@ -55,6 +65,31 @@ def _parse_bool(val: str | None, node: CLINode, opt_name: str) -> bool:
 	if low in ("off", "false", "no", "0", "disable", "disabled"):
 		return False
 	raise CLIParseError(f"`--{opt_name}` must be 'on'/'off' or 'true'/'false'.", node)
+
+
+def _format_case(raw_case: Any, legacy_mute_duration: Any = None) -> str:
+	case_cfg = parse_automod_case(raw_case, legacy_mute_duration=legacy_mute_duration)
+	if case_cfg is None:
+		return "none"
+	parts = [case_cfg.type]
+	if case_cfg.duration_seconds is not None:
+		parts.append(seconds_to_text(case_cfg.duration_seconds))
+	if case_cfg.reason:
+		parts.append(f"({case_cfg.reason})")
+	return " ".join(parts)
+
+
+def _parse_duration(raw: str, node: CLINode) -> int | None:
+	raw_low = raw.strip().lower()
+	if raw_low in ("none", "off", "perm", "permanent"):
+		return None
+	try:
+		seconds = text_to_seconds(raw_low)
+	except (ValueError, TypeError):
+		raise CLIParseError(f"Invalid duration `{raw}`. Use a duration like `5m`, `1h`, `1w`, or `none`.", node)
+	if seconds <= 0:
+		raise CLIParseError("`--duration` must be greater than 0 or `none`.", node)
+	return seconds
 
 
 def setup_automod_subcommands(parent_node: CLINode) -> CLINode:
@@ -112,11 +147,8 @@ def setup_automod_subcommands(parent_node: CLINode) -> CLINode:
 		lines.append(f"  Channels: {g_ch} | Categories: {g_cat} | Users: {g_usr} | Roles: {g_rol}")
 
 		lines.append("\nDefault Action:")
-		lines.append(
-			f"  Delete: {'yes' if actions.get('delete', True) else 'no'} | "
-			f"Notify: {'yes' if actions.get('notify', True) else 'no'} ({actions.get('notify_duration', 5)}s) | "
-			f"Case: {actions.get('case') or 'none'}"
-		)
+		case_summary = _format_case(actions.get("case"), actions.get("mute_duration"))
+		lines.append(f"  Delete: {'yes' if actions.get('delete', True) else 'no'} | Case: {case_summary}")
 
 		return await ctx.send(content="```ansi\n" + "\n".join(lines) + "\n```")
 
@@ -696,26 +728,22 @@ def setup_automod_subcommands(parent_node: CLINode) -> CLINode:
 	action_node = automod_node.create_subcommand("action", description="Configure enforcement actions on violation.")
 	action_node.add_option("feature", "f", help="Target rule to configure action for (omit for default action)")
 	action_node.add_option("delete", help="Toggle message deletion: on/off or true/false")
-	action_node.add_option("notify", help="Toggle channel notification: on/off or true/false")
-	action_node.add_option(
-		"notify-duration", "d", type=int, help="Notification auto-delete duration in seconds (default 5)"
-	)
-	action_node.add_option("case", help="Moderation case to issue: none, warn, mute")
-	action_node.add_option("mute-duration", "m", help="Mute timeout duration (e.g. 5m, 1h, 1d)")
+	action_node.add_option("case", help="Moderation case to issue: none, warn, mute, kick, ban, softban")
+	action_node.add_option("duration", "d", help="Case duration (e.g. 5m, 1h, 1w) or 'none' to clear")
+	action_node.add_option("reason", "r", help="Custom case reason or 'none' for localized default")
 
 	async def automod_action(
 		ctx: Context,
 		feature: str | None = None,
 		delete: str | None = None,
-		notify: str | None = None,
-		notify_duration: int | None = None,
 		case: str | None = None,
-		mute_duration: str | None = None,
+		duration: str | None = None,
+		reason: str | None = None,
 		**kwargs: Any,
 	):
-		if all(v is None for v in (delete, notify, notify_duration, case, mute_duration)):
+		if all(v is None for v in (delete, case, duration, reason)):
 			raise CLIParseError(
-				"Please specify at least one action setting: `--delete`, `--notify`, `--notify-duration`, `--case`, or `--mute-duration`.",
+				"Please specify at least one action setting: `--delete`, `--case`, `--duration`, or `--reason`.",
 				action_node,
 			)
 
@@ -734,30 +762,69 @@ def setup_automod_subcommands(parent_node: CLINode) -> CLINode:
 			dest["delete"] = _parse_bool(delete, action_node, "delete")
 			updated.append(f"delete={'yes' if dest['delete'] else 'no'}")
 
-		if notify is not None:
-			dest["notify"] = _parse_bool(notify, action_node, "notify")
-			updated.append(f"notify={'yes' if dest['notify'] else 'no'}")
-
-		if notify_duration is not None:
-			if notify_duration < 1:
-				raise CLIParseError("`--notify-duration` must be at least 1 second.", action_node)
-			dest["notify_duration"] = notify_duration
-			updated.append(f"notify_duration={notify_duration}s")
-
-		if case is not None:
-			case_low = case.strip().lower()
-			if case_low in ("none", "off", "disable", "disabled"):
-				dest["case"] = None
-				updated.append("case=none")
-			elif case_low in ("warn", "mute"):
-				dest["case"] = case_low
-				updated.append(f"case={case_low}")
+		if case is not None or duration is not None or reason is not None:
+			existing_case = parse_automod_case(dest.get("case"), legacy_mute_duration=dest.get("mute_duration"))
+			case_action_map: dict[str, AutoModCaseAction] = {
+				"warn": "warn",
+				"mute": "mute",
+				"kick": "kick",
+				"ban": "ban",
+				"softban": "softban",
+			}
+			case_type: AutoModCaseAction | None
+			if case is not None:
+				case_low = case.strip().lower()
+				if case_low in ("none", "off", "disable", "disabled"):
+					if duration is not None or reason is not None:
+						raise CLIParseError("Cannot set `--duration` or `--reason` when `--case` is none.", action_node)
+					dest["case"] = None
+					dest.pop("mute_duration", None)
+					updated.append("case=none")
+					case_type = None
+				elif (mapped := case_action_map.get(case_low)) is not None:
+					case_type = mapped
+				else:
+					raise CLIParseError(
+						"`--case` must be 'none', 'warn', 'mute', 'kick', 'ban', or 'softban'.", action_node
+					)
+			elif existing_case is None:
+				raise CLIParseError("No case action is configured for this scope. Specify `--case` first.", action_node)
 			else:
-				raise CLIParseError("`--case` must be 'none', 'warn', or 'mute'.", action_node)
+				case_type = existing_case.type
 
-		if mute_duration is not None:
-			dest["mute_duration"] = mute_duration.strip()
-			updated.append(f"mute_duration={mute_duration.strip()}")
+			if case_type is not None:
+				target_duration = existing_case.duration_seconds if existing_case is not None else None
+				target_reason = existing_case.reason if existing_case is not None else None
+				if duration is not None:
+					target_duration = _parse_duration(duration, action_node)
+				elif case is not None:
+					if case_type == "warn" and target_duration is None:
+						target_duration = DEFAULT_AUTOMOD_CASE_DURATION_SECONDS
+					elif case_type == "mute":
+						target_duration = (
+							300 if target_duration is None else min(target_duration, MAX_MUTE_DURATION_SECONDS)
+						)
+					elif case_type in ("kick", "softban"):
+						target_duration = None
+				if reason is not None:
+					cleaned = reason.strip()
+					target_reason = None if cleaned.lower() == "none" or not cleaned else cleaned
+				try:
+					cfg = AutoModCaseConfig(type=case_type, duration_seconds=target_duration, reason=target_reason)
+				except ValidationError as exc:
+					detail = "; ".join(err["msg"] for err in exc.errors())
+					raise CLIParseError(f"Invalid case configuration: {detail}", action_node)
+				dest["case"] = cfg.model_dump()
+				dest.pop("mute_duration", None)
+				updated.append(f"case={cfg.type}")
+				if duration is not None or (case is not None and cfg.duration_seconds is not None):
+					updated.append(
+						f"duration={seconds_to_text(cfg.duration_seconds)}"
+						if cfg.duration_seconds is not None
+						else "duration=none"
+					)
+				if reason is not None:
+					updated.append(f"reason={cfg.reason if cfg.reason is not None else 'default'}")
 
 		await cog.save_config(config)
 		return await ctx.send(
