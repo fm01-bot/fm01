@@ -74,13 +74,15 @@ async def star(api, user_id, *, message=MESSAGE, starred=True, emoji="⭐") -> A
 	return response.json()["message"]
 
 
-async def post(api, name="starboard", *, message=MESSAGE, post_id=POST) -> dict:
+async def post(api, name="starboard", *, message=MESSAGE, post_id=POST, emoji: str | None = None) -> dict:
 	body = {
 		"board": name,
 		"message_id": str(message),
 		"post_channel_id": str(TEXT) if post_id else None,
 		"post_id": str(post_id) if post_id else None,
 	}
+	if emoji is not None:
+		body["emoji"] = emoji
 	response = await api.client.put(f"{STARS}/posts", json=body, headers=api.internal)
 	assert response.status_code == 200, response.text
 	return response.json()
@@ -226,6 +228,7 @@ async def test_a_star_on_a_post_counts_for_the_original_once_per_member(api):
 			"post_channel_id": str(TEXT),
 			"post_id": str(POST),
 			"blocked": False,
+			"emoji": "⭐",
 		}
 	]
 
@@ -265,7 +268,14 @@ async def test_a_deleted_post_blocks_its_message_on_that_board_only(api):
 	message = await star(api, 3)
 
 	assert response.json() == [
-		{"board": "starboard", "message_id": str(MESSAGE), "post_channel_id": None, "post_id": None, "blocked": True}
+		{
+			"board": "starboard",
+			"message_id": str(MESSAGE),
+			"post_channel_id": None,
+			"post_id": None,
+			"blocked": True,
+			"emoji": None,
+		}
 	]
 	assert {e["board"]: e["blocked"] for e in message["entries"]} == {"starboard": True, "hall-of-fame": False}
 
@@ -411,3 +421,123 @@ async def test_blocks_of_an_unknown_board_are_not_found(api, discord):
 	response = await api.client.get(f"/dashboard/guilds/{GUILD}/settings/starboards/nope/blocks", headers=auth)
 
 	assert response.status_code == 404
+
+
+async def test_any_emoji_board_can_be_created_via_internal_and_dashboard_routes(api, discord):
+	created_internal = await create(api, name="any-internal", emoji=None, threshold=3)
+	assert created_internal["emoji"] is None
+
+	auth = await sign_in(api)
+	response = await api.client.post(
+		f"/dashboard/guilds/{GUILD}/settings/starboards",
+		json=board(name="any-dash", emoji=None, threshold=5),
+		headers=auth,
+	)
+	assert response.status_code == 201
+	assert response.json()["emoji"] is None
+
+
+async def test_any_emoji_tier_uniqueness_uses_nulls_not_distinct(api):
+	await create(api, name="star-3", emoji="⭐", threshold=3)
+	await create(api, name="any-3", emoji=None, threshold=3)
+	await create(api, name="any-10", emoji=None, threshold=10)
+
+	duplicate = await api.client.post(
+		BOARDS, json=board(name="any-3-dup", emoji=None, threshold=3), headers=api.internal
+	)
+
+	assert duplicate.status_code == 409
+	assert duplicate.json()["code"] == "starboard_tier_taken"
+
+
+async def test_switching_to_and_from_any_emoji_updates_star_retention(api):
+	await create(api, name="starboard", emoji="⭐", threshold=1)
+	await seed(api, [1], emoji="⭐")
+	await seed(api, [1], emoji="😂")
+
+	widened = await api.client.patch(f"{BOARDS}/starboard", json={"emoji": None}, headers=api.internal)
+	assert widened.status_code == 200
+	assert widened.json()["emoji"] is None
+	assert await api.db.fetchval("SELECT count(*) FROM starboard_messages WHERE emoji IN ('⭐', '😂')") == 2
+
+	narrowed = await api.client.patch(f"{BOARDS}/starboard", json={"emoji": "⭐"}, headers=api.internal)
+	assert narrowed.status_code == 200
+	assert narrowed.json()["emoji"] == "⭐"
+	remaining = await api.db.fetch("SELECT emoji FROM starboard_messages ORDER BY emoji")
+	assert [row["emoji"] for row in remaining] == ["⭐"]
+
+
+async def test_any_emoji_board_tracks_triggering_emoji_across_stars_and_clears(api):
+	await create(api, name="any", emoji=None, threshold=1)
+	await seed(api, [1], emoji="😂")
+	await seed(api, [1], emoji="🔥")
+
+	posted = await post(api, "any", post_id=POST, emoji="😂")
+	assert posted["emoji"] == "😂"
+
+	same_emoji = await star(api, 2, message=POST, emoji="😂")
+	assert same_emoji["message_id"] == str(MESSAGE)
+	assert same_emoji["count"] == 2
+	assert same_emoji["entries"][0]["emoji"] == "😂"
+
+	assert await star(api, 2, message=POST, emoji="🔥") is None
+
+	fire_on_original = await star(api, 2, message=MESSAGE, emoji="🔥")
+	assert fire_on_original["entries"] == [
+		{
+			"board": "any",
+			"message_id": str(MESSAGE),
+			"post_channel_id": str(TEXT),
+			"post_id": str(POST),
+			"blocked": False,
+			"emoji": "😂",
+		}
+	]
+
+	cleared_fire = await api.client.post(
+		f"{STARS}/messages/{MESSAGE}/clear", json={"emoji": "🔥"}, headers=api.internal
+	)
+	assert cleared_fire.json() == []
+	still_posted = await star(api, 3, message=POST, emoji="😂")
+	assert still_posted["entries"][0]["post_id"] == str(POST)
+	assert still_posted["entries"][0]["emoji"] == "😂"
+
+	cleared_laugh = await api.client.post(
+		f"{STARS}/messages/{MESSAGE}/clear", json={"emoji": "😂"}, headers=api.internal
+	)
+	assert cleared_laugh.json() == [
+		{
+			"board": "any",
+			"message_id": str(MESSAGE),
+			"post_channel_id": str(TEXT),
+			"post_id": str(POST),
+			"blocked": False,
+			"emoji": "😂",
+		}
+	]
+	assert await api.db.fetchval("SELECT emoji FROM starboard_entries WHERE message_id = $1", MESSAGE) is None
+
+	await seed(api, [1], emoji="🔥")
+	await post(api, "any", post_id=POST + 1, emoji="🔥")
+	cleared_all = await api.client.post(f"{STARS}/messages/{MESSAGE}/clear", json={"emoji": None}, headers=api.internal)
+	assert [e["post_id"] for e in cleared_all.json()] == [str(POST + 1)]
+	assert [e["emoji"] for e in cleared_all.json()] == ["🔥"]
+	assert await api.db.fetchval("SELECT emoji FROM starboard_entries WHERE message_id = $1", MESSAGE) is None
+
+
+async def test_a_boards_new_emoji_takes_over_its_active_posts(api):
+	await create(api, name="starboard", emoji="⭐", threshold=1)
+	await seed(api, [1], emoji="⭐")
+	await post(api, "starboard", post_id=POST, emoji="⭐")
+
+	async def switch(emoji):
+		response = await api.client.patch(f"{BOARDS}/starboard", json={"emoji": emoji}, headers=api.internal)
+		assert response.status_code == 200
+		return await api.db.fetchval("SELECT emoji FROM starboard_entries WHERE post_id = $1", POST)
+
+	assert await switch("🔥") == "🔥"
+	assert await switch(None) == "🔥"
+	assert await switch("😂") == "😂"
+
+	late = await post(api, "starboard", post_id=POST, emoji="⭐")
+	assert late["emoji"] == "😂"

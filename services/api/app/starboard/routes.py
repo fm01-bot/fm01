@@ -86,7 +86,7 @@ async def internal_create_starboard(
 async def internal_update_starboard(
 	guild_id: Snowflake, name: StarboardName, body: StarboardUpdate, state: State, origin: Origin = None
 ) -> Starboard:
-	"""Change a board. Fields left out keep their value.
+	"""Change a board. Fields left out keep their value; `emoji: null` allows any emoji.
 
 	\f
 	Args:
@@ -269,7 +269,7 @@ async def create_starboard(guild_id: ManagedGuildId, body: Starboard, state: Sta
 	\f
 	Args:
 		guild_id: The guild. The caller must manage it.
-		body: The board. Its channel must be a text channel in the guild, and a custom emoji must be the guild's.
+		body: The board. Its channel must be a text channel in the guild, and a custom emoji must be the guild's. `emoji: null` allows any emoji.
 		state: The app state.
 
 	Returns:
@@ -287,7 +287,7 @@ async def create_starboard(guild_id: ManagedGuildId, body: Starboard, state: Sta
 async def update_starboard(
 	guild_id: ManagedGuildId, name: StarboardName, body: StarboardUpdate, state: State
 ) -> Starboard:
-	"""Change a board. Fields left out keep their value. Existing posts follow the change at their next star.
+	"""Change a board. Fields left out keep their value; `emoji: null` allows any emoji. Existing posts follow the change at their next star.
 
 	\f
 	Args:

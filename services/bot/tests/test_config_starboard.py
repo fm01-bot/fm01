@@ -109,6 +109,34 @@ async def test_edit_without_changes_is_refused(ctx):
 		await run(ctx, "starboard edit stars")
 
 
+@pytest.mark.parametrize("raw", ["any", "none", "*"])
+async def test_create_accepts_any_emoji_alias(ctx, raw):
+	await run(ctx, f"starboard create anything #starboard -e {raw} -t 4")
+
+	ctx.bot.api.starboard.create.assert_awaited_once_with(
+		GUILD, Starboard(name="anything", channel_id=BOARD_CHANNEL, emoji=None, threshold=4)
+	)
+	assert "[+] anything [on] any x4 -> #starboard" in ctx.send.call_args.kwargs["content"]
+
+
+async def test_edit_sets_emoji_to_none_when_given_any(ctx):
+	await run(ctx, "starboard edit stars -e any")
+
+	changes = ctx.bot.api.starboard.update.await_args.args[2]
+	assert changes.emoji is None
+	assert changes.model_fields_set == {"emoji"}
+
+
+async def test_status_describes_any_emoji_board(ctx):
+	ctx.bot.get_cog.return_value.setting.get = AsyncMock(
+		return_value=[Starboard(name="anything", channel_id=BOARD_CHANNEL, emoji=None, threshold=3)]
+	)
+
+	await run(ctx, "starboard")
+
+	assert "anything [on] any x3 -> #starboard" in ctx.send.call_args.kwargs["content"]
+
+
 async def test_delete_removes_the_board_and_reloads(ctx):
 	await run(ctx, "starboard delete stars")
 

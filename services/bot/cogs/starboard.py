@@ -52,8 +52,8 @@ DELETE_BATCH = 100
 REQUIRED_PERMISSIONS = ("view_channel", "send_messages", "embed_links")
 """Permissions the bot needs in a board's channel to post there."""
 
-type BoardKey = tuple[int, str]
-"""A guild and an emoji: the stars of every board with that emoji are counted together."""
+type BoardKey = tuple[int, str | None]
+"""A guild and an emoji, or ``None`` when any-emoji boards serialize guild-wide."""
 type EditKey = tuple[int, int, str]
 """A guild, an original message and an emoji."""
 
@@ -291,13 +291,13 @@ class Starboards(commands.Cog, name="Starboard"):
 
 		Args:
 			guild_id: The guild.
-			emoji: Only boards with this emoji.
+			emoji: Only boards matching this emoji (including any-emoji boards).
 
 		Returns:
 			The boards.
 		"""
 		boards = self.setting.cache.get(guild_id, [])
-		return [board for board in boards if emoji is None or board.emoji == emoji]
+		return [board for board in boards if emoji is None or board.emoji is None or board.emoji == emoji]
 
 	def _board_channels(self, guild_id: int) -> set[int]:
 		return {board.channel_id for board in self.boards(guild_id)}
@@ -343,7 +343,8 @@ class Starboards(commands.Cog, name="Starboard"):
 		if not on_post and (is_nsfw(channel) or not any(watches(board, channel) for board in boards)):
 			return
 
-		async with self._locks[(guild.id, emoji)]:
+		lock_key = (guild.id, None if any(board.emoji is None for board in boards) else emoji)
+		async with self._locks[lock_key]:
 			try:
 				api = self.bot.api.starboard
 				message = await api.star(guild.id, payload.message_id, emoji, payload.user_id, starred)
@@ -355,7 +356,30 @@ class Starboards(commands.Cog, name="Starboard"):
 					if original is None:
 						return
 					message = await self._seed(guild.id, original, emoji)
-				await self._sync(guild, message, original)
+				source = guild.get_channel_or_thread(message.channel_id)
+				entries = {entry.board: entry for entry in message.entries}
+				for board in self.boards(guild.id, message.emoji):
+					entry = entries.get(board.name)
+					if (
+						board.emoji is None
+						and entry is not None
+						and entry.post_id is not None
+						and entry.emoji not in (None, message.emoji)
+					):
+						continue
+					posted = entry is not None and entry.post_id is not None
+					wanted = source is not None and not is_nsfw(source) and wants_post(board, message, entry, source)
+					if wanted and not posted:
+						if original is None:
+							original = await self._fetch(source, message.message_id)
+							if original is None:
+								await self.forget(guild, [message.message_id])
+								return
+						await self._post(guild, board, message, original)
+					elif wanted:
+						self._schedule_edit(guild.id, message)
+					elif posted and entry is not None:
+						await self._take_down(guild, entry)
 			except ApiUnavailable:
 				logger.warning(f"Couldn't count a star on {payload.message_id} in {guild.id}", exc_info=True)
 
@@ -382,26 +406,6 @@ class Starboards(commands.Cog, name="Starboard"):
 			user_ids=user_ids,
 		)
 		return await self.bot.api.starboard.seed(guild_id, seed)
-
-	async def _sync(self, guild: discord.Guild, message: StarredMessage, original: discord.Message | None) -> None:
-		"""Post, update or take down the message on each board with its emoji. Call with the emoji's lock held."""
-		source = guild.get_channel_or_thread(message.channel_id)
-		entries = {entry.board: entry for entry in message.entries}
-		for board in self.boards(guild.id, message.emoji):
-			entry = entries.get(board.name)
-			posted = entry is not None and entry.post_id is not None
-			wanted = source is not None and not is_nsfw(source) and wants_post(board, message, entry, source)
-			if wanted and not posted:
-				if original is None:
-					original = await self._fetch(source, message.message_id)
-					if original is None:
-						await self.forget(guild, [message.message_id])
-						return
-				await self._post(guild, board, message, original)
-			elif wanted:
-				self._schedule_edit(guild.id, message)
-			elif posted and entry is not None:
-				await self._take_down(guild, entry)
 
 	# Posts
 
@@ -499,7 +503,11 @@ class Starboards(commands.Cog, name="Starboard"):
 			logger.warning(f"Failed to post {original.id} on board {board.name!r} in {guild.id}", exc_info=True)
 			return
 		record = StarboardPost(
-			board=board.name, message_id=message.message_id, post_channel_id=channel.id, post_id=post.id
+			board=board.name,
+			message_id=message.message_id,
+			post_channel_id=channel.id,
+			post_id=post.id,
+			emoji=message.emoji,
 		)
 		try:
 			await self.bot.api.starboard.set_post(guild.id, record)
@@ -546,6 +554,8 @@ class Starboards(commands.Cog, name="Starboard"):
 			return
 		content = await self.content(guild, message)
 		for entry in message.entries:
+			if entry.emoji is not None and entry.emoji != message.emoji:
+				continue
 			channel = guild.get_channel(entry.post_channel_id or 0)
 			if not isinstance(channel, discord.TextChannel) or entry.post_id is None:
 				continue
@@ -644,7 +654,7 @@ class Starboards(commands.Cog, name="Starboard"):
 	) -> None:
 		remaining = {str(emoji.id) for emoji in after}
 		for board in self.boards(guild.id):
-			if board.enabled and board.emoji.isdigit() and board.emoji not in remaining:
+			if board.enabled and board.emoji is not None and board.emoji.isdigit() and board.emoji not in remaining:
 				await self.disable(guild.id, board.name, f"emoji {board.emoji} was deleted")
 
 

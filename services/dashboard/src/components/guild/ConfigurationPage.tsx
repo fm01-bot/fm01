@@ -91,6 +91,7 @@ type Props = {
 
 const normalizeBoard = (board: S["Starboard"]): S["Starboard"] => ({
   ...board,
+  emoji: board.emoji ?? null,
   max_age_days: board.max_age_days ?? null,
   channel_ids: board.channel_ids ?? [],
 });
@@ -475,7 +476,7 @@ function Starboards(props: StarboardsProps) {
         columns={[
           { key: "name", header: common.name, cell: (item) => item.name },
           { key: "channel", header: common.channel, cell: (item) => channelLabel(item.channel_id) },
-          { key: "emoji", header: common.emoji, cell: (item) => <EmojiGlyph emoji={item.emoji} emojis={emojis} /> },
+          { key: "emoji", header: common.emoji, cell: (item) => (item.emoji ? <EmojiGlyph emoji={item.emoji} emojis={emojis} /> : copy.anyEmoji) },
           { key: "minimum", header: copy.minimum, cell: (item) => item.threshold },
           {
             key: "age",
@@ -615,7 +616,13 @@ function StarboardFields({
           />
         </Field>
         <Field label={common.emoji}>
-          <EmojiPicker value={value.emoji} onChange={(emoji) => emoji && edit({ emoji })} emojis={emojis} placeholder={common.pickEmoji} />
+          <EmojiPicker
+            value={value.emoji ?? null}
+            onChange={(emoji) => edit({ emoji })}
+            emojis={emojis}
+            clearable
+            placeholder={copy.anyEmoji}
+          />
         </Field>
         <Field label={copy.threshold}>
           <NumberStepper value={value.threshold} onChange={(threshold) => threshold !== null && edit({ threshold })} min={1} max={100} />

@@ -48,8 +48,10 @@ def setup_starboard_subcommands(parent_node: CLINode) -> CLINode:
 			raise CLIParseError(f"I need these permissions in #{target.name}: {', '.join(missing)}", at)
 		return target
 
-	def emoji(ctx: Context, raw: str, at: CLINode) -> str:
+	def emoji(ctx: Context, raw: str, at: CLINode) -> str | None:
 		assert ctx.guild is not None
+		if raw.strip().lower() in ("any", "none", "*"):
+			return None
 		parsed = discord.PartialEmoji.from_str(raw.strip())
 		if parsed.id is None:
 			return parsed.name
@@ -92,10 +94,13 @@ def setup_starboard_subcommands(parent_node: CLINode) -> CLINode:
 		assert ctx.guild is not None
 		channel = ctx.guild.get_channel(board.channel_id)
 		where = f"#{channel.name}" if channel else str(board.channel_id)
-		shown = board.emoji
-		if board.emoji.isdigit():
+		if board.emoji is None:
+			shown = "any"
+		elif board.emoji.isdigit():
 			found = ctx.guild.get_emoji(int(board.emoji))
 			shown = f":{found.name}:" if found else board.emoji
+		else:
+			shown = board.emoji
 		state = "on" if board.enabled else "off"
 		names = []
 		for channel_id in board.channel_ids:
@@ -116,14 +121,14 @@ def setup_starboard_subcommands(parent_node: CLINode) -> CLINode:
 	create_node = node.create_subcommand("create", description="Add a starboard.")
 	create_node.add_argument("name", help="Name (lowercase letters, digits, - and _)")
 	create_node.add_argument("channel", help="Channel to post in (e.g. #starboard)")
-	create_node.add_option("emoji", "e", help="Emoji (default ⭐)")
+	create_node.add_option("emoji", "e", help="Emoji, or any for any single emoji (default ⭐)")
 	create_node.add_option("threshold", "t", type=int, help="Reactions needed (default 3)")
 	create_node.add_option("max-age", "a", help="Ignore messages older than this many days")
 
 	async def create(ctx: Context, name: str, channel: str, threshold: int | None = None, **kwargs: Any):
 		assert ctx.guild is not None
 		fields: dict[str, Any] = {"name": name.lower(), "channel_id": board_channel(ctx, channel, create_node).id}
-		if kwargs.get("emoji"):
+		if kwargs.get("emoji") is not None:
 			fields["emoji"] = emoji(ctx, kwargs["emoji"], create_node)
 		if threshold is not None:
 			fields["threshold"] = threshold
@@ -144,7 +149,7 @@ def setup_starboard_subcommands(parent_node: CLINode) -> CLINode:
 	edit_node.add_argument("name", help="The starboard to change")
 	edit_node.add_option("rename", "r", help="New name")
 	edit_node.add_option("channel", "c", help="Channel to post in")
-	edit_node.add_option("emoji", "e", help="Emoji")
+	edit_node.add_option("emoji", "e", help="Emoji, or any for any single emoji")
 	edit_node.add_option("threshold", "t", type=int, help="Reactions needed")
 	edit_node.add_option("enabled", help="on or off")
 	edit_node.add_option("mode", "m", help="blocklist (watch all but --channels) or allowlist (only --channels)")
@@ -158,7 +163,7 @@ def setup_starboard_subcommands(parent_node: CLINode) -> CLINode:
 			fields["name"] = kwargs["rename"].lower()
 		if kwargs.get("channel"):
 			fields["channel_id"] = board_channel(ctx, kwargs["channel"], edit_node).id
-		if kwargs.get("emoji"):
+		if kwargs.get("emoji") is not None:
 			fields["emoji"] = emoji(ctx, kwargs["emoji"], edit_node)
 		if kwargs.get("threshold") is not None:
 			fields["threshold"] = kwargs["threshold"]
