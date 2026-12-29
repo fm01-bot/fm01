@@ -33,14 +33,6 @@ def discord(api):
 	return fake
 
 
-async def sign_in(api) -> dict[str, str]:
-	response = await api.client.post(
-		"/dashboard/auth/exchange", json={"code": "code", "redirect_uri": "https://dashboard.example/callback"}
-	)
-	assert response.status_code == 200, response.text
-	return {"Authorization": f"Bearer {response.json()['token']}"}
-
-
 async def enable(api, guild: int = GUILD) -> None:
 	response = await api.client.put(
 		f"/internal/guilds/{guild}/settings/suggestions", json={"channel_id": str(TEXT)}, headers=api.internal
@@ -299,7 +291,7 @@ async def test_a_decided_suggestion_takes_no_votes(api, status):
 
 
 async def test_manager_sets_a_text_channel_and_the_bot_is_told(api, discord, events):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	url = f"/dashboard/guilds/{GUILD}/settings/suggestions"
 
 	response = await api.client.put(url, json={"channel_id": str(TEXT), "threads": True}, headers=auth)
@@ -313,7 +305,7 @@ async def test_manager_sets_a_text_channel_and_the_bot_is_told(api, discord, eve
 
 @pytest.mark.parametrize("channel", [VOICE, ELSEWHERE, 404])
 async def test_manager_cannot_set_a_channel_that_is_not_a_text_channel_in_the_guild(api, discord, events, channel):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	response = await api.client.put(
 		f"/dashboard/guilds/{GUILD}/settings/suggestions", json={"channel_id": str(channel)}, headers=auth
@@ -325,7 +317,7 @@ async def test_manager_cannot_set_a_channel_that_is_not_a_text_channel_in_the_gu
 
 
 async def test_the_dashboard_setting_needs_a_session_and_guild_management(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	own = f"/dashboard/guilds/{GUILD}/settings/suggestions"
 	other = f"/dashboard/guilds/{OTHER_GUILD}/settings/suggestions"
 

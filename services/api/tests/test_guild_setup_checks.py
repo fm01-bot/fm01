@@ -1,3 +1,5 @@
+"""The server setup check: its six criteria, and where their data comes from."""
+
 from __future__ import annotations
 
 import json
@@ -70,7 +72,7 @@ from app.dashboard.setup import (
 from app.defense.store import DefenseStore
 from app.errors import ApiError
 from pydantic import ValidationError
-from tests.conftest import FakeDiscord
+from tests.fake_discord import FakeDiscord
 
 GUILD_ID = 100
 ADMIN_ROLE_ID = 101

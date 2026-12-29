@@ -25,14 +25,6 @@ def discord(api):
 	return fake
 
 
-async def _sign_in(api) -> dict[str, str]:
-	resp = await api.client.post(
-		"/dashboard/auth/exchange", json={"code": "code", "redirect_uri": "https://dashboard.example/callback"}
-	)
-	assert resp.status_code == 200
-	return {"Authorization": f"Bearer {resp.json()['token']}"}
-
-
 async def test_server_stats_and_reminders_round_trip(api, events):
 	stats_body = {"channels": [{"channel_id": "100", "metric": "members", "template": "Members: {count}"}]}
 	saved = await api.client.put(
@@ -69,7 +61,7 @@ async def test_server_stats_and_reminders_round_trip(api, events):
 
 
 async def test_dashboard_namedays_requires_hungarian_community_guild(api, discord):
-	auth = await _sign_in(api)
+	auth = await api.sign_in()
 
 	# Non-community English guild -> forbidden
 	discord.guild_locales[GUILD] = "en-US"
@@ -154,7 +146,7 @@ async def test_dashboard_namedays_requires_hungarian_community_guild(api, discor
 
 
 async def test_online_metric_rejected_and_legacy_rows_skipped(api, discord):
-	auth = await _sign_in(api)
+	auth = await api.sign_in()
 	legacy_body = {"channels": [{"channel_id": "101", "metric": "online", "template": "Online: {count}"}]}
 
 	dash_put = await api.client.put(

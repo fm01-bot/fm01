@@ -38,14 +38,6 @@ def discord(api):
 	return fake
 
 
-async def _sign_in(api) -> dict[str, str]:
-	resp = await api.client.post(
-		"/dashboard/auth/exchange", json={"code": "code", "redirect_uri": "https://dashboard.example/callback"}
-	)
-	assert resp.status_code == 200
-	return {"Authorization": f"Bearer {resp.json()['token']}"}
-
-
 async def test_defense_and_autonick_internal_round_trip(api, events):
 	default = (await api.client.get(f"/internal/guilds/{GUILD}/settings/defense", headers=api.internal)).json()
 	assert default["antialt"]["enabled"] is False
@@ -91,7 +83,7 @@ async def test_defense_and_autonick_internal_round_trip(api, events):
 
 
 async def test_dashboard_defense_validates_role_hierarchy_and_bot_autoroles(api, discord):
-	auth = await _sign_in(api)
+	auth = await api.sign_in()
 	bad = await api.client.put(
 		f"/dashboard/guilds/{GUILD}/settings/defense",
 		json={"verification": {"enabled": True, "role_id": str(ROLE_HIGH), "mode": "code", "max_attempts": 3}},
@@ -132,7 +124,7 @@ async def test_dashboard_verification_edit_needs_no_kick_members_while_antialt_s
 	discord.guilds["access"][0]["permissions"] = str(MANAGE_GUILD | MANAGE_ROLES)
 	antialt = {"enabled": True, "min_account_age_days": 5}
 	await api.client.put(f"/internal/guilds/{GUILD}/settings/defense", json={"antialt": antialt}, headers=api.internal)
-	auth = await _sign_in(api)
+	auth = await api.sign_in()
 
 	resp = await api.client.put(
 		f"/dashboard/guilds/{GUILD}/settings/defense",

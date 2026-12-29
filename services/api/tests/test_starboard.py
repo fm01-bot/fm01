@@ -40,14 +40,6 @@ def discord(api):
 	return fake
 
 
-async def sign_in(api) -> dict[str, str]:
-	response = await api.client.post(
-		"/dashboard/auth/exchange", json={"code": "code", "redirect_uri": "https://dashboard.example/callback"}
-	)
-	assert response.status_code == 200, response.text
-	return {"Authorization": f"Bearer {response.json()['token']}"}
-
-
 async def create(api, **overrides) -> dict:
 	response = await api.client.post(BOARDS, json=board(**overrides), headers=api.internal)
 	assert response.status_code == 201, response.text
@@ -348,7 +340,7 @@ async def test_changing_a_board_emoji_drops_the_old_emoji_stars(api):
 
 
 async def test_manager_creates_a_board_with_a_guild_emoji_and_the_bot_is_told(api, discord, events):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	response = await api.client.post(
 		f"/dashboard/guilds/{GUILD}/settings/starboards", json=board(emoji=str(EMOJI)), headers=auth
@@ -371,7 +363,7 @@ async def test_manager_creates_a_board_with_a_guild_emoji_and_the_bot_is_told(ap
 	],
 )
 async def test_manager_cannot_use_a_channel_or_emoji_the_guild_does_not_have(api, discord, events, overrides, code):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	response = await api.client.post(
 		f"/dashboard/guilds/{GUILD}/settings/starboards", json=board(**overrides), headers=auth
@@ -383,7 +375,7 @@ async def test_manager_cannot_use_a_channel_or_emoji_the_guild_does_not_have(api
 
 
 async def test_manager_updates_and_deletes_a_board(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	url = f"/dashboard/guilds/{GUILD}/settings/starboards"
 	await api.client.post(url, json=board(), headers=auth)
 	discord.calls.clear()
@@ -398,7 +390,7 @@ async def test_manager_updates_and_deletes_a_board(api, discord):
 
 
 async def test_manager_lists_and_lifts_blocks(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	url = f"/dashboard/guilds/{GUILD}/settings/starboards/starboard/blocks"
 	await create(api, threshold=1)
 	await seed(api, [1])
@@ -416,7 +408,7 @@ async def test_manager_lists_and_lifts_blocks(api, discord):
 
 
 async def test_blocks_of_an_unknown_board_are_not_found(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	response = await api.client.get(f"/dashboard/guilds/{GUILD}/settings/starboards/nope/blocks", headers=auth)
 
@@ -427,7 +419,7 @@ async def test_any_emoji_board_can_be_created_via_internal_and_dashboard_routes(
 	created_internal = await create(api, name="any-internal", emoji=None, threshold=3)
 	assert created_internal["emoji"] is None
 
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	response = await api.client.post(
 		f"/dashboard/guilds/{GUILD}/settings/starboards",
 		json=board(name="any-dash", emoji=None, threshold=5),

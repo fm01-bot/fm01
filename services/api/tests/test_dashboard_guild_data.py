@@ -1,3 +1,5 @@
+"""Dashboard API: server setup, channels and roles, economy, giveaways, snapshots, and suggestions."""
+
 from __future__ import annotations
 
 import json
@@ -42,12 +44,6 @@ def discord(api):
 	return fake
 
 
-async def sign_in(api) -> dict[str, str]:
-	response = await api.client.post("/dashboard/auth/exchange", json={"code": "code", "redirect_uri": REDIRECT})
-	assert response.status_code == 200, response.text
-	return {"Authorization": f"Bearer {response.json()['token']}"}
-
-
 def test_openapi_operation_ids_are_unique():
 	schema = create_app().openapi()
 	seen: dict[str, tuple[str, str]] = {}
@@ -90,7 +86,7 @@ async def test_dashboard_ops_routes_enforce_session_and_guild_access(api, discor
 		headers=api.internal,
 	)
 	assert bl.status_code == 200, bl.text
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 
 	anon = await api.client.request(method, f"/dashboard/guilds/{GUILD}{suffix}", json=payload)
 	non_manager = await api.client.request(
@@ -108,7 +104,7 @@ async def test_dashboard_ops_routes_enforce_session_and_guild_access(api, discor
 
 
 async def test_guild_setup_breakdown_uses_statesync_and_falls_back_to_discord(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	discord.guild_mfa_levels[GUILD] = 0
 	discord.roles[GUILD] = [
 		{
@@ -168,7 +164,7 @@ async def test_guild_setup_breakdown_uses_statesync_and_falls_back_to_discord(ap
 
 
 async def test_guild_channels_roles_and_emojis_endpoints(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	discord.channels = {
 		10: {"id": "10", "guild_id": str(GUILD), "name": "general", "type": 0, "position": 1, "parent_id": "20"},
 		20: {"id": "20", "guild_id": str(GUILD), "name": "Category", "type": 4, "position": 0, "parent_id": None},
@@ -267,7 +263,7 @@ async def test_guild_channels_roles_and_emojis_endpoints(api, discord):
 
 
 async def test_dashboard_economy_balance_mutations_and_leaderboard(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	base = f"/dashboard/guilds/{GUILD}/economy"
 
 	initial = await api.client.get(f"{base}/accounts/{MEMBER_USER}", headers=auth)
@@ -318,7 +314,7 @@ async def test_dashboard_economy_balance_mutations_and_leaderboard(api, discord)
 
 
 async def test_dashboard_giveaways_list_filter_pagination_and_detail(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	ends = (datetime.now(tz=UTC) + timedelta(hours=1)).isoformat()
 
 	async def start(guild_id: int, prize: str) -> dict:
@@ -367,7 +363,7 @@ async def test_dashboard_giveaways_list_filter_pagination_and_detail(api, discor
 
 
 async def test_dashboard_snapshots_list_detail_and_delete(api, discord):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	now = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 	await api.db.execute(
 		"INSERT INTO snapshots (guild_id, name, payload, author_id, date, code) VALUES "
@@ -411,7 +407,7 @@ async def test_dashboard_snapshots_list_detail_and_delete(api, discord):
 
 
 async def test_dashboard_suggestions_settings_list_and_detail(api, discord, events):
-	auth = await sign_in(api)
+	auth = await api.sign_in()
 	discord.channels = {
 		10: {"id": "10", "guild_id": str(GUILD), "name": "suggestions", "type": 0, "position": 0, "parent_id": None},
 		20: {"id": "20", "guild_id": str(OTHER_GUILD), "name": "other", "type": 0, "position": 0, "parent_id": None},

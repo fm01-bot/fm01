@@ -57,14 +57,6 @@ def discord(api):
 	return fake
 
 
-async def sign_in(api) -> dict[str, str]:
-	response = await api.client.post(
-		"/dashboard/auth/exchange", json={"code": "code", "redirect_uri": "https://dashboard.example/callback"}
-	)
-	assert response.status_code == 200, response.text
-	return {"Authorization": f"Bearer {response.json()['token']}"}
-
-
 # Internal API
 
 
@@ -148,7 +140,7 @@ async def test_removing_a_role_that_isnt_there_changes_nothing(api):
 
 
 async def test_the_dashboard_reads_and_writes_them_and_announces_without_an_origin(api, discord, events):
-	headers = await sign_in(api)
+	headers = await api.sign_in()
 
 	response = await api.client.put(DASHBOARD, json=roles(RED, BLUE), headers=headers)
 
@@ -170,7 +162,7 @@ async def test_the_dashboard_reads_and_writes_them_and_announces_without_an_orig
 	],
 )
 async def test_the_dashboard_refuses_roles_the_caller_or_the_bot_cant_hand_out(api, discord, role_id):
-	headers = await sign_in(api)
+	headers = await api.sign_in()
 
 	response = await api.client.put(DASHBOARD, json=roles(RED, role_id), headers=headers)
 
@@ -180,7 +172,7 @@ async def test_the_dashboard_refuses_roles_the_caller_or_the_bot_cant_hand_out(a
 
 
 async def test_the_dashboard_replaces_the_list_and_an_empty_one_clears_it(api, discord):
-	headers = await sign_in(api)
+	headers = await api.sign_in()
 	await api.client.put(DASHBOARD, json=roles(RED, BLUE), headers=headers)
 
 	assert (await api.client.put(DASHBOARD, json=roles(BLUE), headers=headers)).json() == roles(BLUE)
@@ -192,7 +184,7 @@ async def test_the_dashboard_replaces_the_list_and_an_empty_one_clears_it(api, d
 	"body", [pytest.param(roles(*range(1, 12)), id="eleven"), pytest.param(roles(RED, RED), id="twice")]
 )
 async def test_the_dashboard_takes_at_most_ten_distinct_roles(api, discord, body):
-	headers = await sign_in(api)
+	headers = await api.sign_in()
 
 	response = await api.client.put(DASHBOARD, json=body, headers=headers)
 
@@ -202,7 +194,7 @@ async def test_the_dashboard_takes_at_most_ten_distinct_roles(api, discord, body
 
 async def test_the_owner_may_hand_out_any_role_below_the_bot(api, discord):
 	discord.users["access"]["id"] = str(OWNER)
-	headers = await sign_in(api)
+	headers = await api.sign_in()
 
 	response = await api.client.put(DASHBOARD, json=roles(USER_TOP), headers=headers)
 
@@ -211,7 +203,7 @@ async def test_the_owner_may_hand_out_any_role_below_the_bot(api, discord):
 
 async def test_the_dashboard_needs_manage_roles(api, discord):
 	discord.guilds["access"][0]["permissions"] = str(MANAGE_GUILD)
-	headers = await sign_in(api)
+	headers = await api.sign_in()
 
 	assert (await api.client.get(DASHBOARD, headers=headers)).status_code == 200
 	response = await api.client.put(DASHBOARD, json=roles(RED), headers=headers)
