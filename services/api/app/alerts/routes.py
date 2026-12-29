@@ -14,6 +14,7 @@ from api import (
 	ErrorCode,
 	MediaAlert,
 	RemovedAlerts,
+	ResolvedAlertAccount,
 	Snowflake,
 )
 from fastapi import APIRouter, Query, Response
@@ -40,6 +41,22 @@ async def internal_alert_accounts(state: State) -> list[AlertAccount]:
 		The accounts.
 	"""
 	return await state.alerts.accounts()
+
+
+@internal.put("/alerts/accounts", status_code=204)
+async def internal_resolve_alert_account(body: ResolvedAlertAccount, state: State) -> Response:
+	"""Record an account's ID and name on every alert that follows it and has none yet.
+
+	\f
+	Args:
+		body: The account.
+		state: The app state.
+
+	Returns:
+		An empty response.
+	"""
+	await state.alerts.resolve_account(body)
+	return Response(status_code=204)
 
 
 @internal.get("/alerts/subscribers")
@@ -236,6 +253,8 @@ async def guild_alerts(guild_id: ManagedGuildId, state: State) -> list[MediaAler
 @dashboard.post("/items", status_code=201)
 async def add_alert(guild_id: ManagedGuildId, body: DashboardAlertCreate, state: State) -> MediaAlert:
 	"""Add an alert, or enable it again if the guild already has it.
+
+	The bot looks the account up within a few minutes. Until it finds it, `account_id` is `null` and nothing is posted.
 
 	\f
 	Args:

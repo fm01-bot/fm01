@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 import asyncpg
-from api import MAX_ALERTS, AlertAccount, AlertBaseline, AlertCreate, ErrorCode, MediaAlert
+from api import MAX_ALERTS, AlertAccount, AlertBaseline, AlertCreate, ErrorCode, MediaAlert, ResolvedAlertAccount
 
 from app.errors import ApiError
 
@@ -197,6 +197,21 @@ class AlertStore:
 			enabled,
 		)
 		return _alert(row) if row else None
+
+	async def resolve_account(self, account: ResolvedAlertAccount) -> None:
+		"""Record an account's ID and name on every alert that follows it and has none yet.
+
+		Args:
+			account: The account.
+		"""
+		await self._db.execute(
+			"UPDATE media_alerts SET account_id = $3, account_name = $4 "
+			"WHERE platform = $1 AND channel_account = $2 AND account_id IS NULL",
+			account.platform,
+			account.channel_account,
+			account.account_id,
+			account.account_name,
+		)
 
 	async def set_last_media(self, alert_id: int, media_id: str) -> None:
 		"""Record the newest upload an alert has seen.

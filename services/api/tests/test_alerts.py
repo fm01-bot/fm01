@@ -102,3 +102,23 @@ async def test_alerts_belong_to_their_guild(api):
 			f"/internal/guilds/999/alerts/{alert['id']}/enabled", json={"enabled": False}, headers=api.internal
 		)
 	).status_code == 404
+
+
+async def test_resolving_an_account_fills_in_only_the_alerts_without_one(api):
+	await add(api, account="@creator")
+	await add(api, account="@creator", channel=2, account_id="UC0", account_name="Known")
+	await add(api, account="@other", channel=3)
+
+	response = await api.client.put(
+		"/internal/alerts/accounts",
+		json={"platform": "youtube", "channel_account": "@creator", "account_id": "UC1", "account_name": "Creator"},
+		headers=api.internal,
+	)
+
+	assert response.status_code == 204
+	alerts = (await api.client.get(URL, headers=api.internal)).json()
+	assert [(a["account_id"], a["account_name"]) for a in alerts] == [
+		("UC1", "Creator"),
+		("UC0", "Known"),
+		(None, None),
+	]

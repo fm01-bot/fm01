@@ -20,6 +20,7 @@ from api.alerts import (
 	DashboardAlertCreate,
 	MediaAlert,
 	RemovedAlerts,
+	ResolvedAlertAccount,
 )
 from api.automod import (
 	AUTOMOD_SETTING,
@@ -415,7 +416,6 @@ __all__ = (
 	"GreetingKind",
 	"GreetingUpdate",
 	"GuildBearTrap",
-	"GuildTicketConfig",
 	"GuildChannel",
 	"GuildEmoji",
 	"GuildLocale",
@@ -428,6 +428,7 @@ __all__ = (
 	"GuildServerStats",
 	"GuildSetupStatus",
 	"GuildStarboards",
+	"GuildTicketConfig",
 	"InvalidateSetting",
 	"InviteRuleUpdate",
 	"Leaderboard",
@@ -472,6 +473,7 @@ __all__ = (
 	"ReminderCreate",
 	"RemoveMoneyRequest",
 	"RemovedAlerts",
+	"ResolvedAlertAccount",
 	"Retention",
 	"SelectOption",
 	"SelectPanel",

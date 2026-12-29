@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from api import AlertAccount, AlertBaseline, AlertCreate, AlertEnabled, AlertMedia, MediaAlert, RemovedAlerts
+from api import (
+	AlertAccount,
+	AlertBaseline,
+	AlertCreate,
+	AlertEnabled,
+	AlertMedia,
+	MediaAlert,
+	RemovedAlerts,
+	ResolvedAlertAccount,
+)
 from core.api.errors import or_none
 
 if TYPE_CHECKING:
@@ -28,6 +37,20 @@ class AlertsApi:
 			The accounts.
 		"""
 		return await self._client.request("GET", "/alerts/accounts", list[AlertAccount])
+
+	async def resolve_account(self, platform: str, channel_account: str, account_id: str, account_name: str) -> None:
+		"""Record an account's ID and name on every alert that follows it and has none yet.
+
+		Args:
+			platform: The platform.
+			channel_account: The account as the alerts have it.
+			account_id: The platform's ID for the account.
+			account_name: The account's display name.
+		"""
+		body = ResolvedAlertAccount(
+			platform=platform, channel_account=channel_account, account_id=account_id, account_name=account_name
+		)
+		await self._client.send("PUT", "/alerts/accounts", body=body)
 
 	async def subscribers(self, platform: str, channel_account: str, account_id: str) -> list[MediaAlert]:
 		"""List the enabled alerts that follow an account.
