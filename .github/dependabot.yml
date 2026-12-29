@@ -10,14 +10,14 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: "npm"
-    directory: "/services/website"
+    directories: ["/services/dashboard", "/services/website"]
     schedule:
       interval: "weekly"
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: "docker"
-    directories: ["/services/api", "/services/bot", "/services/migrations", "/services/website"]
+    directories: ["/services/api", "/services/bot", "/services/dashboard", "/services/migrations", "/services/website"]
     schedule:
       interval: "weekly"
     ignore:

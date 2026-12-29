@@ -8,6 +8,8 @@
     "build": "pnpm schemas && next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "check": "pnpm schemas && pnpm typecheck && pnpm lint && pnpm test",
     "test": "node --test src/lib/__tests__/*.test.ts"
   },
   "dependencies": {

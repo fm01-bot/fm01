@@ -5,13 +5,42 @@ default:
   just --list
 
 # Checks the API and the bot: Ruff format and lint, ty, Pytest. `--fix` lets Ruff fix files; other arguments go to Pytest
-check *ARGS: (_check "api" ARGS) (_check "bot" ARGS)
+check *ARGS: (check-python "api" ARGS) (check-python "bot" ARGS)
 
-_check service *ARGS:
+# Checks every service, as CI does. Needs Docker and Node
+check-all: check check-migrations check-dashboard check-website
+
+# Checks one of "api" and "bot", e.g. `just check-python bot tests/test_help.py`
+check-python service *ARGS:
   {{ if ARGS =~ '(^|\s)--fix(\s|$)' { "uv run --directory services/" + service + " ruff format ." } else { "uv run --directory services/" + service + " ruff format --check ." } }}
   {{ if ARGS =~ '(^|\s)--fix(\s|$)' { "uv run --directory services/" + service + " ruff check --fix ." } else { "uv run --directory services/" + service + " ruff check ." } }}
   uv run --directory services/{{service}} ty check
   uv run --directory services/{{service}} pytest {{ replace_regex(ARGS, '(^|\s)--fix(\s|$)', ' ') }}
+
+# Checks the migrations: Ruff and the upgrade/downgrade round trip (needs Docker)
+[working-directory: 'services/migrations']
+check-migrations:
+  uv run ruff format --check .
+  uv run ruff check .
+  uv run pytest
+
+# Checks the dashboard: API types, tsc, ESLint and unit tests
+[working-directory: 'services/dashboard']
+check-dashboard:
+  npx --yes pnpm@12.6.0 check
+
+# Checks the website: ESLint, tsc, unit tests and localization keys
+[working-directory: 'services/website']
+check-website:
+  npx --yes pnpm@12.6.0 check
+
+# Installs every service's dependencies
+setup:
+  uv sync --directory services/api
+  uv sync --directory services/bot
+  uv sync --directory services/migrations
+  npx --yes pnpm@12.6.0 --dir services/dashboard install --frozen-lockfile
+  npx --yes pnpm@12.6.0 --dir services/website install --frozen-lockfile
 
 # Formats the API and the bot using Ruff
 format:

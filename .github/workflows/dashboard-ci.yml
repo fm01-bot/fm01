@@ -1,0 +1,62 @@
+name: Dashboard checks
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - services/dashboard/**
+      # The dashboard's API types are generated from these.
+      - services/api/app/**
+      - shared/schemas/**
+      # Its texts, and the bot's default AutoMod reasons.
+      - shared/localization/dashboard/**
+      - shared/localization/responses/**
+      - .github/workflows/dashboard-ci.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Types, lint, tests & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/dashboard
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Exports the API's OpenAPI schema, which the TypeScript types come from.
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: true
+          working-directory: services/api
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: services/dashboard/package.json
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: pnpm
+          cache-dependency-path: services/dashboard/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check types, lint and unit tests
+        run: pnpm check
+
+      - name: Build
+        run: pnpm exec next build
