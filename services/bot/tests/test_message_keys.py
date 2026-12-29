@@ -1,4 +1,4 @@
-"""Every literal message key the code sends must exist in localization/en.l10n.json.
+"""Every literal message key the code sends must exist in shared/localization/responses/en.l10n.json.
 
 A missing key only shows up when someone runs the command, so this scans the source instead. It finds calls such as
 ``ctx.send("mod.warn.response", ...)``, ``custom_response.get_message("leaderboard", ...)``, ``get_list(...)`` and

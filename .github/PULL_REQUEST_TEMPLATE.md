@@ -12,7 +12,7 @@ Closes #
 
 ## Checklist
 - [ ] This PR is not a documentation change.
-  - [ ] `uv run ruff check`, `uv run ty check` and `uv run pytest` all pass.
+  - [ ] The checks for the services I changed pass (`just check`, `check-migrations`, `check-dashboard`, `check-website`).
 - [ ] This PR fixes an issue.
 - [ ] This PR adds something new (e.g. new method or parameters).
 - [ ] This PR is **not** a code change (e.g. documentation, README, ...)

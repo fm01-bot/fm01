@@ -1,4 +1,4 @@
-"""Every slash command's localization keys must resolve in slash_localization/en.l10n.json.
+"""Every slash command's localization keys must resolve in shared/localization/slash_commands/en.l10n.json.
 
 Discord falls back to the code name when a key is missing, so a missing or mistyped key shows up as an untranslatable
 command in every language. This test reads the commands from the cog classes; no bot is started.

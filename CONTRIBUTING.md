@@ -13,6 +13,7 @@ By contributing you agree that your work is released under the project's [MIT Li
 - [Setting up](#setting-up)
 - [Running things locally](#running-things-locally)
 - [Making a change](#making-a-change)
+- [Adding a feature, step by step](#adding-a-feature-step-by-step)
 - [Service guides](#service-guides)
 - [Checks before you open a PR](#checks-before-you-open-a-pr)
 - [Commits, branches and pull requests](#commits-branches-and-pull-requests)
@@ -87,7 +88,7 @@ rewritten when you commit; just stage the result and commit again.
 
 ### 3. Install dependencies
 
-Each Python service has its own environment. You only need the ones you work on:
+`just setup` installs everything. Or install only what you work on; each Python service has its own environment:
 
 ```bash
 uv sync --directory services/bot
@@ -166,6 +167,7 @@ contributors too). **Read the one for the service you touch.** The rules people 
   add machine translations. English is the fallback, so a missing Hungarian string is fine.
 - Keep cog-specific helpers in the cog. `helpers/` is for code used by several cogs.
 - Tests use the in-memory API fakes in `services/bot/tests/fake_api.py`, so they need neither Discord nor a database.
+  Shared helpers are in `tests/support.py`.
   `tests/test_message_keys.py` fails if the bot uses a key that isn't in `en.l10n.json`.
 
 ### API
@@ -202,6 +204,31 @@ contributors too). **Read the one for the service you touch.** The rules people 
 - Write comments only for the *why* that the code can't show.
 - New behaviour comes with tests. Bug fixes come with a test that fails without the fix, where that's practical.
 
+## Adding a feature, step by step
+
+A feature that stores data passes through these layers, in this order. Skip the ones yours doesn't need: a command that
+stores nothing is only steps 5 and 6. The bear trap is a small example to copy: search for `bear_trap`.
+
+| Step | Where | What you add |
+| ---- | ----- | ------------ |
+| 1. Table | `services/migrations/migrations/versions/` | A revision with `upgrade()` and `downgrade()` |
+| 2. Models | `shared/schemas/api/<domain>.py` | Request and response models, exported from `__init__.py`. A guild setting also gets its `<NAME>_SETTING` key |
+| 3. API | `services/api/app/<domain>/` | `store.py` (the SQL) and `routes.py`. Add the store to `AppState` in `app/state.py` and the routes to `DOMAINS` in `app/main.py` |
+| 4. API client | `services/bot/core/api/<domain>.py` | One method per endpoint. Add the class to `ApiClient.__init__` in `client.py` |
+| 5. Bot | `services/bot/cogs/<feature>.py` | The commands and listeners. Files in `cogs/` load by themselves. Cache a guild setting with `bot.settings.add_remote` |
+| 6. Texts | `shared/localization/{responses,slash_commands}/en.l10n.json` | Every response, command name and description |
+| 7. Dashboard | `services/dashboard/src/` | A section in `components/guild/`, a server action in `lib/guild-actions.ts`, an answer in `lib/dev-preview.ts` |
+
+Test each layer where it lives:
+
+- **API**: `services/api/tests/test_<domain>.py` with the `api` fixture, which gives you a real PostgreSQL database, a
+  fake Discord and `await api.sign_in()` for dashboard routes.
+- **Bot**: `services/bot/tests/test_<feature>.py` with an in-memory fake of the API client in `tests/fake_api.py`.
+- **Dashboard**: put logic in `src/lib/` and test it in `src/lib/__tests__/`. Look at the page with
+  `just dashboard-preview`, which needs no API or Discord login.
+
+While you work, run one file at a time, e.g. `just check-python bot tests/test_bear_trap.py`.
+
 ## Service guides
 
 | Service | Full rules |
@@ -217,38 +244,21 @@ contributors too). **Read the one for the service you touch.** The rules people 
 
 CI runs per service on every PR to `main`, so run the same checks locally first.
 
-**Bot and API** (from the repo root):
-
 ```bash
-just check          # Ruff format + lint, ty and pytest for the API and the bot
-just check --fix    # the same, letting Ruff fix what it can
-just schemas        # if you changed an API route or a model; must succeed
+just check              # the API and the bot: Ruff, ty and pytest (add --fix to let Ruff fix files)
+just check-migrations   # Ruff and the upgrade/downgrade round trip
+just check-dashboard    # API types, tsc, ESLint and unit tests
+just check-website      # ESLint, tsc, unit tests and localization keys
+just check-all          # all of the above
 ```
 
-Without `just`, run these inside `services/bot/` or `services/api/`:
+`just check-python api` or `just check-python bot` checks one of the two, and takes pytest arguments. The API and migration
+tests need Docker running. **Without Docker the API's database tests are skipped, not failed.** If you changed an API route
+or a model, run `just schemas` too; it must succeed.
 
-```bash
-uv run ruff format --check .
-uv run ruff check .
-uv run ty check
-uv run pytest       # the API's database tests need Docker running
-```
+Without `just`, run the commands each recipe lists in the [`justfile`](justfile).
 
-**Migrations** (in `services/migrations/`, needs Docker):
-
-```bash
-uv run ruff format --check . && uv run ruff check . && uv run pytest
-```
-
-**Website** (in `services/website/`):
-
-```bash
-pnpm lint
-pnpm typecheck
-pnpm check:l10n     # after touching shared/localization/: keys exist, en/hu match
-```
-
-The website check also runs when you change bot texts, because the site displays them by key.
+The bot and website checks also run in CI when you change bot texts, because both use them by key.
 
 ## Commits, branches and pull requests
 
