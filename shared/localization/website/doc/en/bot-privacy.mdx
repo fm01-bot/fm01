@@ -1,49 +1,196 @@
 
 # Discord Bot Privacy Policy
 
-This Privacy Policy explains how **fm01** processes information when you use
-the fm01 Discord bot.
+_Last updated: 13 December 2026_
 
-## 1. Information we process
+This policy explains what information the **fm01** Discord bot and its
+dashboard process, why, for how long, and what rights you have. It applies to
+everyone the bot handles information about: people who use its commands,
+server administrators who configure it, and members of servers where it is
+installed.
 
-Depending on the features you use, we may process Discord user, server,
-channel, role, and message identifiers; server configuration; command input;
-and technical logs such as timestamps, error details, and request metadata.
-We do not request or intentionally collect Discord passwords.
+## 1. Who is responsible
 
-## 2. Why we use information
+The controller of your personal data is:
 
-We use this information to provide and configure bot features, respond to
-commands, maintain security, prevent abuse, troubleshoot errors, and improve
-reliability. We use only the information reasonably needed for these purposes.
+- **[TODO: company name]**
+- Registered seat: [TODO: registered address]
+- Company registration number: [TODO: Cg. number]
+- Email: [support@fm01.bot](mailto:support@fm01.bot)
 
-## 3. Sharing and providers
+We have not appointed a data protection officer. Send every privacy question
+or request to the email address above.
 
-We may share limited information with infrastructure, monitoring, and support
-providers that process it on our behalf. We may also disclose information when
-required by law or when necessary to protect users, the service, or our legal
-rights. We do not sell personal information.
+## 2. What we process, and why
 
-## 4. Retention and security
+The bot only receives what Discord sends it. We never receive your Discord
+password, email address, phone number or payment details.
 
-Configuration and operational data is retained only while needed for the
-relevant feature, security, or legal purpose. We use reasonable safeguards,
-but no online service can guarantee absolute security.
+### Using the bot in general
 
-## 5. Your choices
+- **What:** your Discord user ID, username and avatar, the IDs of the server,
+  channels and roles involved, and the commands you run with their input.
+- **Why:** to run the command you asked for and reply to you.
+- **Legal basis:** performing our agreement with you, the
+  [Terms of Service](/legal/bot/tos) (Article 6(1)(b) GDPR).
 
-You can stop processing by removing the bot from a server, where applicable.
-You may ask about information associated with your server or account by
-contacting us. We may need to verify the request before responding.
+### Message content
 
-## 6. Children and changes
+The bot reads messages in channels it can see in order to recognise prefix
+commands and to run features a server has turned on (AutoMod, leveling, AFK,
+giveaway message counts). It checks each message as it arrives and does not
+store it, with one exception: when a server turns on logging of deleted or
+edited messages, the bot keeps a copy of new messages in that server (content,
+author ID, name and avatar, attachment links) for **12 hours**, so it can show
+the original in the server's log channel.
 
-The bot is not directed at children who are not permitted to use Discord. We
-may update this policy when our processing changes and will publish the
-updated version on this page.
+- **Legal basis:** our legitimate interest, and the server's, in running the
+  features the server chose (Article 6(1)(f) GDPR).
 
-For privacy questions, contact
-[support@fm01.bot](mailto:support@fm01.bot).
+### Data a server stores through the bot
+
+Depending on which features a server uses, we store:
+
+- **Moderation cases:** the user, the moderator, the type of action, the
+  reason, the time and the expiry.
+- **AutoMod and server defense:** rule settings, and the account age checked
+  by anti-alt protection.
+- **Leveling and economy:** XP, level, time of the last counted message, and
+  cash and bank balances.
+- **Tickets:** who opened a ticket, its title and description, and who closed
+  it and when.
+- **Suggestions:** the text, its author, the votes and the moderator's
+  decision.
+- **Giveaways:** the host, the prize, the entrants, the winners and the message
+  counts used for entry requirements.
+- **Reminders and AFK:** the reminder text and time, your AFK message and your
+  previous nickname.
+- **Starboard:** which members starred which message.
+- **Temporary roles, reaction roles and autoroles:** who has a role and when it
+  expires.
+- **Server snapshots:** the server's roles, channels and permission overwrites,
+  which can name individual members.
+- **Social media alerts:** the public account names a server follows.
+- **Server settings:** prefix, language, custom messages and the channels and
+  roles each feature uses.
+
+- **Why:** to provide the features the server's administrators turned on.
+- **Legal basis:** performing our agreement with the people who use the
+  features (Article 6(1)(b) GDPR). For server members who never used the bot
+  themselves, such as a member who receives a moderation case, it is the
+  legitimate interest of the server and of us in running the community tools
+  the server chose (Article 6(1)(f) GDPR).
+
+### Dashboard sign-in
+
+When you sign in to the dashboard with Discord, we receive your Discord
+profile and the list of servers you are in (the `identify` and `guilds`
+scopes), and we store a session together with the access tokens Discord gives
+us.
+
+- **Why:** to show you the servers you can manage and to check your
+  permissions on every change.
+- **Legal basis:** performing our agreement with you (Article 6(1)(b) GDPR).
+
+### Security, abuse prevention and errors
+
+- **What:** blocklist entries (a user or server ID, the reason and who added
+  it), and error reports that contain the command, the server and channel IDs
+  and technical details.
+- **Why:** to keep the bot secure, stop abuse and fix bugs.
+- **Legal basis:** our legitimate interest in a secure and working service
+  (Article 6(1)(f) GDPR).
+
+You may object to processing based on legitimate interest at any time; see
+section 6.
+
+We do not sell personal data, use it for advertising or profiling, or use it
+to train AI models.
+
+## 3. Automated actions
+
+AutoMod, anti-alt protection, verification and the bear trap can time out,
+kick or ban a member automatically, according to rules the server's
+administrators set. These actions affect only membership of that server. If
+you think one was wrong, contact the server's moderators: they can reverse it.
+You can also contact us.
+
+## 4. Who receives the data
+
+- **Discord Inc.** delivers everything the bot sends and receives. Discord
+  processes this data as an independent controller under its own
+  [privacy policy](https://discord.com/privacy).
+- **Hosting:** our servers run at [TODO: hosting provider name and address],
+  in the European Union.
+- **Error tracking:** Sentry, with data stored in the European Union.
+- **Server staff:** moderators and administrators of a server see the data the
+  bot shows in that server, such as moderation cases, logs and ticket
+  transcripts. Server administrators are responsible for how they use it.
+- **Third-party lookups:** some commands send the text you type to an outside
+  service, not linked to your Discord identity: weather (Open-Meteo), QR codes
+  (goQR.me), Minecraft server status (mcsrvstat.us), exchange rates
+  (Coinbase), music search (the music platform you search, such as YouTube),
+  and media links and social alerts (the platform the link or account
+  belongs to).
+- **Authorities**, when the law requires it.
+
+The list of service providers is on the [Providers](/legal/providers) page.
+
+## 5. How long we keep it
+
+- **Buffered messages:** 12 hours.
+- **Dashboard sessions:** 30 days, or until you sign out.
+- **Moderation cases:** while the case is active. When it is closed, it is
+  kept or deleted depending on the server's case retention setting.
+- **Error reports:** up to 90 days.
+- **Blocklist entries:** until the block is lifted.
+- **All other data:** while the server uses the feature it belongs to.
+  Removing the bot from a server does not delete this data automatically, so
+  that the configuration survives a re-invite. Ask us to delete it and we will
+  do so within 30 days.
+
+## 6. Your rights
+
+Under the GDPR you have the right to:
+
+- access the personal data we hold about you and get a copy of it;
+- have inaccurate data corrected;
+- have your data deleted;
+- restrict processing;
+- receive your data in a portable format, where processing is based on our
+  agreement; and
+- object to processing based on legitimate interest.
+
+Email [support@fm01.bot](mailto:support@fm01.bot) to use these rights. We
+answer within one month and may ask you to confirm that the Discord account
+is yours. Some data belongs to a
+server's records, such as a moderation case about you; we may keep it if the
+server's interest in it overrides yours, and we will tell you why.
+
+If you think we process your data unlawfully, you can complain to the
+Hungarian data protection authority, the Nemzeti Adatvédelmi és
+Információszabadság Hatóság (NAIH, 1055 Budapest, Falk Miksa utca 9–11.,
+[ugyfelszolgalat@naih.hu](mailto:ugyfelszolgalat@naih.hu),
+[naih.hu](https://naih.hu)), or to the authority in your own EU country. You
+can also go to court.
+
+## 7. Security
+
+Our database and internal services are not reachable from the internet, and
+only the people who operate fm01 can access them. We store dashboard session
+tokens only as salted hashes.
+No online service is perfectly secure; if a breach puts your data at risk, we
+will notify the authority and, where the law requires it, you.
+
+## 8. Children
+
+To use the bot you must be old enough to use Discord in your country. We do
+not knowingly collect data from anyone younger.
+
+## 9. Changes
+
+We will publish changes to this policy on this page and update the date at the
+top. We will announce significant changes in advance.
 
 ---
 
