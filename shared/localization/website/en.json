@@ -583,7 +583,7 @@
               },
               {
                 "avatar": "/images/pearoo.webp",
-                "message": "?!config lang hu",
+                "message": "?!config locale hu",
                 "username": "Pearoo"
               },
               {
@@ -594,7 +594,7 @@
               },
               {
                 "avatar": "/images/pearoo.webp",
-                "message": "?!config lang en",
+                "message": "?!config locale en",
                 "username": "Pearoo"
               },
               {

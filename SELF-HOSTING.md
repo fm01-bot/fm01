@@ -76,6 +76,43 @@ Then check that it's running:
 docker compose logs -f bot
 ```
 
+## 5. Set up the dashboard
+
+The dashboard is the web page where you change a server's settings, such as AutoMod, tickets and social alerts. It is
+off by default.
+
+1. Open your application's **OAuth2** page in the [Developer Portal](https://discord.com/developers/applications). Copy
+   the client ID and the client secret, and add this redirect: `http://localhost:3000/auth/callback`.
+2. Generate an encryption key for the sign-in sessions:
+
+   ```bash
+   python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
+   ```
+
+3. Add these to `.env`:
+
+   ```bash
+   COMPOSE_PROFILES=dashboard
+   DISCORD_CLIENT_ID=your_client_id
+   DISCORD_CLIENT_SECRET=your_client_secret
+   SESSION_ENCRYPTION_KEY=the_key_from_step_2
+   ```
+
+4. Run `docker compose up -d --build` again and open <http://localhost:3000>. Use Chrome or Firefox:
+   Safari refuses the sign-in cookie without HTTPS.
+
+The dashboard only listens on the machine it runs on. If that is a remote server, forward the port with
+`ssh -L 3000:127.0.0.1:3000 you@your-server` and open the same address on your own computer.
+
+To give it a public address instead, use the bundled Caddy proxy, which gets the TLS certificate. Point the domain's
+DNS at the host, use `https://dash.example.com/auth/callback` as the redirect, and set:
+
+```bash
+COMPOSE_PROFILES=dashboard,proxy
+DASHBOARD_URL=https://dash.example.com
+DASHBOARD_DOMAIN=dash.example.com
+```
+
 ## Managing the bot
 
 | Task             | Command                         | `just` shortcut   |
