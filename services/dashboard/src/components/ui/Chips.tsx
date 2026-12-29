@@ -136,6 +136,7 @@ export function EmojiPicker({
   onChange,
   emojis = [],
   placeholder,
+  clearable = false,
   disabled,
   ...props
 }: {
@@ -143,6 +144,8 @@ export function EmojiPicker({
   onChange: (value: string | null) => void;
   emojis?: CustomEmoji[];
   placeholder?: string;
+  /** Adds a clear button that sets the value to `null`. */
+  clearable?: boolean;
   disabled?: boolean;
   "aria-label"?: string;
 }) {
@@ -166,22 +169,37 @@ export function EmojiPicker({
         if (event.key === "Escape") listbox.setOpen(false);
       }}
     >
-      <button
-        type="button"
-        id={field?.id}
-        aria-label={props["aria-label"]}
-        aria-expanded={listbox.open}
-        aria-haspopup="dialog"
-        disabled={disabled}
-        onClick={(event) => {
-          event.currentTarget.focus();
-          listbox.setOpen(!listbox.open);
-        }}
-        className={`flex h-[2.375rem] w-full items-center justify-between gap-2 px-3 disabled:opacity-50 ${fieldBox}`}
-      >
-        {value ? <EmojiGlyph emoji={value} emojis={emojis} /> : <span className="truncate text-text-muted">{placeholder ?? copy.select}</span>}
-        <ChevronDownIcon className="size-4 text-text-muted" />
-      </button>
+      <div className={`flex h-[2.375rem] items-center gap-2 pr-3 ${fieldBox} ${disabled ? "opacity-50" : ""}`}>
+        <button
+          type="button"
+          id={field?.id}
+          aria-label={props["aria-label"]}
+          aria-expanded={listbox.open}
+          aria-haspopup="dialog"
+          disabled={disabled}
+          onClick={(event) => {
+            event.currentTarget.focus();
+            listbox.setOpen(!listbox.open);
+          }}
+          className="flex h-full min-w-0 flex-1 items-center pl-3 text-left outline-none disabled:cursor-not-allowed"
+        >
+          {value ? <EmojiGlyph emoji={value} emojis={emojis} /> : <span className="truncate text-text-muted">{placeholder ?? copy.select}</span>}
+        </button>
+        {clearable && value !== null && !disabled && (
+          <button
+            type="button"
+            onClick={() => {
+              onChange(null);
+              listbox.setOpen(false);
+            }}
+            aria-label={copy.clear}
+            className="text-text-muted hover:text-text"
+          >
+            <XIcon />
+          </button>
+        )}
+        <ChevronDownIcon className="pointer-events-none size-4 text-text-muted" />
+      </div>
       {listbox.open && (
         <div role="dialog" className="absolute top-full left-0 z-30 mt-1 w-64 rounded-lg border border-field-border bg-menu p-2 shadow-2xl">
           <div className="grid max-h-48 grid-cols-7 overflow-y-auto">

@@ -220,6 +220,7 @@
       "maxAge": "Max age",
       "maxAgeDays": "Max age (days)",
       "anyAge": "Any age",
+      "anyEmoji": "Any emoji",
       "days": "{count} days",
       "threshold": "Threshold",
       "channels": "Channels",

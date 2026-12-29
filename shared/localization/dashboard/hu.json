@@ -220,6 +220,7 @@
       "maxAge": "Max. kor",
       "maxAgeDays": "Maximális kor (nap)",
       "anyAge": "Bármilyen régi",
+      "anyEmoji": "Bármely emoji",
       "days": "{count} nap",
       "threshold": "Küszöb",
       "channels": "Csatornák",
