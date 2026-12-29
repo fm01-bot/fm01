@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { NAV_ICONS } from "@/components/guild/nav-icons";
 import {
-  DocsIcon,
+  // DocsIcon,
   MenuIcon,
   PanelLeftCloseIcon,
   ServersIcon,
@@ -180,7 +180,7 @@ function DesktopLinks({
   guild,
   copy,
   homeHref,
-  docsHref,
+  // docsHref,
   segment,
   collapsed,
   mode,
@@ -235,10 +235,10 @@ function DesktopLinks({
           <ServersIcon className="size-[1.125rem] shrink-0" />
           <span className={text}>{copy.backToServers}</span>
         </Link>
-        <a href={docsHref} aria-label={collapsed ? copy.docs : undefined} title={collapsed ? copy.docs : undefined} className={`${row} ${idle}`}>
+        {/* <a href={docsHref} aria-label={collapsed ? copy.docs : undefined} title={collapsed ? copy.docs : undefined} className={`${row} ${idle}`}>
           <DocsIcon className="size-[1.125rem] shrink-0" />
           <span className={text}>{copy.docs}</span>
-        </a>
+        </a> */}
       </div>
     </>
   );
@@ -248,7 +248,7 @@ function MobileLinks({
   guild,
   copy,
   homeHref,
-  docsHref,
+  // docsHref,
   segment,
 }: Omit<GuildShellProps, "children" | "ui"> & { segment: string }) {
   const row = "flex h-11 w-full max-w-[280px] items-center justify-center rounded-lg px-4 text-center text-lg transition-colors";
@@ -277,9 +277,9 @@ function MobileLinks({
         <Link href={homeHref} className={`flex h-10 w-full max-w-[280px] items-center justify-center rounded-lg px-4 text-center text-base transition-colors ${idle}`}>
           {copy.backToServers}
         </Link>
-        <a href={docsHref} className={`flex h-10 w-full max-w-[280px] items-center justify-center rounded-lg px-4 text-center text-base transition-colors ${idle}`}>
+        {/* <a href={docsHref} className={`flex h-10 w-full max-w-[280px] items-center justify-center rounded-lg px-4 text-center text-base transition-colors ${idle}`}>
           {copy.docs}
-        </a>
+        </a> */}
       </div>
     </>
   );
