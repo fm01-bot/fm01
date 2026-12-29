@@ -6,11 +6,13 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
-from cogs.log import LOG_MODULES, LogConfig, LogSettings
+from cogs.log.settings import LogConfig, LogSettings
 from core.clustering import LocalEventBus
 from core.clustering.interfaces import EventBus
 from core.settings import EVENTS_CHANNEL, GuildSettings
 from tests.fake_api import FakeLog, FakeLogStore
+
+from api import LOG_MODULES
 
 GUILD = 7
 

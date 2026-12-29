@@ -12,7 +12,9 @@ import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 from cogs.bear_trap import BearTrap
-from cogs.games import BlackjackView, RpsChallengeView, TicTacToeView
+from cogs.games.blackjack import BlackjackView
+from cogs.games.rps import RpsChallengeView
+from cogs.games.tictactoe import TicTacToeView
 from cogs.giveaway import Giveaway, GiveawayJoinButton, GiveawayLeaveButton
 from cogs.reaction_roles import ReactionRoles
 from cogs.starboard import Starboards
@@ -264,7 +266,7 @@ async def test_bot_invoke_sets_actor_and_fetch_prefix_stays_none(
 
 	observed.clear()
 	handle_error = AsyncMock()
-	monkeypatch.setattr(bot, "handle_error", handle_error)
+	monkeypatch.setattr("core.bot.handle_error", handle_error)
 	msg.content = "?!actorfail"
 	fail_ctx = await bot.get_context(msg)
 	await bot.invoke(fail_ctx)

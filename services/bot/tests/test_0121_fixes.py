@@ -12,7 +12,8 @@ import discord
 import yaml
 from cogs.afk import AFK
 from cogs.automod import AutoMod, AutoModConfig
-from cogs.log import LogConfig, Logging
+from cogs.log import Logging
+from cogs.log.settings import LogConfig
 from cogs.mod import Ban, Cases, CaseStore, Moderation, Mute
 from cogs.say import Say
 from core.clustering import LocalEventBus

@@ -11,6 +11,7 @@ from core.blacklist import Blacklist, Blacklisted
 from core.bot import Bot
 from core.config import Config
 from core.context import Context
+from core.errors import handle_error
 
 from api import BlacklistEntry, BlacklistKind
 
@@ -147,7 +148,7 @@ async def test_blacklisted_text_command_gets_no_answer(bot):
 	ctx.send = AsyncMock()
 	ctx.reply = AsyncMock()
 
-	await bot.handle_error(ctx, Blacklisted())
+	await handle_error(bot, ctx, Blacklisted())
 
 	ctx.send.assert_not_called()
 	ctx.reply.assert_not_called()
@@ -159,6 +160,6 @@ async def test_blacklisted_slash_command_is_answered(bot):
 	ctx.interaction = MagicMock()
 	ctx.send = AsyncMock()
 
-	await bot.handle_error(ctx, Blacklisted())
+	await handle_error(bot, ctx, Blacklisted())
 
 	ctx.send.assert_awaited_once_with("errors.blacklisted")

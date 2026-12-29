@@ -1,304 +1,23 @@
 from __future__ import annotations
 
 import datetime
-from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field, replace
+from collections.abc import Mapping
 from logging import getLogger
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any
 
 import discord
-from args import AutoModAction, AutoModRule, Invite, Member, Message, User
+from args import AutoModAction, AutoModRule, Invite, Message
 from args.channel import convert_to_custom_channel
 from discord.ext import commands
 from helpers import custom_response
 
-from api import LOG_MODULES, LOG_SETTING, GuildLogConfig
-from api import LogConfig as StoredLogConfig
-
 if TYPE_CHECKING:
 	from core import Bot
-	from core.api import ApiClient
-	from core.settings import GuildSetting, GuildSettings
+
+from cogs.log.audit import UnknownActor, find_audit_entry, find_overwrite_audit_entry, format_overwrite_diff, user_arg
+from cogs.log.settings import LogSettings
 
 logger = getLogger(__name__)
-
-
-ALL_MODULES = "*"
-"""Stored in ``log.modules`` (it is the column default) to mean every module, including ones added later."""
-
-MESSAGE_MODULES = frozenset({"on_message_delete", "on_message_edit"})
-"""Modules that need message content, which the bot buffers for logging guilds (see ``Bot.on_message``)."""
-
-
-@dataclass(frozen=True, slots=True)
-class LogConfig:
-	"""A guild's log configuration (one row of ``log``)."""
-
-	guild_id: int
-	is_on: bool = False
-	channel_id: int | None = None
-	channels: Mapping[str, int] = field(default_factory=dict)
-	modules: frozenset[str] = frozenset({ALL_MODULES})
-	excluded_channels: frozenset[int] = frozenset()
-
-	@property
-	def enabled_modules(self) -> frozenset[str]:
-		"""The modules in effect, with ``*`` expanded."""
-		return LOG_MODULES if ALL_MODULES in self.modules else self.modules & LOG_MODULES
-
-	@classmethod
-	def from_stored(cls, guild_id: int, stored: StoredLogConfig) -> LogConfig:
-		"""Build a config from the one the API stores."""
-		return cls(
-			guild_id=guild_id,
-			is_on=stored.enabled,
-			channel_id=stored.channel_id,
-			channels=dict(stored.channels),
-			modules=frozenset(stored.modules),
-			excluded_channels=frozenset(stored.excluded_channels),
-		)
-
-	def to_stored(self) -> StoredLogConfig:
-		"""The config as the API stores it."""
-		return StoredLogConfig(
-			enabled=self.is_on,
-			channel_id=self.channel_id,
-			channels=dict(self.channels),
-			modules=sorted(self.modules),
-			excluded_channels=sorted(self.excluded_channels),
-		)
-
-	def is_channel_excluded(self, channel_id: int | None, parent_id: int | None = None) -> bool:
-		"""Check whether events from ``channel_id`` (or its parent category/channel) are excluded."""
-		if not self.excluded_channels:
-			return False
-		return (channel_id is not None and channel_id in self.excluded_channels) or (
-			parent_id is not None and parent_id in self.excluded_channels
-		)
-
-	def is_enabled(self, event: str) -> bool:
-		return self.is_on and event in self.enabled_modules
-
-	@property
-	def logs_messages(self) -> bool:
-		"""Whether the bot must buffer this guild's messages so deletions and edits can be logged."""
-		return any(self.is_enabled(module) for module in MESSAGE_MODULES)
-
-	def channel_for(self, event: str) -> int | None:
-		"""Return the per-event channel ID override, or the default channel."""
-		return self.channels.get(event) or self.channel_id
-
-	def with_modules(self, added: Iterable[str] = (), removed: Iterable[str] = ()) -> LogConfig:
-		"""Return a copy with modules enabled and disabled. Expands ``*`` when something is removed."""
-		removed = frozenset(removed)
-		base = self.enabled_modules if removed else self.modules
-		if ALL_MODULES in base:
-			return self
-		return replace(self, modules=(base | frozenset(added)) - removed)
-
-
-def _from_guild(stored: GuildLogConfig) -> LogConfig:
-	return LogConfig.from_stored(stored.guild_id, stored)
-
-
-class LogHost(Protocol):
-	"""What `LogSettings` needs from the bot."""
-
-	settings: GuildSettings
-	api: ApiClient
-	message_logging_guilds: set[int]
-
-
-class LogSettings:
-	"""A guild's log configuration as a guild setting, and the changes the log commands make to it.
-
-	Usable without the Logging cog loaded (the config commands use it directly). Keeps
-	``Bot.message_logging_guilds`` in step with which guilds log message deletions or edits.
-	"""
-
-	def __init__(self, bot: LogHost) -> None:
-		def track_message_logging(guild_id: int, cfg: LogConfig | None) -> None:
-			if cfg is not None and cfg.logs_messages:
-				bot.message_logging_guilds.add(guild_id)
-			else:
-				bot.message_logging_guilds.discard(guild_id)
-
-		async def load(guild_id: int) -> LogConfig | None:
-			stored = await bot.api.log.get(guild_id)
-			return LogConfig.from_stored(guild_id, stored) if stored else None
-
-		async def save(guild_id: int, cfg: LogConfig | None) -> None:
-			if cfg is None:
-				await bot.api.log.delete(guild_id)
-			else:
-				await bot.api.log.set(guild_id, cfg.to_stored())
-
-		async def load_all() -> dict[int, LogConfig | None]:
-			return {stored.guild_id: _from_guild(stored) for stored in await bot.api.log.all()}
-
-		self.setting: GuildSetting[LogConfig | None] = bot.settings.add_remote(
-			LOG_SETTING, load, save, load_all=load_all, on_change=track_message_logging
-		)
-
-	async def get(self, guild_id: int) -> LogConfig | None:
-		"""The guild's configuration, or ``None`` if logging was never set up."""
-		return await self.setting.get(guild_id)
-
-	async def _update(self, guild_id: int, change: Callable[[LogConfig], LogConfig]) -> LogConfig:
-		cfg = change(await self.get(guild_id) or LogConfig(guild_id))
-		await self.setting.set(guild_id, cfg)
-		return cfg
-
-	async def enable(self, guild_id: int, channel_id: int | None = None) -> LogConfig:
-		"""Turn logging on, optionally moving it to ``channel_id``. New guilds log every module."""
-		return await self._update(
-			guild_id, lambda cfg: replace(cfg, is_on=True, channel_id=channel_id or cfg.channel_id)
-		)
-
-	async def disable(self, guild_id: int) -> LogConfig:
-		"""Turn logging off, keeping the rest of the configuration."""
-		return await self._update(guild_id, lambda cfg: replace(cfg, is_on=False))
-
-	async def add_modules(self, guild_id: int, modules: Iterable[str]) -> LogConfig:
-		"""Enable event modules. Unknown names are ignored."""
-		valid = frozenset(modules) & LOG_MODULES
-		return await self._update(guild_id, lambda cfg: cfg.with_modules(added=valid))
-
-	async def remove_modules(self, guild_id: int, modules: Iterable[str]) -> LogConfig:
-		"""Disable event modules."""
-		return await self._update(guild_id, lambda cfg: cfg.with_modules(removed=modules))
-
-	async def set_event_channel(self, guild_id: int, event_name: str, channel_id: int | None) -> LogConfig:
-		"""Set or clear a per-event channel override."""
-
-		def change(cfg: LogConfig) -> LogConfig:
-			channels = {k: v for k, v in cfg.channels.items() if k != event_name}
-			if channel_id is not None:
-				channels[event_name] = channel_id
-			return replace(cfg, channels=channels)
-
-		return await self._update(guild_id, change)
-
-	async def set_default_channel(self, guild_id: int, channel_id: int) -> LogConfig:
-		"""Set the fallback log channel."""
-		return await self._update(guild_id, lambda cfg: replace(cfg, channel_id=channel_id))
-
-	async def exclude_channels(self, guild_id: int, channel_ids: Iterable[int]) -> LogConfig:
-		"""Exclude one or more channels from logging."""
-		return await self._update(
-			guild_id, lambda cfg: replace(cfg, excluded_channels=cfg.excluded_channels | frozenset(channel_ids))
-		)
-
-	async def include_channels(self, guild_id: int, channel_ids: Iterable[int]) -> LogConfig:
-		"""Stop excluding one or more channels from logging."""
-		return await self._update(
-			guild_id, lambda cfg: replace(cfg, excluded_channels=cfg.excluded_channels - frozenset(channel_ids))
-		)
-
-
-class _UnknownActor:
-	"""Fallback actor for when an audit log entry does not resolve to a user."""
-
-	__slots__ = ("avatar", "display_name", "id", "mention", "name")
-
-	def __init__(self, text: str = "Unknown"):
-		self.name: str = text
-		self.display_name: str = text
-		self.mention: str = text
-		self.id: int = 0
-		self.avatar: str = ""
-
-	def __str__(self) -> str:
-		return self.name
-
-
-async def _find_audit_entry(
-	guild: discord.Guild,
-	action: discord.AuditLogAction,
-	target: Any = None,
-	*,
-	channel: Any = None,
-	within: float = 5.0,
-) -> discord.AuditLogEntry | None:
-	"""Search recent audit log for a matching entry."""
-	now = discord.utils.utcnow()
-	try:
-		async for entry in guild.audit_logs(limit=5, action=action):
-			if (now - entry.created_at).total_seconds() > within:
-				break
-			if target and entry.target and entry.target.id != target.id:
-				continue
-			extra_channel = getattr(entry.extra, "channel", None)
-			if channel and extra_channel is not None and getattr(extra_channel, "id", None) != channel.id:
-				continue
-			return entry
-	except discord.HTTPException:
-		pass
-	return None
-
-
-async def _find_overwrite_audit_entry(
-	guild: discord.Guild,
-	channel: discord.abc.GuildChannel,
-	before: Mapping[discord.Role | discord.Member | discord.Object, discord.PermissionOverwrite],
-	after: Mapping[discord.Role | discord.Member | discord.Object, discord.PermissionOverwrite],
-) -> discord.AuditLogEntry | None:
-	"""Search recent overwrite audit log entries for a channel permission change."""
-	actions: list[discord.AuditLogAction] = []
-	if any(target not in before for target in after):
-		actions.append(discord.AuditLogAction.overwrite_create)
-	if any(target not in after for target in before):
-		actions.append(discord.AuditLogAction.overwrite_delete)
-	if any(target in after and before[target].pair() != after[target].pair() for target in before):
-		actions.append(discord.AuditLogAction.overwrite_update)
-	for fallback in (
-		discord.AuditLogAction.overwrite_update,
-		discord.AuditLogAction.overwrite_create,
-		discord.AuditLogAction.overwrite_delete,
-	):
-		if fallback not in actions:
-			actions.append(fallback)
-
-	for action in actions:
-		entry = await _find_audit_entry(guild, action, channel)
-		if entry and entry.user:
-			return entry
-	return None
-
-
-def _user_arg(user: discord.User | discord.Member | None) -> Member | User | _UnknownActor:
-	"""Convert a discord user/member to the appropriate args dataclass."""
-	if isinstance(user, discord.Member):
-		return Member.from_member(user)
-	if isinstance(user, discord.User):
-		return User.from_user(user)
-	return _UnknownActor()
-
-
-def _format_overwrite_diff(
-	before: dict[discord.Role | discord.Member | discord.Object, discord.PermissionOverwrite],
-	after: dict[discord.Role | discord.Member | discord.Object, discord.PermissionOverwrite],
-) -> str:
-	"""Build a human-readable diff of permission overwrite changes."""
-	lines: list[str] = []
-
-	all_targets = set(before.keys()) | set(after.keys())
-	for target in all_targets:
-		old = before.get(target)
-		new = after.get(target)
-		name = target.mention if isinstance(target, (discord.Role, discord.Member)) else str(target)
-
-		if old is None and new is not None:
-			lines.append(f"**+** {name}")
-		elif old is not None and new is None:
-			lines.append(f"**-** {name}")
-		elif old is not None and new is not None:
-			old_pair = old.pair()
-			new_pair = new.pair()
-			if old_pair != new_pair:
-				lines.append(f"**~** {name}")
-
-	return "\n".join(lines[:15])
 
 
 class Logging(commands.Cog, name="Logging"):
@@ -370,10 +89,10 @@ class Logging(commands.Cog, name="Logging"):
 		if not message.guild or message.author.bot:
 			return
 
-		entry = await _find_audit_entry(
+		entry = await find_audit_entry(
 			message.guild, discord.AuditLogAction.message_delete, message.author, channel=message.channel, within=4.0
 		)
-		deleted_by = _user_arg(entry.user) if entry and entry.user else _user_arg(message.author)
+		deleted_by = user_arg(entry.user) if entry and entry.user else user_arg(message.author)
 
 		await self._send(
 			message.guild,
@@ -423,15 +142,13 @@ class Logging(commands.Cog, name="Logging"):
 		channel = guild.get_channel_or_thread(payload.channel_id)
 		author_id = snapshot.get("author_id", 0)
 		author_member = guild.get_member(author_id)
-		deleted_by = (
-			_user_arg(author_member) if author_member else _UnknownActor(snapshot.get("author_name", "Unknown"))
-		)
+		deleted_by = user_arg(author_member) if author_member else UnknownActor(snapshot.get("author_name", "Unknown"))
 
-		entry = await _find_audit_entry(
+		entry = await find_audit_entry(
 			guild, discord.AuditLogAction.message_delete, target=author_member, channel=channel, within=4.0
 		)
 		if entry and entry.user:
-			deleted_by = _user_arg(entry.user)
+			deleted_by = user_arg(entry.user)
 
 		msg_arg = Message.from_snapshot(snapshot, guild=guild, channel=channel)
 		await self._send(
@@ -494,8 +211,8 @@ class Logging(commands.Cog, name="Logging"):
 
 	@commands.Cog.listener()
 	async def on_guild_channel_create(self, channel: discord.abc.GuildChannel):
-		entry = await _find_audit_entry(channel.guild, discord.AuditLogAction.channel_create, channel)
-		created_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+		entry = await find_audit_entry(channel.guild, discord.AuditLogAction.channel_create, channel)
+		created_by = user_arg(entry.user) if entry and entry.user else UnknownActor()
 
 		await self._send(
 			channel.guild,
@@ -507,8 +224,8 @@ class Logging(commands.Cog, name="Logging"):
 
 	@commands.Cog.listener()
 	async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel):
-		entry = await _find_audit_entry(channel.guild, discord.AuditLogAction.channel_delete, channel)
-		deleted_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+		entry = await find_audit_entry(channel.guild, discord.AuditLogAction.channel_delete, channel)
+		deleted_by = user_arg(entry.user) if entry and entry.user else UnknownActor()
 
 		await self._send(
 			channel.guild,
@@ -543,24 +260,24 @@ class Logging(commands.Cog, name="Logging"):
 		channel_entry: discord.AuditLogEntry | None = None
 
 		if changed_keys:
-			channel_entry = await _find_audit_entry(after.guild, discord.AuditLogAction.channel_update, after)
-			updated_by = _user_arg(channel_entry.user) if channel_entry and channel_entry.user else _UnknownActor()
+			channel_entry = await find_audit_entry(after.guild, discord.AuditLogAction.channel_update, after)
+			updated_by = user_arg(channel_entry.user) if channel_entry and channel_entry.user else UnknownActor()
 			base_kwargs: dict[str, object] = {"before": before_arg, "after": after_arg, "updated_by": updated_by}
 			for key in changed_keys:
 				await self._send(after.guild, "on_guild_channel_update", key, **base_kwargs)
 
 		if overwrites_changed:
-			overwrite_entry = await _find_overwrite_audit_entry(after.guild, after, before.overwrites, after.overwrites)
+			overwrite_entry = await find_overwrite_audit_entry(after.guild, after, before.overwrites, after.overwrites)
 			if overwrite_entry is None:
 				overwrite_entry = (
 					channel_entry
 					if changed_keys
-					else await _find_audit_entry(after.guild, discord.AuditLogAction.channel_update, after)
+					else await find_audit_entry(after.guild, discord.AuditLogAction.channel_update, after)
 				)
 			perms_updated_by = (
-				_user_arg(overwrite_entry.user) if overwrite_entry and overwrite_entry.user else _UnknownActor()
+				user_arg(overwrite_entry.user) if overwrite_entry and overwrite_entry.user else UnknownActor()
 			)
-			diff = _format_overwrite_diff(before.overwrites, after.overwrites)
+			diff = format_overwrite_diff(before.overwrites, after.overwrites)
 			await self._send(
 				after.guild,
 				"on_guild_channel_update",
@@ -586,8 +303,8 @@ class Logging(commands.Cog, name="Logging"):
 
 	@commands.Cog.listener()
 	async def on_guild_role_create(self, role: discord.Role):
-		entry = await _find_audit_entry(role.guild, discord.AuditLogAction.role_create, role)
-		created_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+		entry = await find_audit_entry(role.guild, discord.AuditLogAction.role_create, role)
+		created_by = user_arg(entry.user) if entry and entry.user else UnknownActor()
 
 		await self._send(
 			role.guild, "on_guild_role_create", "log.on_guild_role_create.create", role=role, created_by=created_by
@@ -598,8 +315,8 @@ class Logging(commands.Cog, name="Logging"):
 		if before.name == after.name and before.color == after.color and before.permissions == after.permissions:
 			return
 
-		entry = await _find_audit_entry(after.guild, discord.AuditLogAction.role_update, after)
-		updated_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+		entry = await find_audit_entry(after.guild, discord.AuditLogAction.role_update, after)
+		updated_by = user_arg(entry.user) if entry and entry.user else UnknownActor()
 
 		await self._send(
 			after.guild,
@@ -612,8 +329,8 @@ class Logging(commands.Cog, name="Logging"):
 
 	@commands.Cog.listener()
 	async def on_guild_role_delete(self, role: discord.Role):
-		entry = await _find_audit_entry(role.guild, discord.AuditLogAction.role_delete, role)
-		deleted_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+		entry = await find_audit_entry(role.guild, discord.AuditLogAction.role_delete, role)
+		deleted_by = user_arg(entry.user) if entry and entry.user else UnknownActor()
 
 		await self._send(
 			role.guild, "on_guild_role_delete", "log.on_guild_role_delete.delete", role=role, deleted_by=deleted_by
@@ -625,8 +342,8 @@ class Logging(commands.Cog, name="Logging"):
 
 	@commands.Cog.listener()
 	async def on_member_remove(self, member: discord.Member):
-		entry = await _find_audit_entry(member.guild, discord.AuditLogAction.kick, member)
-		kicked_by = _user_arg(entry.user) if entry and entry.user else None
+		entry = await find_audit_entry(member.guild, discord.AuditLogAction.kick, member)
+		kicked_by = user_arg(entry.user) if entry and entry.user else None
 		reason = entry.reason if entry else None
 
 		if kicked_by:
@@ -650,8 +367,8 @@ class Logging(commands.Cog, name="Logging"):
 			removed = set(before.roles) - set(after.roles)
 
 			if added or removed:
-				entry = await _find_audit_entry(guild, discord.AuditLogAction.member_role_update, after)
-				updated_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+				entry = await find_audit_entry(guild, discord.AuditLogAction.member_role_update, after)
+				updated_by = user_arg(entry.user) if entry and entry.user else UnknownActor()
 
 				added_str = ", ".join(r.mention for r in added) if added else "None"
 				removed_str = ", ".join(r.mention for r in removed) if removed else "None"
@@ -667,8 +384,8 @@ class Logging(commands.Cog, name="Logging"):
 				)
 
 		if before.nick != after.nick:
-			entry = await _find_audit_entry(guild, discord.AuditLogAction.member_update, after)
-			updated_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+			entry = await find_audit_entry(guild, discord.AuditLogAction.member_update, after)
+			updated_by = user_arg(entry.user) if entry and entry.user else UnknownActor()
 
 			await self._send(
 				guild,
@@ -681,11 +398,11 @@ class Logging(commands.Cog, name="Logging"):
 			)
 
 		if after.timed_out_until != before.timed_out_until:
-			entry = await _find_audit_entry(guild, discord.AuditLogAction.member_update, after)
+			entry = await find_audit_entry(guild, discord.AuditLogAction.member_update, after)
 			reason = entry.reason if entry else None
 
 			if after.timed_out_until:
-				timed_out_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+				timed_out_by = user_arg(entry.user) if entry and entry.user else UnknownActor()
 				await self._send(
 					guild,
 					"on_member_update",
@@ -696,7 +413,7 @@ class Logging(commands.Cog, name="Logging"):
 					reason=reason or "No reason provided",
 				)
 			else:
-				removed_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+				removed_by = user_arg(entry.user) if entry and entry.user else UnknownActor()
 				await self._send(
 					guild,
 					"on_member_update",
@@ -710,8 +427,8 @@ class Logging(commands.Cog, name="Logging"):
 
 	@commands.Cog.listener()
 	async def on_member_ban(self, guild: discord.Guild, user: discord.User | discord.Member):
-		entry = await _find_audit_entry(guild, discord.AuditLogAction.ban, user)
-		banned_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+		entry = await find_audit_entry(guild, discord.AuditLogAction.ban, user)
+		banned_by = user_arg(entry.user) if entry and entry.user else UnknownActor()
 		reason = entry.reason if entry else None
 
 		await self._send(
@@ -725,8 +442,8 @@ class Logging(commands.Cog, name="Logging"):
 
 	@commands.Cog.listener()
 	async def on_member_unban(self, guild: discord.Guild, user: discord.User):
-		entry = await _find_audit_entry(guild, discord.AuditLogAction.unban, user)
-		unbanned_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+		entry = await find_audit_entry(guild, discord.AuditLogAction.unban, user)
+		unbanned_by = user_arg(entry.user) if entry and entry.user else UnknownActor()
 
 		await self._send(guild, "on_member_unban", "log.on_member_unban.unban", user=user, unbanned_by=unbanned_by)
 
@@ -821,8 +538,8 @@ class Logging(commands.Cog, name="Logging"):
 		if before.name == after.name and before.icon == after.icon:
 			return
 
-		entry = await _find_audit_entry(after, discord.AuditLogAction.guild_update)
-		updated_by = _user_arg(entry.user) if entry and entry.user else _UnknownActor()
+		entry = await find_audit_entry(after, discord.AuditLogAction.guild_update)
+		updated_by = user_arg(entry.user) if entry and entry.user else UnknownActor()
 
 		await self._send(
 			after, "on_guild_update", "log.on_guild_update.update", before=before, after=after, updated_by=updated_by
@@ -1054,7 +771,7 @@ class Logging(commands.Cog, name="Logging"):
 			"on_reaction_add",
 			"log.on_reaction_add.add",
 			source_channel_id=payload.channel_id,
-			user=_user_arg(user) if user else _UnknownActor(f"<@{payload.user_id}>"),
+			user=user_arg(user) if user else UnknownActor(f"<@{payload.user_id}>"),
 			emoji=str(payload.emoji),
 			message_url=message_url,
 		)
@@ -1077,7 +794,7 @@ class Logging(commands.Cog, name="Logging"):
 			"on_reaction_remove",
 			"log.on_reaction_remove.remove",
 			source_channel_id=payload.channel_id,
-			user=_user_arg(user) if user else _UnknownActor(f"<@{payload.user_id}>"),
+			user=user_arg(user) if user else UnknownActor(f"<@{payload.user_id}>"),
 			emoji=str(payload.emoji),
 			message_url=message_url,
 		)
