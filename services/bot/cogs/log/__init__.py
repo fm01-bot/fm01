@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import datetime
 from collections.abc import Mapping
 from logging import getLogger
@@ -85,12 +86,26 @@ class Logging(commands.Cog, name="Logging"):
 		except discord.HTTPException:
 			logger.debug(f"Failed to send log in {channel_id} for guild {guild.id}")
 
+	async def _author(self, guild: discord.Guild, user_id: int) -> discord.Member | discord.User | None:
+		"""Find a message's author, also when they aren't cached or have left the guild."""
+		if user := guild.get_member(user_id) or self.client.get_user(user_id):
+			return user
+		try:
+			return await self.client.fetch_user(user_id)
+		except discord.HTTPException:
+			return None
+
 	async def on_message_delete(self, message: discord.Message):
 		if not message.guild or message.author.bot:
 			return
 
 		entry = await find_audit_entry(
-			message.guild, discord.AuditLogAction.message_delete, message.author, channel=message.channel, within=4.0
+			message.guild,
+			discord.AuditLogAction.message_delete,
+			message.author,
+			channel=message.channel,
+			within=4.0,
+			retry=False,
 		)
 		deleted_by = user_arg(entry.user) if entry and entry.user else user_arg(message.author)
 
@@ -141,16 +156,21 @@ class Logging(commands.Cog, name="Logging"):
 
 		channel = guild.get_channel_or_thread(payload.channel_id)
 		author_id = snapshot.get("author_id", 0)
-		author_member = guild.get_member(author_id)
-		deleted_by = user_arg(author_member) if author_member else UnknownActor(snapshot.get("author_name", "Unknown"))
+		author = await self._author(guild, author_id)
+		deleted_by = user_arg(author) if author else UnknownActor(snapshot.get("author_name", "Unknown"))
 
 		entry = await find_audit_entry(
-			guild, discord.AuditLogAction.message_delete, target=author_member, channel=channel, within=4.0
+			guild,
+			discord.AuditLogAction.message_delete,
+			target=discord.Object(author_id),
+			channel=channel,
+			within=4.0,
+			retry=False,
 		)
 		if entry and entry.user:
 			deleted_by = user_arg(entry.user)
 
-		msg_arg = Message.from_snapshot(snapshot, guild=guild, channel=channel)
+		msg_arg = Message.from_snapshot(snapshot, guild=guild, channel=channel, author=author)
 		await self._send(
 			guild,
 			"on_message_delete",
@@ -179,10 +199,11 @@ class Logging(commands.Cog, name="Logging"):
 			old_content = snapshot.get("content", "")
 			if old_content == new_content:
 				return
-			before_msg = Message.from_snapshot(snapshot, guild=guild, channel=channel)
+			author = await self._author(guild, snapshot.get("author_id", 0))
+			before_msg = Message.from_snapshot(snapshot, guild=guild, channel=channel, author=author)
 			after_snapshot = dict(snapshot)
 			after_snapshot["content"] = new_content
-			after_msg = Message.from_snapshot(after_snapshot, guild=guild, channel=channel)
+			after_msg = Message.from_snapshot(after_snapshot, guild=guild, channel=channel, author=author)
 		elif payload.cached_message and not payload.cached_message.author.bot:
 			if payload.cached_message.content == new_content:
 				return
@@ -361,6 +382,8 @@ class Logging(commands.Cog, name="Logging"):
 	@commands.Cog.listener()
 	async def on_member_update(self, before: discord.Member, after: discord.Member):
 		guild = after.guild
+		# `after` is the cached member: another update can change it while this one waits, and would be logged twice.
+		after = copy.copy(after)
 
 		if before.roles != after.roles:
 			added = set(after.roles) - set(before.roles)
@@ -393,8 +416,8 @@ class Logging(commands.Cog, name="Logging"):
 				"log.on_member_update.nickname",
 				member=after,
 				updated_by=updated_by,
-				before_nick=before.nick or "None",
-				after_nick=after.nick or "None",
+				before_nick=before.display_name,
+				after_nick=after.display_name,
 			)
 
 		if after.timed_out_until != before.timed_out_until:

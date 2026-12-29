@@ -3660,8 +3660,8 @@
       "create": {
         "embeds": [
           {
-            "description": "A(z) {thread.mention} szál létrejött.",
-            "title": "Szál létrehozva"
+            "description": "A(z) {thread.mention} gondolatmenet létrejött.",
+            "title": "Gondolatmenet létrehozva"
           }
         ]
       }
@@ -3670,8 +3670,8 @@
       "delete": {
         "embeds": [
           {
-            "description": "A(z) `{thread.name}` szál törölve lett.",
-            "title": "Szál törölve"
+            "description": "A(z) `{thread.name}` gondolatmenet törölve lett.",
+            "title": "Gondolatmenet törölve"
           }
         ]
       }
@@ -3680,8 +3680,8 @@
       "join": {
         "embeds": [
           {
-            "description": "Csatlakoztam a(z) {thread.mention} szálhoz.",
-            "title": "Bot csatlakozott a szálhoz"
+            "description": "Csatlakoztam a(z) {thread.mention} gondolatmenethez.",
+            "title": "Bot csatlakozott a gondolatmenethez"
           }
         ]
       }
@@ -3690,8 +3690,8 @@
       "join": {
         "embeds": [
           {
-            "description": "<@{user_id}> csatlakozott a(z) {thread.mention} szálhoz.",
-            "title": "Tag csatlakozott a szálhoz"
+            "description": "<@{user_id}> csatlakozott a(z) {thread.mention} gondolatmenethez.",
+            "title": "Tag csatlakozott a gondolatmenethez"
           }
         ]
       }
@@ -3700,8 +3700,8 @@
       "leave": {
         "embeds": [
           {
-            "description": "<@{user_id}> kilépett a(z) {thread.mention} szálból.",
-            "title": "Tag kilépett a szálból"
+            "description": "<@{user_id}> kilépett a(z) {thread.mention} gondolatmenetből.",
+            "title": "Tag kilépett a gondolatmenetből"
           }
         ]
       }
@@ -3710,8 +3710,8 @@
       "remove": {
         "embeds": [
           {
-            "description": "A(z) `{thread.name}` szál el lett távolítva a gyorsítótárból.",
-            "title": "Szál eltávolítva"
+            "description": "A(z) `{thread.name}` gondolatmenet el lett távolítva a gyorsítótárból.",
+            "title": "Gondolatmenet eltávolítva"
           }
         ]
       }
@@ -3720,7 +3720,7 @@
       "update": {
         "embeds": [
           {
-            "description": "A(z) {after.mention} szál frissült.",
+            "description": "A(z) {after.mention} gondolatmenet frissült.",
             "fields": [
               {
                 "inline": true,
@@ -3738,7 +3738,7 @@
                 "value": "{after.locked}"
               }
             ],
-            "title": "Szál frissítve"
+            "title": "Gondolatmenet frissítve"
           }
         ]
       }
@@ -4986,6 +4986,7 @@
   "starboard": {
     "post": {
       "content": "{emoji} **{count}** | {channel}",
+      "forwarded": "*↪ Továbbítva*",
       "jump": "Ugrás az üzenethez",
       "message": {
         "embeds": [

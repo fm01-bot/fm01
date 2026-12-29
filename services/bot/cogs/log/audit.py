@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from typing import Any
 
 import discord
 from args import Member, User
+
+RETRY_DELAY = 1.0
+"""Seconds to wait before looking again: Discord often writes the audit log entry after it sends the event."""
 
 
 class UnknownActor:
@@ -32,21 +36,25 @@ async def find_audit_entry(
 	*,
 	channel: Any = None,
 	within: float = 5.0,
+	retry: bool = True,
 ) -> discord.AuditLogEntry | None:
-	"""Search recent audit log for a matching entry."""
+	"""Search recent audit log for a matching entry, twice unless ``retry`` is off (when having none is normal)."""
 	now = discord.utils.utcnow()
-	try:
-		async for entry in guild.audit_logs(limit=5, action=action):
-			if (now - entry.created_at).total_seconds() > within:
-				break
-			if target and entry.target and entry.target.id != target.id:
-				continue
-			extra_channel = getattr(entry.extra, "channel", None)
-			if channel and extra_channel is not None and getattr(extra_channel, "id", None) != channel.id:
-				continue
-			return entry
-	except discord.HTTPException:
-		pass
+	for attempt in range(2 if retry else 1):
+		if attempt:
+			await asyncio.sleep(RETRY_DELAY)
+		try:
+			async for entry in guild.audit_logs(limit=5, action=action):
+				if (now - entry.created_at).total_seconds() > within:
+					break
+				if target and entry.target and entry.target.id != target.id:
+					continue
+				extra_channel = getattr(entry.extra, "channel", None)
+				if channel and extra_channel is not None and getattr(extra_channel, "id", None) != channel.id:
+					continue
+				return entry
+		except discord.HTTPException:
+			return None
 	return None
 
 
@@ -64,6 +72,7 @@ async def find_overwrite_audit_entry(
 		actions.append(discord.AuditLogAction.overwrite_delete)
 	if any(target in after and before[target].pair() != after[target].pair() for target in before):
 		actions.append(discord.AuditLogAction.overwrite_update)
+	changes = len(actions)
 	for fallback in (
 		discord.AuditLogAction.overwrite_update,
 		discord.AuditLogAction.overwrite_create,
@@ -72,8 +81,8 @@ async def find_overwrite_audit_entry(
 		if fallback not in actions:
 			actions.append(fallback)
 
-	for action in actions:
-		entry = await find_audit_entry(guild, action, channel)
+	for index, action in enumerate(actions):
+		entry = await find_audit_entry(guild, action, channel, retry=index < changes)
 		if entry and entry.user:
 			return entry
 	return None

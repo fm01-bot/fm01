@@ -59,6 +59,19 @@ async def test_stats_refresh_edits_only_when_name_changes():
 	ch.edit.assert_not_awaited()
 
 
+async def test_counting_humans_loads_the_members_that_are_not_cached():
+	human = MagicMock(spec=discord.Member, bot=False)
+	channel = MagicMock(spec=discord.VoiceChannel, edit=AsyncMock())
+	guild = MagicMock(spec=discord.Guild, id=GUILD_ID, chunked=False, members=[human])
+	guild.get_channel.return_value = channel
+	guild.chunk = AsyncMock(side_effect=lambda cache: guild.members.append(human))
+	cfg = ServerStatsConfig(channels=[StatsChannel(channel_id=10, metric="humans", template="{count}")])
+
+	await ServerStats(_make_bot()).refresh_guild_stats(guild, cfg)
+
+	channel.edit.assert_awaited_once_with(name="2")
+
+
 def test_compute_metric_supported_metrics():
 	human = MagicMock(spec=discord.Member, bot=False)
 	bot_member = MagicMock(spec=discord.Member, bot=True)

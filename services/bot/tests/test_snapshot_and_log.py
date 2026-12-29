@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 import discord
 import pytest
 from cogs.log import Logging
-from cogs.log.audit import format_overwrite_diff
+from cogs.log.audit import find_audit_entry, format_overwrite_diff
 from cogs.log.settings import LogConfig
 from cogs.snapshot import Snapshot
 from core.clustering import LocalEventBus
@@ -109,7 +109,8 @@ GUILD = 5
 
 
 @pytest.fixture
-def log_cog() -> Logging:
+def log_cog(monkeypatch) -> Logging:
+	monkeypatch.setattr("cogs.log.audit.RETRY_DELAY", 0)
 	api = SimpleNamespace(log=SimpleNamespace(get=AsyncMock(return_value=None)))
 	bot = SimpleNamespace(
 		api=api,
@@ -308,3 +309,76 @@ async def test_channel_overwrite_update_falls_back_to_channel_update_audit_actio
 	call = log_cog.custom_response.get_message.call_args
 	assert call.args[0] == "log.on_guild_channel_update.permissions"
 	assert call.kwargs["updated_by"].mention == "<@88>"
+
+
+def _real_member(guild: MagicMock, nick: str | None, roles: list[str]) -> discord.Member:
+	user: Any = {"id": "77", "username": "ann", "discriminator": "0", "global_name": "Ann", "avatar": None}
+	data: Any = {"user": user, "nick": nick, "roles": roles, "flags": 0, "joined_at": None, "premium_since": None}
+	state = MagicMock()
+	state.store_user = lambda user: discord.User(state=state, data=user)
+	return discord.Member(data=data, guild=guild, state=state)
+
+
+async def test_a_nickname_set_while_a_role_change_is_logged_is_not_logged_twice(log_cog):
+	guild = _guild(_channel(1))
+	role = _role(7, "Dev", 1)
+	role.mention = "<@&7>"
+	guild.get_role.return_value = role
+	guild.default_role = None
+	before, after = _real_member(guild, None, []), _real_member(guild, None, ["7"])
+
+	async def no_entries():
+		after.nick = "Boss"  # discord.py updates the cached member for the next event meanwhile
+		for entry in ():
+			yield entry
+
+	guild.audit_logs = lambda **_: no_entries()
+	log_cog.config.setting.remember(GUILD, LogConfig(GUILD, is_on=True, channel_id=1))
+
+	await log_cog.on_member_update(before, after)
+
+	keys = [call.args[0] for call in log_cog.custom_response.get_message.await_args_list]
+	assert keys == ["log.on_member_update.roles"]
+
+
+async def test_a_first_nickname_is_logged_against_the_name_shown_before(log_cog):
+	guild = _guild(_channel(1))
+	guild.audit_logs = MagicMock(side_effect=_audit_logs_for({}))
+	log_cog.config.setting.remember(GUILD, LogConfig(GUILD, is_on=True, channel_id=1))
+
+	await log_cog.on_member_update(_real_member(guild, None, []), _real_member(guild, "Boss", []))
+
+	kwargs = log_cog.custom_response.get_message.call_args.kwargs
+	assert (kwargs["before_nick"], kwargs["after_nick"]) == ("Ann", "Boss")
+
+
+async def test_an_audit_entry_written_after_the_event_is_found(monkeypatch):
+	monkeypatch.setattr("cogs.log.audit.RETRY_DELAY", 0)
+	action = discord.AuditLogAction.member_role_update
+	entry = SimpleNamespace(created_at=discord.utils.utcnow(), target=SimpleNamespace(id=77), extra=None)
+	late = [_audit_logs_for({}), _audit_logs_for({action: [cast(Any, entry)]})]
+	guild = MagicMock(audit_logs=lambda **kwargs: late.pop(0)(**kwargs))
+
+	assert await find_audit_entry(guild, action, SimpleNamespace(id=77)) is entry
+
+
+async def test_a_deleted_message_of_someone_not_cached_names_them(log_cog):
+	guild = _guild(_channel(1))
+	guild.get_member.return_value = None
+	guild.audit_logs = MagicMock(side_effect=_audit_logs_for({}))
+	user = discord.User(
+		state=MagicMock(), data=cast(Any, {"id": "77", "username": "ann", "discriminator": "0", "avatar": None})
+	)
+	snapshot = {"id": 9, "channel_id": 2, "guild_id": GUILD, "author_id": 77, "author_name": "ann", "content": ""}
+	bot = log_cog.client
+	bot.get_guild, bot.get_user, bot.fetch_user = lambda _: guild, lambda _: None, AsyncMock(return_value=user)
+	bot.message_buffer = SimpleNamespace(get_message=AsyncMock(return_value=snapshot))
+	log_cog.config.setting.remember(GUILD, LogConfig(GUILD, is_on=True, channel_id=1))
+
+	await log_cog.on_raw_message_delete(
+		SimpleNamespace(guild_id=GUILD, channel_id=2, message_id=9, cached_message=None)
+	)
+
+	kwargs = log_cog.custom_response.get_message.call_args.kwargs
+	assert (kwargs["deleted_by"].id, str(kwargs["message"].author)) == (77, "ann")
+	assert kwargs["message"].content is None  # drops the content field instead of showing an empty code block
