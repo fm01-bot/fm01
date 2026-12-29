@@ -179,7 +179,8 @@ class StarboardStore:
 	async def update(self, guild_id: int, name: str, changes: StarboardUpdate, origin: str | None) -> Starboard:
 		"""Change a board. If its emoji changes, stars with the old emoji that no board uses any more are removed.
 
-		Its posts and entries stay as they are; they follow the new settings at their next star change.
+		Its posts stay as they are and follow the new settings at their next star change. A new emoji takes over the
+		board's active posts; allowing any emoji leaves each post with the emoji that triggered it.
 
 		Args:
 			guild_id: The guild.
@@ -222,6 +223,13 @@ class StarboardStore:
 				raise ApiError(ErrorCode.NOT_FOUND, f"no board named {name!r}")
 			if "emoji" in fields:
 				await self._drop_unused_stars(conn, guild_id)
+				await conn.execute(
+					"UPDATE starboard_entries e SET emoji = b.emoji FROM starboards b "
+					"WHERE b.id = e.board_id AND b.guild_id = $1 AND b.name = $2 "
+					"AND b.emoji IS NOT NULL AND e.post_id IS NOT NULL",
+					guild_id,
+					row["name"],
+				)
 		await self._announcer.setting_changed(STARBOARD_SETTING, guild_id, origin)
 		return _board(row)
 
@@ -416,7 +424,7 @@ class StarboardStore:
 		row = await self._db.fetchrow(
 			"WITH e AS ("
 			"INSERT INTO starboard_entries (board_id, message_id, post_channel_id, post_id, emoji) "
-			"SELECT id, $3, $4, $5, CASE WHEN $5::numeric IS NULL THEN NULL ELSE COALESCE($6::text, emoji) END "
+			"SELECT id, $3, $4, $5, CASE WHEN $5::numeric IS NULL THEN NULL ELSE COALESCE(emoji, $6::text) END "
 			"FROM starboards WHERE guild_id = $1 AND name = $2 "
 			"ON CONFLICT (board_id, message_id) DO UPDATE "
 			"SET post_channel_id = EXCLUDED.post_channel_id, post_id = EXCLUDED.post_id, emoji = EXCLUDED.emoji "

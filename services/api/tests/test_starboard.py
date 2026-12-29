@@ -523,3 +523,21 @@ async def test_any_emoji_board_tracks_triggering_emoji_across_stars_and_clears(a
 	assert [e["post_id"] for e in cleared_all.json()] == [str(POST + 1)]
 	assert [e["emoji"] for e in cleared_all.json()] == ["🔥"]
 	assert await api.db.fetchval("SELECT emoji FROM starboard_entries WHERE message_id = $1", MESSAGE) is None
+
+
+async def test_a_boards_new_emoji_takes_over_its_active_posts(api):
+	await create(api, name="starboard", emoji="⭐", threshold=1)
+	await seed(api, [1], emoji="⭐")
+	await post(api, "starboard", post_id=POST, emoji="⭐")
+
+	async def switch(emoji):
+		response = await api.client.patch(f"{BOARDS}/starboard", json={"emoji": emoji}, headers=api.internal)
+		assert response.status_code == 200
+		return await api.db.fetchval("SELECT emoji FROM starboard_entries WHERE post_id = $1", POST)
+
+	assert await switch("🔥") == "🔥"
+	assert await switch(None) == "🔥"
+	assert await switch("😂") == "😂"
+
+	late = await post(api, "starboard", post_id=POST, emoji="⭐")
+	assert late["emoji"] == "😂"
