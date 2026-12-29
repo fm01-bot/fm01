@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 /**
- * The root layout is static: it reads no request data, so the not-found page can prerender. The locale is applied
- * in app/[lang]/layout.tsx, which sets <html lang> on the client once it mounts.
+ * The root layout is static: it reads no request data, so the not-found page can prerender. Guild routes set
+ * `<html lang>` from the guild's bot language, and non-guild routes set it from the proxy locale once mounted.
  */
 export const metadata: Metadata = {
   title: "fm01 dashboard",

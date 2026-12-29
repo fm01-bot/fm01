@@ -26,11 +26,8 @@ export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error:
 
 async function resolveErrorLocale(context?: { token: string; guildId: string }): Promise<Locale> {
   if (context) {
-    try {
-      return effectiveBotLocale(await dashboardApi.getLocale(context.token, context.guildId));
-    } catch {
-      // Fall back to the request locale when the guild locale can't be loaded.
-    }
+    const guildLocale = await dashboardApi.getLocale(context.token, context.guildId).catch(() => null);
+    if (guildLocale) return effectiveBotLocale(guildLocale);
   }
   const saved = (await cookies()).get(LOCALE_COOKIE)?.value;
   return isLocale(saved) ? saved : negotiate((await headers()).get("accept-language"));
