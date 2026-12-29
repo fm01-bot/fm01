@@ -343,6 +343,13 @@ class AutoMod(commands.Cog, name="AutoMod"):
 		}
 		case_type = case_types[case_cfg.type]
 
+		# Kick and ban cases DM the member before acting, so without the permission the DM would be false.
+		if case_type != CaseType.WARN and guild.me is not None:
+			needed = {CaseType.MUTE: "moderate_members", CaseType.KICK: "kick_members"}.get(case_type, "ban_members")
+			if not getattr(guild.me.guild_permissions, needed):
+				logger.warning(f"AutoMod could not open a {case_cfg.type} case in {guild.id}: missing {needed}")
+				return
+
 		if case_type != CaseType.WARN and isinstance(message.author, discord.Member):
 			if guild.me is not None and message.author.top_role >= guild.me.top_role:
 				return

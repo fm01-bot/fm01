@@ -509,7 +509,7 @@
       "remove": "Törlés",
       "removeDescription": "Végleg eltűnnek.",
       "autoroleDescription": "Rangok, amelyeket minden csatlakozó megkap. Legfeljebb 10 választható.",
-      "automodDescription": "A nem kívánt üzenetek automatikus törlése és a tag értesítése.",
+      "automodDescription": "A nem kívánt üzenetek automatikus törlése.",
       "filters": {
         "phrase": "Az általad megadott szavak és kifejezések.",
         "link": "Minden link.",
