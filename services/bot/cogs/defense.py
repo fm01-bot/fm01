@@ -20,6 +20,7 @@ from collections.abc import Awaitable
 from typing import TYPE_CHECKING, Any, Literal
 
 import discord
+from core.api import api_actor
 from discord.ext import commands
 from helpers.formatting import format_member_template
 from helpers.scheduler import is_guild_on_shard
@@ -310,9 +311,10 @@ class Defense(commands.Cog, name="Defense"):
 				or v.message_channel_id != wanted
 				or (verify and not await self._message_exists(guild, v))
 			):
-				await self._delete_panel_message(guild, v)
+				# Recorded before deleting, so `on_raw_message_delete` doesn't take it for a panel deleted by hand.
 				cfg = await self.client.api.defense.set_verification_message(guild_id, None, None)
 				self.defense.remember(guild_id, cfg)
+				await self._delete_panel_message(guild, v)
 				v = cfg.verification
 			if wanted is None or v.message_id is not None:
 				return True
@@ -333,6 +335,35 @@ class Defense(commands.Cog, name="Defense"):
 				await self._disable_verification(guild_id, cfg)
 				return False
 			return True
+
+	async def _message_deleted(self, guild_id: int | None, message_ids: set[int]) -> None:
+		"""Post the verification panel again if someone deleted it: without it, new members can't get in."""
+		if guild_id is None:
+			return
+		async with self._locks[guild_id]:
+			cfg = self.defense.cache.get(guild_id)
+			message_id = cfg.verification.message_id if cfg else None
+			if message_id is None or message_id not in message_ids:
+				return
+			if discord.utils.snowflake_time(message_id) > discord.utils.utcnow() - datetime.timedelta(minutes=1):
+				# Another bot probably cleans the channel, and reposting would never end.
+				logger.warning(
+					f"The verification panel in {guild_id} was deleted right after it was posted; not reposting it"
+				)
+				return
+			with api_actor(None):
+				# The change hook posts a new one.
+				self.defense.remember(
+					guild_id, await self.client.api.defense.set_verification_message(guild_id, None, None)
+				)
+
+	@commands.Cog.listener()
+	async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent) -> None:
+		await self._message_deleted(payload.guild_id, {payload.message_id})
+
+	@commands.Cog.listener()
+	async def on_raw_bulk_message_delete(self, payload: discord.RawBulkMessageDeleteEvent) -> None:
+		await self._message_deleted(payload.guild_id, payload.message_ids)
 
 	async def _message_exists(self, guild: discord.Guild, vcfg: VerificationConfig) -> bool:
 		channel = guild.get_channel(vcfg.message_channel_id or vcfg.channel_id or 0)

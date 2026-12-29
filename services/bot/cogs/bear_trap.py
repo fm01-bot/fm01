@@ -220,8 +220,9 @@ class BearTrap(commands.Cog, name="BearTrap"):
 			if trap.message_id is not None and (
 				trap.message_channel_id != trap.channel_id or (verify and not await self._message_exists(guild, trap))
 			):
-				await self._delete_message(guild, trap)
-				trap = await self._record_message(guild_id, None)
+				# Recorded before deleting, so `on_raw_message_delete` doesn't take it for a message deleted by hand.
+				old, trap = trap, await self._record_message(guild_id, None)
+				await self._delete_message(guild, old)
 			if trap.channel_id is None or trap.message_id is not None:
 				return True
 			return await self._post(guild, trap.channel_id)
@@ -292,6 +293,31 @@ class BearTrap(commands.Cog, name="BearTrap"):
 		"""
 		self.setting.remember(guild_id, await self.bot.api.bear_trap.set_channel(guild_id, channel_id))
 		return await self.reconcile(guild_id, verify=True)
+
+	async def _message_deleted(self, guild_id: int | None, message_ids: set[int]) -> None:
+		"""Post the trap message again if someone deleted it."""
+		if guild_id is None:
+			return
+		async with self._locks[guild_id]:
+			trap = self.setting.cache.get(guild_id)
+			if trap is None or trap.message_id is None or trap.message_id not in message_ids:
+				return
+			if discord.utils.snowflake_time(trap.message_id) > discord.utils.utcnow() - datetime.timedelta(minutes=1):
+				# Another bot probably cleans the channel, and reposting would never end.
+				logger.warning(
+					f"The bear trap message in {guild_id} was deleted right after it was posted; not reposting it"
+				)
+				return
+			with api_actor(None):
+				await self._record_message(guild_id, None)  # the change hook posts a new one
+
+	@commands.Cog.listener()
+	async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent) -> None:
+		await self._message_deleted(payload.guild_id, {payload.message_id})
+
+	@commands.Cog.listener()
+	async def on_raw_bulk_message_delete(self, payload: discord.RawBulkMessageDeleteEvent) -> None:
+		await self._message_deleted(payload.guild_id, payload.message_ids)
 
 	@commands.Cog.listener()
 	async def on_message(self, message: discord.Message) -> None:
