@@ -25,9 +25,65 @@
       "content": "**{user.name}** jelenleg AFK: `{reason}`"
     }
   },
+  "alerts": {
+    "tiktok": {
+      "embed": {
+        "author": {
+          "icon_url": "{media.author.avatar_url}",
+          "name": "{media.author.name}",
+          "url": "{media.author.url}"
+        },
+        "description": "{media.description}",
+        "footer": {
+          "text": "TikTok"
+        },
+        "image": {
+          "url": "{media.thumbnail}"
+        },
+        "title": "{media.title}",
+        "url": "{media.url}"
+      }
+    },
+    "twitch": {
+      "embed": {
+        "author": {
+          "icon_url": "{media.author.avatar_url}",
+          "name": "{media.author.name}",
+          "url": "{media.author.url}"
+        },
+        "description": "{media.description}",
+        "footer": {
+          "text": "Twitch"
+        },
+        "image": {
+          "url": "{media.thumbnail}"
+        },
+        "title": "{media.title}",
+        "url": "{media.url}"
+      }
+    },
+    "youtube": {
+      "embed": {
+        "author": {
+          "icon_url": "{media.author.avatar_url}",
+          "name": "{media.author.name}",
+          "url": "{media.author.url}"
+        },
+        "description": "{media.description}",
+        "footer": {
+          "text": "YouTube"
+        },
+        "image": {
+          "url": "{media.thumbnail}"
+        },
+        "title": "{media.title}",
+        "url": "{media.url}"
+      }
+    }
+  },
   "all": [
     "mind",
-    "mind"
+    "minden"
   ],
   "allowance": {
     "content": "Megkaptad a napi jutalmad, **{amount} Ft-ot**."
@@ -62,6 +118,9 @@
       }
     }
   },
+  "autorole": {
+    "reason": "Automatikus rang"
+  },
   "balance": {
     "embeds": [
       {
@@ -79,29 +138,100 @@
           {
             "inline": false,
             "name": "⚠️ Adósságod van.",
-            "value": "További nyert pénzed az adósságod törlesztésére fog menni."
+            "value": "**{debt} Ft** adósságod van. A továbbiakban szerzett pénzed először ezt törleszti."
           }
         ],
         "title": "Egyenleg"
       }
     ]
   },
+  "bear_trap": {
+    "message": {
+      "allowed_mentions": [
+        "none"
+      ],
+      "components": [
+        {
+          "accent_color": 15105570,
+          "components": [
+            {
+              "content": "# 🐻 Medvecsapda",
+              "type": "text_display"
+            },
+            {
+              "content": "**Ne írj ebbe a csatornába.** Aki ide üzenetet küld, azt a bot azonnal kirúgja a szerverről, és törli a legutóbbi üzeneteit.\n-# A feltört fiókok minden látható csatornába spammelnek. Ez a csatorna elkapja őket.",
+              "type": "text_display"
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "custom_id": "bear_trap:{guild.id}",
+              "disabled": true,
+              "label": "🐻 {kicks} elkapva",
+              "style": "secondary",
+              "type": "button"
+            }
+          ],
+          "type": "container"
+        }
+      ]
+    },
+    "notify": {
+      "embeds": [
+        {
+          "color": 15548997,
+          "description": "Üzenetet küldtél a(z) **{guild}** szerver medvecsapda csatornájába. Oda csak spambotok írnak, így a fiókodat valószínűleg feltörték.\n\n**Azonnal változtasd meg a Discord-jelszavad**, és kapcsold be a kétlépcsős azonosítást. Ezután nézd át az **Engedélyezett alkalmazások** és az **Eszközök** listát a beállításaidban, és távolíts el minden ismeretlent.\n\nMiután a fiókod újra biztonságban van, itt tudsz visszacsatlakozni: {invite}",
+          "title": "Ki lettél rúgva innen: {guild}"
+        }
+      ]
+    },
+    "reason": "Üzenetet küldött a medvecsapda csatornába"
+  },
   "cogs": {
     "afk": "💤 AFK",
     "automod": "🤖 AutoMod",
     "basic": "⚙️ Alap",
     "config": "🔧 Konfiguráció",
-    "economy": "💰 Economy",
+    "economy": "💰 Gazdaság",
+    "games": "🎮 Játékok",
     "giveaway": "🎉 Nyereményjáték",
     "information": "ℹ️ Információk",
     "level": "📊 Szintrendszer",
     "logging": "📜 Naplózás",
     "moderation": "🛡️ Moderáció",
     "says": "💬 Say",
-    "setup": "🔧 Setup",
+    "setup": "🔧 Beállítás",
     "shop": "🏪 Bolt",
     "snapshots": "📸 Snapshotok",
+    "suggestions": "💡 Ötletek",
+    "utility": "🧰 Eszközök",
     "voice": "🔊 Zene"
+  },
+  "convert": {
+    "crypto": {
+      "content": "🪙 **{amount:.8g} {unit}** = **{result:.8g} {to}**"
+    },
+    "currency": {
+      "content": "💱 **{amount:.2f} {unit}** = **{result:.2f} {to}**"
+    },
+    "distance": {
+      "content": "📏 **{amount:.6g} {unit}** = **{result:.6g} {to}**"
+    },
+    "errors": {
+      "incompatible": {
+        "content": "A(z) `{unit}` nem váltható át `{to}` egységre!"
+      },
+      "unavailable": {
+        "content": "Az árfolyamok jelenleg nem érhetők el. Próbáld újra később."
+      },
+      "unknown_unit": {
+        "content": "A(z) `{unit}` nem ismert mértékegység vagy valuta."
+      }
+    },
+    "weight": {
+      "content": "⚖️ **{amount:.6g} {unit}** = **{result:.6g} {to}**"
+    }
   },
   "crime": {
     "embeds": [
@@ -118,9 +248,88 @@
       "Rendszergazdai munkaköröd részeként kihívtak egy router lecserélésére, de te elloptad és eladtad az új routert, ezzel **{amount} Ft-ot** szereztél!"
     ]
   },
+  "defense": {
+    "antialt": {
+      "dm": {
+        "content": "Ki lettél rúgva a(z) **{guild.name}** szerverről, mert a fiókodnak legalább **{min_days}** naposnak kell lennie a csatlakozáshoz."
+      },
+      "reason": "A fiók fiatalabb, mint {min_days} nap (alt fiók szűrő)"
+    },
+    "autonick": {
+      "reason": "Rang alapú automatikus becenév"
+    },
+    "verify": {
+      "button": "Hitelesítés",
+      "errors": {
+        "already_verified": {
+          "content": "Már hitelesítve vagy."
+        },
+        "audio_unavailable": {
+          "content": "A hangalapú hitelesítés ezen a bot-példányon jelenleg nem érhető el."
+        },
+        "disabled": {
+          "content": "A hitelesítés jelenleg ki van kapcsolva ezen a szerveren."
+        },
+        "expired": {
+          "content": "A hitelesítési feladatod lejárt. Kattints újra a Hitelesítés gombra egy újhoz."
+        },
+        "role_failed": {
+          "content": "Nem tudtam odaadni a hitelesített rangot. Kérjük, vedd fel a kapcsolatot egy szerveradminisztrátorral."
+        },
+        "role_missing": {
+          "content": "A beállított hitelesített rang már nem létezik."
+        }
+      },
+      "failed": {
+        "content": "Túl sok hibás próbálkozás. Kattints újra a Hitelesítés gombra egy új feladathoz."
+      },
+      "modal": {
+        "label": "Hitelesítési kód",
+        "placeholder": "Írd be ide a hitelesítési kódot",
+        "title": "Szerverhitelesítés"
+      },
+      "panel": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Szerverhitelesítés**",
+                "type": "text_display"
+              },
+              {
+                "content": "Kattints az alábbi **Hitelesítés** gombra, és teljesítsd a feladatot, hogy hozzáférj a(z) **{guild.name}** szerverhez.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "prompt": {
+        "audio": "Hallgasd meg a hangfelvételt, és kattints a **Kód megadása** gombra a beküldéséhez ({attempts} próbálkozás maradt).",
+        "code": "Kattints a **Kód megadása** gombra, és írd be a következőt a hitelesítéshez: `{code}` ({attempts} próbálkozás maradt).",
+        "image": "Olvasd le a képen lévő kódot, és kattints a **Kód megadása** gombra a beküldéséhez ({attempts} próbálkozás maradt)."
+      },
+      "reason": "Sikeres hitelesítés",
+      "submit_button": "Kód megadása",
+      "success": {
+        "content": "Sikeresen hitelesítetted magad, és megkaptad a(z) {role.mention} rangot!"
+      },
+      "wrong": {
+        "content": "Hibás kód. Még **{attempts}** próbálkozásod maradt."
+      }
+    },
+    "whitelist": {
+      "dm": {
+        "content": "Ki lettél rúgva a(z) **{guild.name}** szerverről, mert az engedélyezőlista be van kapcsolva, és a fiókod nem szerepel rajta."
+      },
+      "reason": "Nincs rajta a szerver engedélyezőlistáján"
+    }
+  },
   "deposit": {
     "all": [
-      "mind"
+      "mind",
+      "minden"
     ],
     "errors": {
       "balance": {
@@ -134,7 +343,42 @@
       "content": "Sikeresen betettél **{amount} Ft-ot** a bankba!"
     }
   },
+  "download": {
+    "errors": {
+      "content": {
+        "content": "Ezt a bejegyzést nem sikerült letölteni. Lehet, hogy privát, törölték vagy régiózáras.",
+        "ephemeral": true
+      },
+      "failed": {
+        "content": "A letöltés sikertelen. Próbáld újra később.",
+        "ephemeral": true
+      },
+      "too_large": {
+        "content": "Ez a fájl nagyobb, mint az itteni **{limit:.0f} MB** feltöltési korlát.",
+        "ephemeral": true
+      },
+      "unavailable": {
+        "content": "A letöltések jelenleg nem érhetők el. Próbáld újra később.",
+        "ephemeral": true
+      },
+      "unsupported": {
+        "content": "Ez a link nem támogatott, vagy nem érvényes link.",
+        "ephemeral": true
+      }
+    },
+    "success": {
+      "content": "📥 <{link}>"
+    }
+  },
   "errors": {
+    "api_unavailable": {
+      "embeds": [
+        {
+          "description": "A bot jelenleg nem éri el az adatait. Kérjük, próbáld újra kicsit később.",
+          "title": "Ideiglenesen nem elérhető"
+        }
+      ]
+    },
     "bad_argument": {
       "embeds": [
         {
@@ -151,6 +395,10 @@
           "title": "Hibás paraméter"
         }
       ]
+    },
+    "blacklisted": {
+      "content": "Itt nem használhatod ezt a botot.",
+      "ephemeral": true
     },
     "bot_missing_permissions": {
       "embeds": [
@@ -190,7 +438,7 @@
       "embeds": [
         {
           "color": 13369344,
-          "description": "A(z) **{command.name}** parancsot legközelebb `{retry_after}` idő múlva használhatod újra.",
+          "description": "Ezt a parancsot `{retry_after}` múlva használhatod újra.",
           "title": "Egy picit lassíts!"
         }
       ]
@@ -210,6 +458,14 @@
           "color": 13369344,
           "description": "A bot 403-as (Forbidden) hibába ütközött. Kérlek, ellenőrizd a bot jogait és a rang hierarchiát.",
           "title": "Tiltott"
+        }
+      ]
+    },
+    "max_concurrency": {
+      "embeds": [
+        {
+          "description": "Túl sokan használják ezt a parancsot egyszerre. Próbáld újra egy pillanat múlva.",
+          "title": "Foglalt"
         }
       ]
     },
@@ -284,6 +540,280 @@
     }
   },
   "games": {
+    "blackjack": {
+      "bust": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Besokalltál! Vesztettél.",
+                "type": "text_display"
+              },
+              {
+                "content": "**A kezed ({player_score}):** {player_hand}\n**Osztó ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "bust_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Besokalltál! Vesztettél **{bet} Ft-ot**.",
+                "type": "text_display"
+              },
+              {
+                "content": "**A kezed ({player_score}):** {player_hand}\n**Osztó ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "hit_button": "Lapot kérek",
+      "lose": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Az osztó nyert.",
+                "type": "text_display"
+              },
+              {
+                "content": "**A kezed ({player_score}):** {player_hand}\n**Osztó ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "lose_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Az osztó nyert. Vesztettél **{bet} Ft-ot**.",
+                "type": "text_display"
+              },
+              {
+                "content": "**A kezed ({player_score}):** {player_hand}\n**Osztó ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "natural": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Blackjack! Nyertél!",
+                "type": "text_display"
+              },
+              {
+                "content": "**A kezed ({player_score}):** {player_hand}\n**Osztó ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "natural_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Blackjack! Nyertél **{payout} Ft-ot**!",
+                "type": "text_display"
+              },
+              {
+                "content": "**A kezed ({player_score}):** {player_hand}\n**Osztó ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "push": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Döntetlen!",
+                "type": "text_display"
+              },
+              {
+                "content": "**A kezed ({player_score}):** {player_hand}\n**Osztó ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "push_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Döntetlen! Visszakaptad a **{bet} Ft** tétedet.",
+                "type": "text_display"
+              },
+              {
+                "content": "**A kezed ({player_score}):** {player_hand}\n**Osztó ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "stand_button": "Megállok",
+      "turn": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Válaszd a **Lapot kérek** gombot új laphoz, vagy a **Megállok** gombot a megálláshoz.",
+                "type": "text_display"
+              },
+              {
+                "content": "**A kezed ({player_score}):** {player_hand}\n**Osztó:** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "turn_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Válaszd a **Lapot kérek** gombot új laphoz, vagy a **Megállok** gombot a megálláshoz (tét: **{bet} Ft**).",
+                "type": "text_display"
+              },
+              {
+                "content": "**A kezed ({player_score}):** {player_hand}\n**Osztó:** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "win": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Nyertél!",
+                "type": "text_display"
+              },
+              {
+                "content": "**A kezed ({player_score}):** {player_hand}\n**Osztó ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "win_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "## Blackjack",
+                "type": "text_display"
+              },
+              {
+                "content": "Nyertél **{payout} Ft-ot**!",
+                "type": "text_display"
+              },
+              {
+                "content": "**A kezed ({player_score}):** {player_hand}\n**Osztó ({dealer_score}):** {dealer_hand}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      }
+    },
+    "coinflip": {
+      "lose": {
+        "content": "🪙 **{result}**"
+      },
+      "lose_bet": {
+        "content": "🪙 **{result}**\nVesztettél **{bet} Ft-ot**."
+      },
+      "sides": {
+        "heads": "Fej",
+        "tails": "Írás"
+      },
+      "win": {
+        "content": "🪙 **{result}**"
+      },
+      "win_bet": {
+        "content": "🪙 **{result}**\nNyertél **{payout} Ft-ot**!"
+      }
+    },
     "dailymessage": {
       "response": {
         "content": "{random}",
@@ -323,7 +853,7 @@
           "Szüksége van rád :pleading_face:",
           "Ne hagyd veszni!",
           "Élj a lehetőséggel!",
-          "Remind me to forget..",
+          "Emlékeztess rá, hogy elfelejtsem..",
           "Egyszer élsz, akkor élj igazán!",
           "Csinálj ma olyan emlékeket, amiket egyszer elmesélhetsz az unokáidnak!",
           "Soha ne add fel, Cristiano Ronaldo-t is kinevették, mégis a legjobb focista lett!",
@@ -348,19 +878,593 @@
           "Néha az élet olyan, mint egy pohár tequila. Az első korty nagyon rossz, de aztán már csak jobb lesz!"
         ]
       }
+    },
+    "dice": {
+      "response": {
+        "content": "🎲 **{result}**"
+      }
+    },
+    "eightball": {
+      "response": {
+        "content": "🎱 {random}",
+        "random": [
+          "Ez biztos.",
+          "Kétségtelenül.",
+          "Igen, határozottan.",
+          "Számíthatsz rá.",
+          "Ahogy én látom, igen.",
+          "Nagyon valószínű.",
+          "Jó kilátások.",
+          "Igen.",
+          "A jelek arra utalnak, hogy igen.",
+          "Homályos a válasz, próbáld újra.",
+          "Kérdezd meg később.",
+          "Jobb, ha most nem mondom meg.",
+          "Most nem tudom megjósolni.",
+          "Koncentrálj és kérdezd újra.",
+          "Ne számíts rá.",
+          "A válaszom nem.",
+          "A forrásaim szerint nem.",
+          "A kilátások nem túl jók.",
+          "Nagyon kétséges."
+        ]
+      }
+    },
+    "errors": {
+      "guild_only_bet": {
+        "content": "Fogadni csak szerveren belül lehet."
+      },
+      "guild_only_pvp": {
+        "content": "Másik játékos kihívása csak szerveren belül érhető el."
+      },
+      "insufficient_funds": {
+        "content": "Legalább **{amount} Ft** készpénzre van szükséged ehhez a téthez."
+      },
+      "invalid_opponent": {
+        "content": "Válassz egy másik tagot, akit kihívsz."
+      }
+    },
+    "guessmovie": {
+      "movies": {
+        "❄️ 👸 ⛄": "Jégvarázs",
+        "⭐ ⚔️ 🚀": "Star Wars",
+        "🌴 📖 🐻": "A dzsungel könyve",
+        "🎈 🏠 👴 👦": "Fel",
+        "🎸 💀 🌺": "Coco",
+        "🏎️ 💨 👨‍👩‍👧‍👦": "Halálos iramban",
+        "🏠 🎄 😱": "Reszkessetek, betörők!",
+        "🏴‍☠️ 🧭 🚢": "A Karib-tenger kalózai",
+        "🏹 🔥 🐦": "Az éhezők viadala",
+        "🐀 👨‍🍳 🇫🇷": "L'ecsó",
+        "🐉 🏔️ 💍": "A hobbit",
+        "🐍 🐍 ✈️": "Kígyók a fedélzeten",
+        "🐑 🤫 🦋": "A bárányok hallgatnak",
+        "🐝 🍯 ⚖️": "Mézengúz",
+        "🐺 💰 🗽": "A Wall Street farkasa",
+        "🐼 🥋 🍜": "Kung Fu Panda",
+        "👊 🧼 🤫": "Harcosok klubja",
+        "👦 ⚡ 🦉 🪄": "Harry Potter",
+        "👹 💚 🐴": "Shrek",
+        "👻 👻 🔫": "Szellemirtók",
+        "👽 🚲 🌕": "E.T.",
+        "👾 🕹️ 🍬": "Rontó Ralph",
+        "💍 🌋 🧙‍♂️": "A Gyűrűk Ura",
+        "💤 🌀 🏙️": "Eredet",
+        "🔍 🐠 🌊": "Némó nyomában",
+        "🔪 🚿 🏨": "Psycho",
+        "🔴 💊 🔵 🕶️": "Mátrix",
+        "🕵️‍♂️ 🔍 🎻": "Sherlock Holmes",
+        "🕷️ 🧑": "Pókember",
+        "🚀 🕳️ ⏳": "Csillagok között",
+        "🚕 🌃 🗽": "Taxisofőr",
+        "🚗 ⚡ ⏰ 👴": "Vissza a jövőbe",
+        "🚢 🧊 🌊 💀": "Titanic",
+        "🤖 🌱 🚀": "WALL-E",
+        "🦁 👑": "Az oroszlánkirály",
+        "🦇 🤡 🌃": "A sötét lovag",
+        "🦈 🏖️ 🚤": "A cápa",
+        "🦍 👑 🏙️": "King Kong",
+        "🦖 🏝️ 🚙": "Jurassic Park",
+        "🧸 🤠 🚀": "Toy Story"
+      },
+      "prompt": {
+        "content": "Találd ki a filmet 30 másodpercen belül: {clues}"
+      },
+      "timeout": {
+        "content": "Lejárt az idő! A film a(z) **{movie}** volt."
+      },
+      "win": {
+        "content": "{winner.mention} kitalálta! A film a(z) **{movie}** volt."
+      },
+      "win_bet": {
+        "content": "{winner.mention} kitalálta és nyert **{payout} Ft-ot**! A film a(z) **{movie}** volt."
+      }
+    },
+    "hangman": {
+      "lose": {
+        "embeds": [
+          {
+            "description": "{stage}\nVesztettél! A szó a(z) **{word}** volt.",
+            "title": "Akasztófa"
+          }
+        ]
+      },
+      "lose_bet": {
+        "embeds": [
+          {
+            "description": "{stage}\nVesztettél **{bet} Ft-ot**! A szó a(z) **{word}** volt.",
+            "title": "Akasztófa"
+          }
+        ]
+      },
+      "timeout": {
+        "embeds": [
+          {
+            "description": "Lejárt az idő! A szó a(z) **{word}** volt.",
+            "title": "Akasztófa"
+          }
+        ]
+      },
+      "turn": {
+        "embeds": [
+          {
+            "description": "Írj be egy betűt vagy a teljes szót!\n\n{word}\n{stage}",
+            "fields": [
+              {
+                "inline": false,
+                "name": "Hibás betűk",
+                "value": "{wrong}"
+              }
+            ],
+            "title": "Akasztófa"
+          }
+        ]
+      },
+      "unavailable": {
+        "content": "Jelenleg nem sikerült betölteni a szólistát. Próbáld újra később."
+      },
+      "win": {
+        "embeds": [
+          {
+            "description": "{stage}\nKitaláltad a szót: **{word}**!",
+            "title": "Akasztófa"
+          }
+        ]
+      },
+      "win_bet": {
+        "embeds": [
+          {
+            "description": "{stage}\nKitaláltad a szót: **{word}**! Nyeremény: **{payout} Ft**.",
+            "title": "Akasztófa"
+          }
+        ]
+      }
+    },
+    "rps": {
+      "challenge": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Kő-papír-olló**",
+                "type": "text_display"
+              },
+              {
+                "content": "{challenger.mention} kihívta {opponent.mention} tagot! Mindkét játékos válasszon alább.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "challenge_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Kő-papír-olló**",
+                "type": "text_display"
+              },
+              {
+                "content": "{challenger.mention} kihívta {opponent.mention} tagot **{bet} Ft** tétért! Mindkét játékos válasszon alább.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "choices": {
+        "paper": "Papír",
+        "rock": "Kő",
+        "scissors": "Olló"
+      },
+      "decline_button": "Elutasítás",
+      "declined": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Kő-papír-olló**",
+                "type": "text_display"
+              },
+              {
+                "content": "{opponent.mention} elutasította a kihívást.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "declined_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Kő-papír-olló**",
+                "type": "text_display"
+              },
+              {
+                "content": "{opponent.mention} elutasította a kihívást. A tét visszatérítésre került.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "draw": {
+        "content": "Döntetlen! Mindketten ezt választottátok: **{choice}**."
+      },
+      "draw_bet": {
+        "content": "Döntetlen! Mindketten ezt választottátok: **{choice}**. A tétedet visszakaptad."
+      },
+      "lose": {
+        "content": "Te ezt választottad: **{choice}**, én pedig: **{bot_choice}**. Vesztettél."
+      },
+      "lose_bet": {
+        "content": "Te ezt választottad: **{choice}**, én pedig: **{bot_choice}**. Vesztettél **{bet} Ft-ot**."
+      },
+      "picked": {
+        "content": "A választásod: **{choice}**. Várakozás a másik játékosra.",
+        "ephemeral": true
+      },
+      "pvp_draw": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Kő-papír-olló**",
+                "type": "text_display"
+              },
+              {
+                "content": "Döntetlen! {player1.mention} ({choice1}) vs {player2.mention} ({choice2}).",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "pvp_draw_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Kő-papír-olló**",
+                "type": "text_display"
+              },
+              {
+                "content": "Döntetlen! {player1.mention} ({choice1}) vs {player2.mention} ({choice2}). A tétek visszatérítésre kerültek.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "pvp_win": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Kő-papír-olló**",
+                "type": "text_display"
+              },
+              {
+                "content": "{winner.mention} nyert!\n{player1.mention}: **{choice1}** vs {player2.mention}: **{choice2}**",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "pvp_win_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Kő-papír-olló**",
+                "type": "text_display"
+              },
+              {
+                "content": "{winner.mention} nyert **{payout} Ft-ot**!\n{player1.mention}: **{choice1}** vs {player2.mention}: **{choice2}**",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "win": {
+        "content": "Te ezt választottad: **{choice}**, én pedig: **{bot_choice}**! Nyertél!"
+      },
+      "win_bet": {
+        "content": "Te ezt választottad: **{choice}**, én pedig: **{bot_choice}**! Nyertél **{payout} Ft-ot**!"
+      }
+    },
+    "tictactoe": {
+      "draw": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Amőba**",
+                "type": "text_display"
+              },
+              {
+                "content": "Döntetlen {player_x.mention} és {player_o.mention} között!",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "draw_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Amőba**",
+                "type": "text_display"
+              },
+              {
+                "content": "Döntetlen {player_x.mention} és {player_o.mention} között! A tétek visszatérítésre kerültek.",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "not_your_turn": {
+        "content": "Nem te következel."
+      },
+      "turn": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Amőba**",
+                "type": "text_display"
+              },
+              {
+                "content": "{player.mention} következik (**{mark}**).",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "turn_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Amőba**",
+                "type": "text_display"
+              },
+              {
+                "content": "{player.mention} következik (**{mark}**)\n-# Tét: **{bet} Ft**",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "win": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Amőba**",
+                "type": "text_display"
+              },
+              {
+                "content": "{winner.mention} (**{mark}**) nyert!",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "win_bet": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "**Amőba**",
+                "type": "text_display"
+              },
+              {
+                "content": "{winner.mention} (**{mark}**) nyert **{payout} Ft-ot**!",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      }
     }
   },
   "giveaway": {
+    "cancel": {
+      "success": {
+        "content": "A(z) **{giveaway.prize}** nyereményjáték meg lett szakítva.",
+        "ephemeral": true
+      }
+    },
+    "dm": {
+      "won": {
+        "content": "🎉 Megnyerted a következőt: **{giveaway.prize}** a(z) **{guild.name}** szerveren!\n{giveaway.jump_url}"
+      }
+    },
     "end": {
+      "done": {
+        "content": "A(z) **{giveaway.prize}** nyereményjáték lezárult.",
+        "ephemeral": true
+      },
       "no_winners": {
-        "content": "Senki nem csatlakozott a nyereményjátékhoz..."
+        "content": "Senki nem vett részt érvényesen a(z) **{giveaway.prize}** nyereményjátékban, így nem lett nyertes."
       },
       "success": {
-        "content": "🎉 **Gratulálok,** {winners}! Megnyerted a nyereményjátékot!"
+        "content": "🎉 **Gratulálunk,** {winners}! Megnyerted a következőt: **{giveaway.prize}**!"
       }
+    },
+    "layout": {
+      "active": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "components": [
+          {
+            "accent_color": 15844367,
+            "components": [
+              {
+                "content": "# 🎉 {giveaway.prize}",
+                "type": "text_display"
+              },
+              {
+                "content": "Indította: {author.mention}\nLejár: {giveaway.ends.relative} ({giveaway.ends})\nNyertesek: **{giveaway.winners}**",
+                "type": "text_display"
+              },
+              {
+                "content": "{requirements}",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "custom_id": "giveaway:{giveaway.id}",
+                "disabled": false,
+                "label": "🎉 {giveaway.entries}",
+                "style": "primary",
+                "type": "button"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "cancelled": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "components": [
+          {
+            "accent_color": 15158332,
+            "components": [
+              {
+                "content": "# ~~{giveaway.prize}~~",
+                "type": "text_display"
+              },
+              {
+                "content": "Indította: {author.mention}\nEz a nyereményjáték meg lett szakítva.",
+                "type": "text_display"
+              },
+              {
+                "content": "{requirements}",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "custom_id": "giveaway:{giveaway.id}",
+                "disabled": true,
+                "label": "🎉 {giveaway.entries}",
+                "style": "primary",
+                "type": "button"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "ended": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "components": [
+          {
+            "accent_color": 9807270,
+            "components": [
+              {
+                "content": "# 🎉 {giveaway.prize}",
+                "type": "text_display"
+              },
+              {
+                "content": "Indította: {author.mention}\nLejárt: {giveaway.ends.relative} ({giveaway.ends})\nNyertesek: {winners}",
+                "type": "text_display"
+              },
+              {
+                "content": "{requirements}",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "custom_id": "giveaway:{giveaway.id}",
+                "disabled": true,
+                "label": "🎉 {giveaway.entries}",
+                "style": "primary",
+                "type": "button"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "no_winners": "senki"
     },
     "message": {
       "already_joined": {
+        "components": [
+          {
+            "components": [
+              {
+                "content": "Már jelentkeztél erre a nyereményjátékra. Szeretnél kilépni belőle?",
+                "type": "text_display"
+              },
+              {
+                "custom_id": "giveaway-leave:{giveaway.id}",
+                "label": "Kilépés a nyereményjátékból",
+                "style": "danger",
+                "type": "button"
+              }
+            ],
+            "type": "container"
+          }
+        ],
         "ephemeral": true
       },
       "ended": {
@@ -368,13 +1472,111 @@
         "ephemeral": true
       },
       "joined": {
-        "content": "Beléptél a nyereményjátékba!",
+        "content": "Beléptél a(z) **{giveaway.prize}** nyereményjátékba!",
+        "ephemeral": true
+      },
+      "joined_progress": {
+        "content": "Beléptél a(z) **{giveaway.prize}** nyereményjátékba!\nEddig küldött üzenetek: **{count}/{required}**. Ezt a nyereményjáték végéig el kell érned.",
+        "ephemeral": true
+      },
+      "left": {
+        "content": "Kiléptél a(z) **{giveaway.prize}** nyereményjátékból.",
+        "ephemeral": true
+      },
+      "not_joined": {
+        "content": "Nem jelentkeztél erre a nyereményjátékra.",
+        "ephemeral": true
+      },
+      "requirements": {
+        "level": {
+          "content": "Legalább **{level}.** szintűnek kell lenned a részvételhez (jelenleg **{current}.** szintű vagy).",
+          "ephemeral": true
+        },
+        "role": {
+          "content": "A(z) {role.mention} rangra van szükséged a nyereményjátékban való részvételhez.",
+          "ephemeral": true
+        }
+      }
+    },
+    "not_found": {
+      "active": {
+        "content": "Nem találtam aktív nyereményjátékot ebben a csatornában.",
+        "ephemeral": true
+      },
+      "ended": {
+        "content": "Nem találtam lezárt nyereményjátékot ebben a csatornában.",
         "ephemeral": true
       }
     },
-    "start": {}
+    "requirements": {
+      "header": "**Feltételek**",
+      "level": "- Legalább **{level}.** szint",
+      "messages": "- **{messages}** üzenet a nyereményjáték kezdete után",
+      "role": "- {role.mention} rang"
+    },
+    "reroll": {
+      "done": {
+        "content": "Újrasorsoltam a(z) **{giveaway.prize}** nyereményjátékot.",
+        "ephemeral": true
+      },
+      "no_winners": {
+        "content": "Nem maradt érvényes jelentkező a(z) **{giveaway.prize}** újrasorsolásához."
+      },
+      "success": {
+        "content": "🎉 **Új nyertes(ek):** {winners}! Megnyerted a következőt: **{giveaway.prize}**!"
+      }
+    },
+    "start": {
+      "errors": {
+        "duration": {
+          "content": "Érvénytelen időtartam. Próbálj valami ilyesmit: `10m`, `2h` vagy `1d12h`.",
+          "ephemeral": true
+        },
+        "duration_range": {
+          "content": "A nyereményjáték 10 másodperc és 60 nap között tarthat.",
+          "ephemeral": true
+        },
+        "level_disabled": {
+          "content": "A szintrendszer ki van kapcsolva ezen a szerveren, így nem adhatsz meg szintkövetelményt.",
+          "ephemeral": true
+        },
+        "limit": {
+          "content": "Ezen a szerveren már elérte a maximumot az aktív nyereményjátékok száma ({limit}).",
+          "ephemeral": true
+        },
+        "send_failed": {
+          "content": "Nem sikerült elküldeni a nyereményjáték üzenetét ebbe a csatornába.",
+          "ephemeral": true
+        }
+      },
+      "success": {
+        "content": "Nyereményjáték elindítva! {giveaway.jump_url}",
+        "ephemeral": true
+      }
+    }
   },
   "help": {
+    "arguments": {
+      "bare": "**`{name}`**",
+      "choice": "`{value}`",
+      "choice_labelled": "`{value}` ({label})",
+      "choices": "Lehetséges értékek: {choices}",
+      "default": "Alapértelmezett: `{default}`",
+      "described": "**`{name}`**: {description}",
+      "details": "-# {details}",
+      "greedy": "Több értéket is elfogad",
+      "length_maximum": "Legfeljebb {maximum} karakter",
+      "length_minimum": "Legalább {minimum} karakter",
+      "length_range": "{minimum}–{maximum} karakter",
+      "maximum": "Legfeljebb {maximum}",
+      "minimum": "Legalább {minimum}",
+      "optional": "Opcionális",
+      "range": "{minimum} és {maximum} között",
+      "required": "Kötelező",
+      "rest": "Az üzenet többi részét veszi át",
+      "separator": " · ",
+      "title": "**Paraméterek**"
+    },
     "bot": {
       "components": [
         {
@@ -526,6 +1728,74 @@
       ]
     },
     "channel": {
+      "category": {
+        "embeds": [
+          {
+            "author": {
+              "name": "📁 {category.name}",
+              "url": "{category.jump_url}"
+            },
+            "fields": [
+              {
+                "inline": true,
+                "name": "ID",
+                "value": "{category.id}"
+              },
+              {
+                "inline": true,
+                "name": "Pozíció",
+                "value": "{category.position}"
+              },
+              {
+                "inline": true,
+                "name": "NSFW?",
+                "value": "{category.nsfw}"
+              },
+              {
+                "inline": true,
+                "name": "Csatornák",
+                "value": "{category.channels}"
+              },
+              {
+                "inline": true,
+                "name": "Szöveges csatornák",
+                "value": "{category.text_channels}"
+              },
+              {
+                "inline": true,
+                "name": "Hangcsatornák",
+                "value": "{category.voice_channels}"
+              },
+              {
+                "inline": true,
+                "name": "Színpadcsatornák",
+                "value": "{category.stage_channels}"
+              },
+              {
+                "inline": true,
+                "name": "Fórumok",
+                "value": "{category.forums}"
+              },
+              {
+                "inline": true,
+                "name": "Létrehozva",
+                "value": "{category.created_at}"
+              },
+              {
+                "inline": true,
+                "name": "Jogosultság-felülírások",
+                "value": "{category.overwrites}"
+              },
+              {
+                "inline": true,
+                "name": "Említés",
+                "value": "`{category.mention}`"
+              }
+            ],
+            "title": "Kategória információk"
+          }
+        ]
+      },
       "forum": {
         "embeds": [
           {
@@ -541,7 +1811,7 @@
               },
               {
                 "inline": false,
-                "name": "Topic",
+                "name": "Téma",
                 "value": "{channel.topic}"
               },
               {
@@ -878,6 +2148,55 @@
           }
         ]
       },
+      "external_emoji": {
+        "embeds": [
+          {
+            "author": {
+              "icon_url": "{emoji.url}",
+              "name": "{emoji.name}"
+            },
+            "fields": [
+              {
+                "inline": true,
+                "name": "Név",
+                "value": "{emoji.name}"
+              },
+              {
+                "inline": true,
+                "name": "ID",
+                "value": "{emoji.id}"
+              },
+              {
+                "inline": true,
+                "name": "Animált?",
+                "value": "{emoji.animated}"
+              },
+              {
+                "inline": true,
+                "name": "Létrehozva",
+                "value": "{emoji.created}"
+              }
+            ],
+            "thumbnail": {
+              "url": "{emoji.url}"
+            },
+            "title": "Emoji információk"
+          }
+        ]
+      },
+      "steal": {
+        "button": "Hozzáadás a szerverhez",
+        "failed": {
+          "content": "Nem sikerült hozzáadni ezt az emojit a szerverhez. Ellenőrizd, hogy van-e Kifejezések kezelése jogosultságom és szabad emoji-hely."
+        },
+        "no_permission": {
+          "content": "A Kifejezések kezelése jogosultság szükséges emojik hozzáadásához ezen a szerveren."
+        },
+        "reason": "Emojit hozzáadta: {user.name}",
+        "success": {
+          "content": "{emoji} hozzáadva ehhez a szerverhez!"
+        }
+      },
       "unicode_emoji": {
         "embeds": [
           {
@@ -954,6 +2273,48 @@
           "title": "IP információk"
         }
       ]
+    },
+    "minecraft": {
+      "offline": {
+        "content": "A(z) `{address}` Minecraft szerver nem érhető el (offline vagy érvénytelen cím)."
+      },
+      "response": {
+        "embeds": [
+          {
+            "fields": [
+              {
+                "inline": true,
+                "name": "IP:Port",
+                "value": "`{ip}:{port}`"
+              },
+              {
+                "inline": true,
+                "name": "Játékosok",
+                "value": "{online}/{max_players}"
+              },
+              {
+                "inline": true,
+                "name": "Verzió",
+                "value": "{version}"
+              },
+              {
+                "inline": true,
+                "name": "Szoftver",
+                "value": "{software}"
+              },
+              {
+                "inline": false,
+                "name": "MOTD",
+                "value": "```\n{motd}\n```"
+              }
+            ],
+            "thumbnail": {
+              "url": "attachment://server_icon.png"
+            },
+            "title": "Minecraft szerver: {address}"
+          }
+        ]
+      }
     },
     "pokemon": {
       "embeds": [
@@ -1295,6 +2656,76 @@
           }
         ]
       }
+    },
+    "weather": {
+      "codes": {
+        "clear": "Derült ég",
+        "drizzle": "Szitálás",
+        "fog": "Köd",
+        "freezing_drizzle": "Ónos szitálás",
+        "freezing_rain": "Ónos eső",
+        "heavy_rain": "Heves esőzés",
+        "heavy_snow": "Erős havazás",
+        "mainly_clear": "Többnyire derült",
+        "overcast": "Borult",
+        "partly_cloudy": "Részben felhős",
+        "rain": "Eső",
+        "rain_showers": "Zápor",
+        "snow": "Havazás",
+        "snow_showers": "Hózápor",
+        "thunderstorm": "Zivatar",
+        "unknown": "Ismeretlen"
+      },
+      "error": {
+        "content": "Jelenleg nem sikerült lekérni az időjárási adatokat. Kérjük, próbáld újra később."
+      },
+      "not_found": {
+        "content": "Nem található a(z) `{location}` névnek megfelelő helyszín."
+      },
+      "response": {
+        "embeds": [
+          {
+            "fields": [
+              {
+                "inline": true,
+                "name": "Hőmérséklet",
+                "value": "**{temperature}°C**"
+              },
+              {
+                "inline": true,
+                "name": "Hőérzet",
+                "value": "**{feels_like}°C**"
+              },
+              {
+                "inline": true,
+                "name": "Állapot",
+                "value": "{condition}"
+              },
+              {
+                "inline": true,
+                "name": "Páratartalom",
+                "value": "{humidity}%"
+              },
+              {
+                "inline": true,
+                "name": "Szél",
+                "value": "{wind_speed} km/h"
+              },
+              {
+                "inline": true,
+                "name": "Felhőzet",
+                "value": "{clouds}%"
+              },
+              {
+                "inline": true,
+                "name": "Légnyomás",
+                "value": "{pressure} hPa"
+              }
+            ],
+            "title": "Időjárás: {location}"
+          }
+        ]
+      }
     }
   },
   "leaderboard": {
@@ -1319,6 +2750,11 @@
   "level_card": {
     "label": "szint"
   },
+  "level_reward": {
+    "reason": "{level}. szintű jutalom",
+    "replace_reason": "Alacsonyabb szintű jutalomrang cseréje"
+  },
+  "level_unknown_user": "Felhasználó {user_id}",
   "levels_leaderboard": {
     "embeds": [
       {
@@ -1334,6 +2770,9 @@
             "value": "Még senki sem szerzett XP-t. Kezdj el beszélgetni a szintlépéshez!"
           }
         ],
+        "footer": {
+          "text": "{page}/{pages}. oldal"
+        },
         "title": "Szint ranglista"
       }
     ]
@@ -1347,10 +2786,10 @@
   "log": {
     "module": {
       "add": {
-        "content": "Module `{module}` has been added to the logging system."
+        "content": "A(z) `{module}` modul hozzá lett adva a naplózási rendszerhez."
       },
       "remove": {
-        "content": "Module `{module}` has been removed from the logging system."
+        "content": "A(z) `{module}` modul el lett távolítva a naplózási rendszerből."
       }
     },
     "on_automod_action": {
@@ -1456,7 +2895,7 @@
                 "value": "{rule.creator.mention}"
               }
             ],
-            "title": "AutoMod Rule Deleted"
+            "title": "AutoMod szabály törölve"
           }
         ]
       }
@@ -1496,6 +2935,16 @@
               }
             ],
             "title": "AutoMod szabály frissítve"
+          }
+        ]
+      }
+    },
+    "on_bulk_message_delete": {
+      "delete": {
+        "embeds": [
+          {
+            "description": "{count} üzenet lett törölve itt: {channel.mention}.",
+            "title": "Tömeges üzenettörlés"
           }
         ]
       }
@@ -1627,6 +3076,128 @@
         ]
       }
     },
+    "on_guild_emojis_update": {
+      "add": {
+        "embeds": [
+          {
+            "description": "{emojis}",
+            "title": "Emoji hozzáadva"
+          }
+        ]
+      },
+      "remove": {
+        "embeds": [
+          {
+            "description": "{emojis}",
+            "title": "Emoji eltávolítva"
+          }
+        ]
+      }
+    },
+    "on_guild_integrations_update": {
+      "update": {
+        "embeds": [
+          {
+            "description": "Egy integráció létrejött, módosult vagy eltávolításra került.",
+            "title": "Integrációk frissítve"
+          }
+        ]
+      }
+    },
+    "on_guild_role_create": {
+      "create": {
+        "embeds": [
+          {
+            "description": "A(z) {role.mention} rangot létrehozta: {created_by.mention}.",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Szín",
+                "value": "`{role.color}`"
+              },
+              {
+                "inline": true,
+                "name": "Említhető",
+                "value": "{role.mentionable}"
+              },
+              {
+                "inline": true,
+                "name": "Külön megjelenített",
+                "value": "{role.hoist}"
+              }
+            ],
+            "title": "Rang létrehozva"
+          }
+        ]
+      }
+    },
+    "on_guild_role_delete": {
+      "delete": {
+        "embeds": [
+          {
+            "description": "A(z) `{role.name}` rangot törölte: {deleted_by.mention}.",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Tagok",
+                "value": "{role.members}"
+              }
+            ],
+            "title": "Rang törölve"
+          }
+        ]
+      }
+    },
+    "on_guild_role_update": {
+      "update": {
+        "embeds": [
+          {
+            "description": "A(z) {after.mention} rangot frissítette: {updated_by.mention}.",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Név",
+                "value": "`{before.name}` → `{after.name}`"
+              },
+              {
+                "inline": true,
+                "name": "Szín",
+                "value": "`{before.color}` → `{after.color}`"
+              }
+            ],
+            "title": "Rang frissítve"
+          }
+        ]
+      }
+    },
+    "on_guild_stickers_update": {
+      "add": {
+        "embeds": [
+          {
+            "description": "{stickers}",
+            "title": "Matrica hozzáadva"
+          }
+        ]
+      },
+      "remove": {
+        "embeds": [
+          {
+            "description": "{stickers}",
+            "title": "Matrica eltávolítva"
+          }
+        ]
+      }
+    },
+    "on_guild_update": {
+      "update": {
+        "embeds": [
+          {
+            "description": "A szerver beállításait módosította: {updated_by.mention}.",
+            "title": "Szerver frissítve"
+          }
+        ]
+      }
+    },
     "on_invite_create": {
       "create": {
         "embeds": [
@@ -1662,6 +3233,177 @@
             "color": 15548997,
             "description": "A(z) `{invite.code}` kódú meghívót a(z) {invite.channel.mention} csatornába törölte {invite.author.mention}.",
             "title": "Meghívó törölve"
+          }
+        ]
+      }
+    },
+    "on_member_ban": {
+      "ban": {
+        "embeds": [
+          {
+            "description": "{user.mention} (`{user.name}`) ki lett tiltva {banned_by.mention} által.",
+            "fields": [
+              {
+                "inline": false,
+                "name": "Indok",
+                "value": "{reason}"
+              }
+            ],
+            "title": "Tag kitiltva"
+          }
+        ]
+      }
+    },
+    "on_member_join": {
+      "join": {
+        "embeds": [
+          {
+            "description": "{member.mention} (`{member.name}`) csatlakozott a szerverhez.",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Fiók létrehozva",
+                "value": "{member.created_at}"
+              }
+            ],
+            "thumbnail": {
+              "url": "{member.avatar}"
+            },
+            "title": "Tag csatlakozott"
+          }
+        ]
+      }
+    },
+    "on_member_remove": {
+      "kick": {
+        "embeds": [
+          {
+            "description": "{member.mention} (`{member.name}`) ki lett rúgva {kicked_by.mention} által.",
+            "fields": [
+              {
+                "inline": false,
+                "name": "Indok",
+                "value": "{reason}"
+              }
+            ],
+            "thumbnail": {
+              "url": "{member.avatar}"
+            },
+            "title": "Tag kirúgva"
+          }
+        ]
+      },
+      "leave": {
+        "embeds": [
+          {
+            "description": "{member.mention} (`{member.name}`) kilépett a szerverről.",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Csatlakozott",
+                "value": "{member.joined_at}"
+              },
+              {
+                "inline": false,
+                "name": "Rangok",
+                "value": "{member.roles}"
+              }
+            ],
+            "thumbnail": {
+              "url": "{member.avatar}"
+            },
+            "title": "Tag kilépett"
+          }
+        ]
+      }
+    },
+    "on_member_unban": {
+      "unban": {
+        "embeds": [
+          {
+            "description": "{user.mention} (`{user.name}`) kitiltását feloldotta: {unbanned_by.mention}.",
+            "title": "Tag kitiltása feloldva"
+          }
+        ]
+      }
+    },
+    "on_member_update": {
+      "avatar": {
+        "embeds": [
+          {
+            "description": "{member.mention} megváltoztatta a szerverprofilképét.",
+            "thumbnail": {
+              "url": "{member.avatar}"
+            },
+            "title": "Szerverprofilkép megváltozott"
+          }
+        ]
+      },
+      "nickname": {
+        "embeds": [
+          {
+            "description": "{member.mention} becenevét módosította: {updated_by.mention}.",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Előtte",
+                "value": "`{before_nick}`"
+              },
+              {
+                "inline": true,
+                "name": "Utána",
+                "value": "`{after_nick}`"
+              }
+            ],
+            "title": "Becenév megváltozott"
+          }
+        ]
+      },
+      "roles": {
+        "embeds": [
+          {
+            "description": "{member.mention} rangjait frissítette: {updated_by.mention}.",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Hozzáadva",
+                "value": "{added}"
+              },
+              {
+                "inline": true,
+                "name": "Eltávolítva",
+                "value": "{removed}"
+              }
+            ],
+            "title": "Tag rangjai frissítve"
+          }
+        ]
+      },
+      "timeout": {
+        "embeds": [
+          {
+            "description": "{member.mention} le lett némítva {timed_out_by.mention} által.",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Meddig",
+                "value": "{until}"
+              },
+              {
+                "inline": false,
+                "name": "Indok",
+                "value": "{reason}"
+              }
+            ],
+            "title": "Tag lenémítva"
+          }
+        ]
+      },
+      "timeout_removed": {
+        "embeds": [
+          {
+            "description": "{member.mention} némítását feloldotta: {removed_by.mention}.",
+            "title": "Némítás feloldva"
           }
         ]
       }
@@ -1774,6 +3516,329 @@
           }
         ]
       }
+    },
+    "on_poll_vote_add": {
+      "add": {
+        "embeds": [
+          {
+            "description": "<@{user_id}> szavazott a(z) `{answer_id}` válaszra a(z) `{message_id}` üzenetben.",
+            "title": "Szavazás: voks leadva"
+          }
+        ]
+      }
+    },
+    "on_poll_vote_remove": {
+      "remove": {
+        "embeds": [
+          {
+            "description": "<@{user_id}> visszavonta a szavazatát a(z) `{answer_id}` válaszról a(z) `{message_id}` üzenetben.",
+            "title": "Szavazás: voks visszavonva"
+          }
+        ]
+      }
+    },
+    "on_raw_integration_delete": {
+      "delete": {
+        "embeds": [
+          {
+            "description": "A(z) `{integration_id}` integráció törölve lett.",
+            "title": "Integráció törölve"
+          }
+        ]
+      }
+    },
+    "on_reaction_add": {
+      "add": {
+        "embeds": [
+          {
+            "description": "{user.mention} reagált ezzel: {emoji} egy [üzenetre]({message_url}).",
+            "title": "Reakció hozzáadva"
+          }
+        ]
+      }
+    },
+    "on_reaction_clear": {
+      "clear": {
+        "embeds": [
+          {
+            "description": "Minden reakció törölve lett egy [üzenetről]({message_url}).",
+            "title": "Reakciók törölve"
+          }
+        ]
+      }
+    },
+    "on_reaction_clear_emoji": {
+      "clear": {
+        "embeds": [
+          {
+            "description": "Minden {emoji} reakció el lett távolítva egy [üzenetről]({message_url}).",
+            "title": "Reakció emoji törölve"
+          }
+        ]
+      }
+    },
+    "on_reaction_remove": {
+      "remove": {
+        "embeds": [
+          {
+            "description": "{user.mention} eltávolította a(z) {emoji} reakciót egy [üzenetről]({message_url}).",
+            "title": "Reakció eltávolítva"
+          }
+        ]
+      }
+    },
+    "on_scheduled_event_create": {
+      "create": {
+        "embeds": [
+          {
+            "description": "A(z) **{event.name}** esemény létrejött.",
+            "title": "Ütemezett esemény létrehozva"
+          }
+        ]
+      }
+    },
+    "on_scheduled_event_delete": {
+      "delete": {
+        "embeds": [
+          {
+            "description": "A(z) **{event.name}** esemény törölve lett.",
+            "title": "Ütemezett esemény törölve"
+          }
+        ]
+      }
+    },
+    "on_scheduled_event_update": {
+      "update": {
+        "embeds": [
+          {
+            "description": "A(z) **{after.name}** esemény frissült.",
+            "title": "Ütemezett esemény frissítve"
+          }
+        ]
+      }
+    },
+    "on_soundboard_sound_create": {
+      "create": {
+        "embeds": [
+          {
+            "description": "A(z) **{sound.name}** hang létre lett hozva.",
+            "title": "Hangtábla hang létrehozva"
+          }
+        ]
+      }
+    },
+    "on_soundboard_sound_delete": {
+      "delete": {
+        "embeds": [
+          {
+            "description": "A(z) **{sound.name}** hang törölve lett.",
+            "title": "Hangtábla hang törölve"
+          }
+        ]
+      }
+    },
+    "on_soundboard_sound_update": {
+      "update": {
+        "embeds": [
+          {
+            "description": "A(z) **{after.name}** hang frissült.",
+            "title": "Hangtábla hang frissítve"
+          }
+        ]
+      }
+    },
+    "on_stage_instance_create": {
+      "create": {
+        "embeds": [
+          {
+            "description": "Színpad elindult ezzel a témával: **{stage.topic}**.",
+            "title": "Színpad elindult"
+          }
+        ]
+      }
+    },
+    "on_stage_instance_delete": {
+      "delete": {
+        "embeds": [
+          {
+            "description": "A(z) **{stage.topic}** témájú színpad véget ért.",
+            "title": "Színpad véget ért"
+          }
+        ]
+      }
+    },
+    "on_stage_instance_update": {
+      "update": {
+        "embeds": [
+          {
+            "description": "A színpad témája megváltozott: **{before.topic}** → **{after.topic}**.",
+            "title": "Színpad frissítve"
+          }
+        ]
+      }
+    },
+    "on_thread_create": {
+      "create": {
+        "embeds": [
+          {
+            "description": "A(z) {thread.mention} szál létrejött.",
+            "title": "Szál létrehozva"
+          }
+        ]
+      }
+    },
+    "on_thread_delete": {
+      "delete": {
+        "embeds": [
+          {
+            "description": "A(z) `{thread.name}` szál törölve lett.",
+            "title": "Szál törölve"
+          }
+        ]
+      }
+    },
+    "on_thread_join": {
+      "join": {
+        "embeds": [
+          {
+            "description": "Csatlakoztam a(z) {thread.mention} szálhoz.",
+            "title": "Bot csatlakozott a szálhoz"
+          }
+        ]
+      }
+    },
+    "on_thread_member_join": {
+      "join": {
+        "embeds": [
+          {
+            "description": "<@{user_id}> csatlakozott a(z) {thread.mention} szálhoz.",
+            "title": "Tag csatlakozott a szálhoz"
+          }
+        ]
+      }
+    },
+    "on_thread_member_remove": {
+      "leave": {
+        "embeds": [
+          {
+            "description": "<@{user_id}> kilépett a(z) {thread.mention} szálból.",
+            "title": "Tag kilépett a szálból"
+          }
+        ]
+      }
+    },
+    "on_thread_remove": {
+      "remove": {
+        "embeds": [
+          {
+            "description": "A(z) `{thread.name}` szál el lett távolítva a gyorsítótárból.",
+            "title": "Szál eltávolítva"
+          }
+        ]
+      }
+    },
+    "on_thread_update": {
+      "update": {
+        "embeds": [
+          {
+            "description": "A(z) {after.mention} szál frissült.",
+            "fields": [
+              {
+                "inline": true,
+                "name": "Név",
+                "value": "`{before.name}` → `{after.name}`"
+              },
+              {
+                "inline": true,
+                "name": "Archivált",
+                "value": "{after.archived}"
+              },
+              {
+                "inline": true,
+                "name": "Lezárt",
+                "value": "{after.locked}"
+              }
+            ],
+            "title": "Szál frissítve"
+          }
+        ]
+      }
+    },
+    "on_voice_state_update": {
+      "deafen": {
+        "embeds": [
+          {
+            "description": "{member.mention} szerver szinten le lett süketítve itt: {channel.mention}.",
+            "title": "Szerver süketítés"
+          }
+        ]
+      },
+      "join": {
+        "embeds": [
+          {
+            "description": "{member.mention} csatlakozott ide: {channel.mention}.",
+            "title": "Hangcsatorna csatlakozás"
+          }
+        ]
+      },
+      "leave": {
+        "embeds": [
+          {
+            "description": "{member.mention} kilépett innen: {channel.mention}.",
+            "title": "Hangcsatorna kilépés"
+          }
+        ]
+      },
+      "move": {
+        "embeds": [
+          {
+            "description": "{member.mention} átlépett innen: {before_channel.mention} ide: {after_channel.mention}.",
+            "title": "Hangcsatorna váltás"
+          }
+        ]
+      },
+      "mute": {
+        "embeds": [
+          {
+            "description": "{member.mention} szerver szinten le lett némítva itt: {channel.mention}.",
+            "title": "Szerver némítás"
+          }
+        ]
+      },
+      "undeafen": {
+        "embeds": [
+          {
+            "description": "{member.mention} szerver süketítése fel lett oldva itt: {channel.mention}.",
+            "title": "Szerver süketítés feloldva"
+          }
+        ]
+      },
+      "unmute": {
+        "embeds": [
+          {
+            "description": "{member.mention} szerver némítása fel lett oldva itt: {channel.mention}.",
+            "title": "Szerver némítás feloldva"
+          }
+        ]
+      }
+    },
+    "on_webhooks_update": {
+      "update": {
+        "embeds": [
+          {
+            "description": "A webhookok frissültek itt: {channel.mention}.",
+            "title": "Webhookok frissítve"
+          }
+        ]
+      }
+    },
+    "toggle": {
+      "off": {
+        "content": "A naplózás ki lett kapcsolva."
+      },
+      "on": {
+        "content": "A naplózás be lett kapcsolva ebben a csatornában: {channel.mention}."
+      }
     }
   },
   "luck": {
@@ -1817,6 +3882,9 @@
         "bot": {
           "content": "Engem nem tilthatsz ki!"
         },
+        "bot_hierarchy": {
+          "content": "Nem tilthatok ki olyan tagot, akinek a legmagasabb rangja egyenlő vagy magasabb az enyémnél."
+        },
         "hierarchy": {
           "content": "Nem tilthatsz ki nálad magasabb rangú tagot."
         }
@@ -1843,6 +3911,7 @@
           }
         ]
       },
+      "reason": "Kitiltotta: {moderator.name}",
       "response": {
         "embeds": [
           {
@@ -1864,6 +3933,13 @@
           }
         ]
       }
+    },
+    "confirm": {
+      "cancel": "Mégse",
+      "cancelled": {
+        "content": "Művelet megszakítva."
+      },
+      "confirm": "Megerősítés"
     },
     "delete": {
       "errors": {
@@ -1901,6 +3977,9 @@
         ]
       }
     },
+    "escalation": {
+      "default_reason": "Szankció-eszkaláció ({count} szankció)"
+    },
     "info": {
       "errors": {
         "not_found": {
@@ -1928,7 +4007,7 @@
               },
               {
                 "inline": false,
-                "name": "",
+                "name": "Állapot",
                 "value": "{case.status}"
               },
               {
@@ -1955,6 +4034,12 @@
       "errors": {
         "bot": {
           "content": "Engem nem rúghatsz ki!"
+        },
+        "bot_hierarchy": {
+          "content": "Nem rúghatok ki olyan tagot, akinek a legmagasabb rangja egyenlő vagy magasabb az enyémnél."
+        },
+        "hierarchy": {
+          "content": "Nem rúghatsz ki nálad magasabb rangú felhasználót."
         }
       },
       "notify": {
@@ -1975,11 +4060,18 @@
           }
         ]
       },
+      "reason": "Kirúgta: {moderator.name}",
       "response": {
         "embeds": [
           {
             "color": 6656243,
-            "description": "{kick.user.mention} ki lett rúgva {kick.reason} indokkal.",
+            "description": "{kick.user.mention} ki lett rúgva.",
+            "fields": [
+              {
+                "name": "Indok",
+                "value": "{kick.reason}"
+              }
+            ],
             "footer": {
               "text": "{kick.id}"
             },
@@ -1995,7 +4087,7 @@
             "fields": [
               {
                 "inline": false,
-                "name": "{case.id} `{case.type.name}`",
+                "name": "{case.id} `{case.type.name}` ({case.status})",
                 "value": "Adta: {case.moderator.mention}\nIndok: {case.reason}\nLejár: {case.length}"
               },
               {
@@ -2009,10 +4101,22 @@
         ]
       }
     },
+    "lock": {
+      "reason": "Lezárta: {moderator.name}",
+      "response": {
+        "content": "{channel.mention} lezárva a(z) {role.mention} rang számára."
+      }
+    },
     "mute": {
       "errors": {
+        "administrator": {
+          "content": "Nem némíthatok le adminisztrátort."
+        },
         "bot": {
           "content": "Engem nem némíthatsz le!"
+        },
+        "bot_hierarchy": {
+          "content": "Nem némíthatok le olyan tagot, akinek a legmagasabb rangja egyenlő vagy magasabb az enyémnél."
         },
         "hierarchy": {
           "content": "Nem némíthatsz le nálad magasabb rangú tagot!"
@@ -2082,6 +4186,99 @@
         ]
       }
     },
+    "nick": {
+      "errors": {
+        "bot": {
+          "content": "Ezzel a paranccsal nem módosíthatom a saját becenevemet."
+        },
+        "bot_hierarchy": {
+          "content": "Nem módosíthatom {member.mention} becenevét, mert a legmagasabb rangja egyenlő vagy magasabb az enyémnél."
+        },
+        "hierarchy": {
+          "content": "Nem módosíthatod {member.mention} becenevét, mert a legmagasabb rangja egyenlő vagy magasabb a tiédnél."
+        }
+      },
+      "reason": "Módosította: {moderator.name}",
+      "reset": {
+        "content": "{member.mention} beceneve visszaállítva."
+      },
+      "response": {
+        "content": "{member.mention} új beceneve: **{nickname}**."
+      }
+    },
+    "purge": {
+      "none": {
+        "content": "Egyetlen üzenet sem felelt meg a feltételeknek itt: {channel.mention}.",
+        "delete_after": 5
+      },
+      "reason": "Üzeneteket törölte: {moderator.name}",
+      "response": {
+        "delete_after": 5,
+        "embeds": [
+          {
+            "description": "**{count}** üzenet törölve itt: {channel.mention}.",
+            "timestamp": "{now}",
+            "title": "Üzenetek törölve"
+          }
+        ]
+      }
+    },
+    "remove": {
+      "errors": {
+        "not_found": {
+          "content": "Nem található ilyen szankció."
+        }
+      },
+      "response": {
+        "embeds": [
+          {
+            "color": 6656243,
+            "description": "A(z) `{case.id}` szankció inaktívként lett megjelölve.",
+            "title": "Szankció eltávolítva"
+          }
+        ]
+      }
+    },
+    "roleall": {
+      "confirm": {
+        "content": "Odaadod a(z) {role.mention} rangot **{count}** tagnak?"
+      },
+      "errors": {
+        "bot_hierarchy": {
+          "content": "Nem kezelhetem a(z) {role.mention} rangot, mert egyenlő vagy magasabb a legmagasabb rangomnál."
+        },
+        "hierarchy": {
+          "content": "Nem kezelheted a(z) {role.mention} rangot, mert egyenlő vagy magasabb a legmagasabb rangodnál."
+        },
+        "unassignable": {
+          "content": "Ez a rang nem osztható ki."
+        }
+      },
+      "reason": "Tömeges rangkiosztás: {moderator.name}",
+      "response": {
+        "content": "{role.mention} kiosztva **{count}** tagnak (**{failed}** sikertelen)."
+      }
+    },
+    "roleremovall": {
+      "confirm": {
+        "content": "Elveszed a(z) {role.mention} rangot **{count}** tagtól?"
+      },
+      "errors": {
+        "bot_hierarchy": {
+          "content": "Nem kezelhetem a(z) {role.mention} rangot, mert egyenlő vagy magasabb a legmagasabb rangomnál."
+        },
+        "hierarchy": {
+          "content": "Nem kezelheted a(z) {role.mention} rangot, mert egyenlő vagy magasabb a legmagasabb rangodnál."
+        },
+        "unassignable": {
+          "content": "Ez a rang nem vehető el."
+        }
+      },
+      "reason": "Tömeges rangelvétel: {moderator.name}",
+      "response": {
+        "content": "{role.mention} elvéve **{count}** tagtól (**{failed}** sikertelen)."
+      }
+    },
     "slowmode": {
       "current_slowmode": {
         "content": "{channel.mention} lassítása jelenleg `{channel.slowmode}`."
@@ -2098,35 +4295,113 @@
         ]
       }
     },
+    "softban": {
+      "notify": {
+        "embeds": [
+          {
+            "description": "Ki lettél rúgva a(z) **{guild}** szerverről, és a legutóbbi üzeneteid törlésre kerültek.",
+            "fields": [
+              {
+                "name": "Indok",
+                "value": "{softban.reason}"
+              }
+            ],
+            "footer": {
+              "text": "{softban.id}"
+            },
+            "title": "Kirúgás"
+          }
+        ]
+      },
+      "reason": "Softban: {moderator.name}"
+    },
+    "temprole": {
+      "errors": {
+        "bot_hierarchy": {
+          "content": "Nem kezelhetem a(z) {role.mention} rangot, mert egyenlő vagy magasabb a legmagasabb rangomnál."
+        },
+        "hierarchy": {
+          "content": "Nem kezelheted a(z) {role.mention} rangot, mert egyenlő vagy magasabb a legmagasabb rangodnál."
+        },
+        "unassignable": {
+          "content": "Ez a rang nem osztható ki."
+        }
+      },
+      "expire_reason": "A(z) {role.name} ideiglenes rang lejárt",
+      "reason": "Ideiglenes rangot adott: {moderator.name}",
+      "response": {
+        "content": "{member.mention} megkapta a(z) {role.mention} rangot **{duration}** időtartamra (lejár: {expires.relative})."
+      }
+    },
     "unban": {
+      "case_reason": "A(z) {case.id} kitiltás szankció lezárva",
       "notify": {
         "content": "Kitiltásod feloldották a(z) **{guild}** szerveren."
       },
+      "reason": "Kitiltást feloldotta: {moderator.name}",
       "response": {
         "embeds": [
           {
             "color": 6656243,
-            "description": "**{user.name}** kitiltása feloldva.",
+            "description": "{user.mention} kitiltása feloldva.",
             "title": "Kitiltás feloldása"
           }
         ]
+      }
+    },
+    "unbanall": {
+      "confirm": {
+        "content": "Feloldod mind a(z) **{count}** kitiltott felhasználó kitiltását ezen a szerveren?"
+      },
+      "none": {
+        "content": "Nincs egyetlen kitiltott felhasználó sem ezen a szerveren."
+      },
+      "reason": "Tömeges kitiltás-feloldás: {moderator.name}",
+      "response": {
+        "content": "**{count}** felhasználó kitiltása feloldva (**{failed}** sikertelen)."
+      }
+    },
+    "unlock": {
+      "reason": "Feloldotta: {moderator.name}",
+      "response": {
+        "content": "{channel.mention} feloldva a(z) {role.mention} rang számára."
       }
     },
     "unmute": {
       "errors": {
         "hierarchy": {
           "content": "Nem oldhatod fel egy nálad magasabb rangú tag némítását."
+        },
+        "not_muted": {
+          "content": "{user.mention} nincs lenémítva, és nincs aktív némítás szankciója."
         }
+      },
+      "no_case": {
+        "embeds": [
+          {
+            "description": "{user.mention} némítása eltávolítva. Nem szerepelt némítás szankció a nyilvántartásban.",
+            "title": "Némítás feloldása"
+          }
+        ]
       },
       "notify": {
         "content": "Feloldották a némításod a(z) **{guild}** szerveren."
       },
+      "reason": "Némítást feloldotta: {moderator.name}",
       "response": {
         "embeds": [
           {
             "color": 6656243,
             "description": "{user.mention} némítása el lett távolítva.",
             "title": "Némítás feloldva"
+          }
+        ]
+      },
+      "timeout_already_removed": {
+        "embeds": [
+          {
+            "description": "{user.mention} némítás szankciója lezárva. A némítása már korábban fel lett oldva.",
+            "title": "Némítás feloldása"
           }
         ]
       }
@@ -2201,6 +4476,43 @@
       }
     }
   },
+  "namedays": {
+    "daily": {
+      "embeds": [
+        {
+          "description": "Mai névnapok ({date}): **{names}**",
+          "fields": [
+            {
+              "inline": false,
+              "name": "További névnapok",
+              "value": "{other}"
+            }
+          ],
+          "title": "Névnapok"
+        }
+      ]
+    },
+    "errors": {
+      "not_eligible": {
+        "content": "A névnapok csak magyar nyelvű közösségi szervereken érhetők el."
+      }
+    },
+    "response": {
+      "embeds": [
+        {
+          "description": "Fő névnapok ekkor (**{date}**): **{names}**",
+          "fields": [
+            {
+              "inline": false,
+              "name": "Egyéb névnapok",
+              "value": "{other}"
+            }
+          ],
+          "title": "Magyar névnapok"
+        }
+      ]
+    }
+  },
   "pay": {
     "errors": {
       "balance": {
@@ -2208,6 +4520,9 @@
       },
       "positive": {
         "content": "Csak pozitív értéket adhatsz meg!"
+      },
+      "self": {
+        "content": "Magadnak nem utalhatsz pénzt!"
       }
     },
     "success": {
@@ -2281,19 +4596,135 @@
           },
           {
             "inline": false,
-            "name": "",
+            "name": "Gateway proxy válaszidő",
             "value": "`{proxy:.3f}s`"
           },
           {
             "inline": false,
             "name": "Adatbázis ping",
             "value": "`{db:.3f}s`"
+          },
+          {
+            "inline": true,
+            "name": "Klaszter",
+            "value": "`{cluster}`"
+          },
+          {
+            "inline": true,
+            "name": "Shard",
+            "value": "`{shard}` / `{shard_count}`"
           }
         ],
         "title": "Pong!"
       }
     ],
     "reply": false
+  },
+  "reaction_roles": {
+    "errors": {
+      "cannot_assign": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "content": "Nem tudom odaadni a következő rangokat: {roles}. Kérj meg egy moderátort, hogy húzza feljebb a rangomat náluk.",
+        "ephemeral": true
+      },
+      "failed": {
+        "content": "Nem sikerült módosítani a rangjaidat. Próbáld újra később.",
+        "ephemeral": true
+      },
+      "gone": {
+        "content": "Ez a rangpanel már nem létezik.",
+        "ephemeral": true
+      }
+    },
+    "panel": {
+      "option": "{emoji} <@&{role_id}>",
+      "placeholder": "Válaszd ki az összes rangot, amit szeretnél",
+      "reactions": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "components": [
+          {
+            "accent_color": "#5865F2",
+            "components": [
+              {
+                "content": "### {title}\n{description}",
+                "type": "text_display"
+              },
+              {
+                "content": "{options}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "select": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "components": [
+          {
+            "accent_color": "#5865F2",
+            "components": [
+              {
+                "content": "### {title}\n{description}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      }
+    },
+    "select": {
+      "added": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "content": "Hozzáadva: {roles}.",
+        "ephemeral": true
+      },
+      "changed": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "content": "Hozzáadva: {added}, eltávolítva: {removed}.",
+        "ephemeral": true
+      },
+      "removed": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "content": "Eltávolítva: {roles}.",
+        "ephemeral": true
+      },
+      "unchanged": {
+        "content": "A rangjaid nem változtak.",
+        "ephemeral": true
+      }
+    }
+  },
+  "reminders": {
+    "created": {
+      "content": "Emlékeztetlek **{duration}** múlva ({when.relative}): {reminder}"
+    },
+    "deliver": {
+      "dm": {
+        "content": "Emlékeztető: {reminder}"
+      },
+      "dm_link": {
+        "content": "Emlékeztető: {reminder}\n[Ugrás az eredeti üzenethez]({jump_url})"
+      }
+    },
+    "errors": {
+      "limit_reached": {
+        "content": "Elérted az aktív emlékeztetők maximális számát (25)."
+      }
+    }
   },
   "removemoney": {
     "errors": {
@@ -2306,6 +4737,48 @@
     },
     "success": {
       "content": "**{amount} Ft** el lett távolítva {member.mention} fiókjából!"
+    }
+  },
+  "rob": {
+    "errors": {
+      "bot": {
+        "content": "Nem rabolhatsz ki egy botot!"
+      },
+      "robber_poor": {
+        "content": "Legalább **{amount} Ft** készpénzre van szükséged a rabláshoz."
+      },
+      "self": {
+        "content": "Magadat nem rabolhatod ki!"
+      },
+      "target_poor": {
+        "content": "{member.mention} tárcájában legalább **{amount} Ft** készpénznek kell lennie ahhoz, hogy kirabold."
+      }
+    },
+    "lose": {
+      "embeds": [
+        {
+          "description": "{random}",
+          "title": "Rablás"
+        }
+      ],
+      "random": [
+        "Lebuktál, miközben megpróbáltad kirabolni {member.mention} tagot, és **{amount} Ft** bírságot fizettél!",
+        "Megszólalt a riasztó {member.mention} kirablása közben. Vesztettél **{amount} Ft-ot**!",
+        "{member.mention} rögtön észrevett! Menekülés közben elhagytál **{amount} Ft-ot**."
+      ]
+    },
+    "win": {
+      "embeds": [
+        {
+          "description": "{random}",
+          "title": "Rablás"
+        }
+      ],
+      "random": [
+        "Odalopóztál {member.mention} mögé, és elloptál **{amount} Ft** készpénzt!",
+        "Tiszta munka! **{amount} Ft-ot** raboltál el {member.mention} tagtól.",
+        "Kizsebelted {member.mention} tagot **{amount} Ft-tal**!"
+      ]
     }
   },
   "say": {
@@ -2324,6 +4797,10 @@
     },
     "ascii": {
       "content": "```\n{ascii}```"
+    },
+    "channel": {
+      "content": "Üzenet elküldve ide: {channel.mention}.",
+      "ephemeral": true
     },
     "clap": {
       "content": "{message}"
@@ -2371,6 +4848,9 @@
         },
         "not_found": {
           "content": "Nem létezik ilyen termék!"
+        },
+        "role_failed": {
+          "content": "Nem tudtam odaadni a(z) **{item.role.name}** rangot, így nem vontam le az árát."
         },
         "role_not_found": {
           "content": "Törölték a termékhez tartozó rangot! Kérj meg egy admint, hogy távolítsa el a boltból."
@@ -2452,7 +4932,7 @@
             {
               "inline": false,
               "name": "⚠️ Adósságod van.",
-              "value": "További nyert pénzed az adósságod törlesztésére fog menni."
+              "value": "**{debt} Ft** adósságod van. A továbbiakban szerzett pénzed először ezt törleszti."
             }
           ],
           "title": "Félkarú rabló"
@@ -2516,9 +4996,462 @@
         }
       ]
     },
+    "restore_failed": {
+      "content": "⚠️ Hiba történt a(z) `{code}` mentés visszaállítása közben: {error}. Az előző állapotot a(z) `{backup}` biztonsági kóddal állíthatod vissza."
+    },
     "strings": {
       "save_load_reason": "fm01 Snapshot betöltés - {author.name}",
       "server_snapshot": "{guild.name} Snapshot-ja"
+    }
+  },
+  "starboard": {
+    "post": {
+      "content": "{emoji} **{count}** | {channel}",
+      "jump": "Ugrás az üzenethez",
+      "message": {
+        "embeds": [
+          {
+            "author": {
+              "icon_url": "{author.avatar}",
+              "name": "{author.display_name}",
+              "url": "{jump}"
+            },
+            "color": "#FFAC33",
+            "description": "{content}",
+            "fields": [
+              {
+                "inline": false,
+                "name": "Csatolmányok",
+                "value": "{attachments}"
+              }
+            ],
+            "timestamp": "{timestamp}"
+          }
+        ]
+      },
+      "reply": {
+        "embeds": [
+          {
+            "author": {
+              "icon_url": "{author.avatar}",
+              "name": "↩️ Válasz neki: {author.display_name}",
+              "url": "{jump}"
+            },
+            "color": "#99AAB5",
+            "description": "{content}"
+          }
+        ]
+      }
+    }
+  },
+  "suggestions": {
+    "decision": {
+      "approved": {
+        "content": "A(z) #{number}. ötlet elfogadva.",
+        "ephemeral": true
+      },
+      "denied": {
+        "content": "A(z) #{number}. ötlet elutasítva.",
+        "ephemeral": true
+      }
+    },
+    "errors": {
+      "cannot_post": {
+        "content": "Nem tudok írni az ötletek csatornába. Kérj meg egy moderátort, hogy adjon jogosultságot az üzenetküldésre és a linkek beágyazására.",
+        "ephemeral": true
+      },
+      "closed": {
+        "content": "A(z) #{number}. ötletről már döntés született, így a szavazás lezárult.",
+        "ephemeral": true
+      },
+      "disabled": {
+        "content": "Az ötletek nincsenek beállítva ezen a szerveren.",
+        "ephemeral": true
+      },
+      "not_found": {
+        "content": "Nem létezik #{number}. számú ötlet.",
+        "ephemeral": true
+      }
+    },
+    "message": {
+      "approved": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "components": [
+          {
+            "accent_color": "#57F287",
+            "components": [
+              {
+                "content": "### Ötlet #{number}\n{content}",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "content": "**Beküldte:** <@{author_id}>\n**Állapot:** ✅ Elfogadva\n**Elfogadta:** <@{moderator_id}>\n**Indok:** {reason}",
+                "type": "text_display"
+              },
+              {
+                "custom_id": "suggestion:{number}:up",
+                "disabled": true,
+                "label": "👍 {up}",
+                "style": "success",
+                "type": "button"
+              },
+              {
+                "custom_id": "suggestion:{number}:down",
+                "disabled": true,
+                "label": "👎 {down}",
+                "style": "danger",
+                "type": "button"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "denied": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "components": [
+          {
+            "accent_color": "#ED4245",
+            "components": [
+              {
+                "content": "### Ötlet #{number}\n{content}",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "content": "**Beküldte:** <@{author_id}>\n**Állapot:** ❌ Elutasítva\n**Elutasította:** <@{moderator_id}>\n**Indok:** {reason}",
+                "type": "text_display"
+              },
+              {
+                "custom_id": "suggestion:{number}:up",
+                "disabled": true,
+                "label": "👍 {up}",
+                "style": "success",
+                "type": "button"
+              },
+              {
+                "custom_id": "suggestion:{number}:down",
+                "disabled": true,
+                "label": "👎 {down}",
+                "style": "danger",
+                "type": "button"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "open": {
+        "allowed_mentions": [
+          "none"
+        ],
+        "components": [
+          {
+            "accent_color": "#5865F2",
+            "components": [
+              {
+                "content": "### Ötlet #{number}\n{content}",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "content": "**Beküldte:** <@{author_id}>\n**Állapot:** 🕒 Nyitott",
+                "type": "text_display"
+              },
+              {
+                "custom_id": "suggestion:{number}:up",
+                "disabled": false,
+                "label": "👍 {up}",
+                "style": "success",
+                "type": "button"
+              },
+              {
+                "custom_id": "suggestion:{number}:down",
+                "disabled": false,
+                "label": "👎 {down}",
+                "style": "danger",
+                "type": "button"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      }
+    },
+    "suggest": {
+      "success": {
+        "content": "Az ötleted közzétéve: {url}",
+        "ephemeral": true
+      }
+    },
+    "thread_name": "Ötlet #{number}"
+  },
+  "ticket": {
+    "actions": {
+      "archived": {
+        "components": [
+          {
+            "accent_color": 15105570,
+            "components": [
+              {
+                "content": "# 📦 Hibajegy archiválva\nEzt a hibajegyet **{author.name}** archiválta.",
+                "type": "text_display"
+              },
+              {
+                "content": "-# Hibajegy #{ticket_id}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "closed": {
+        "generating": {
+          "content": "Átirat készítése és a hibajegy lezárása..."
+        }
+      },
+      "reopened": {
+        "components": [
+          {
+            "accent_color": 5763719,
+            "components": [
+              {
+                "content": "# 🔁 Hibajegy újranyitva\nEzt a hibajegyet **{author.name}** nyitotta újra.",
+                "type": "text_display"
+              },
+              {
+                "content": "-# Hibajegy #{ticket_id}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "saved": {
+        "content": "Az átirat sikeresen mentve!"
+      }
+    },
+    "buttons": {
+      "archive": "Archiválás",
+      "close": "Lezárás",
+      "open": "Hibajegy nyitása",
+      "reopen": "Újranyitás",
+      "save": "Átirat mentése"
+    },
+    "created": {
+      "ephemeral": {
+        "content": "A hibajegyed létrejött: {channel.mention}"
+      },
+      "message": {
+        "components": [
+          {
+            "accent_color": 6656243,
+            "components": [
+              {
+                "content": "# 🎫 {topic}\n**Nyitotta:** {member.mention} • **Hibajegy ID:** `#{ticket_id}`",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "content": "### Leírás\n{description}",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "content": "*Kérjük, írd le részletesen a problémát. A csapat hamarosan segít.*",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      }
+    },
+    "dm": {
+      "closed": {
+        "content": "A hibajegyed a(z) **{guild.name}** szerveren (#{channel_name}) lezárult. Az átiratot lent csatolva találod."
+      },
+      "saved": {
+        "content": "A hibajegyed átirata a(z) **{guild.name}** szerveren (#{channel_name}) elmentésre került."
+      }
+    },
+    "errors": {
+      "already_open": {
+        "content": "Már {count} nyitott hibajegyed van. A megengedett maximum {limit}."
+      },
+      "bot_perms": {
+        "content": "A botnak nincs meg a szükséges jogosultsága a csatornák létrehozásához vagy a hibajegy-jogosultságok kezeléséhez."
+      },
+      "disabled": {
+        "content": "A hibajegyrendszer jelenleg ki van kapcsolva ezen a szerveren."
+      },
+      "no_permission": {
+        "content": "Nincs jogosultságod ennek a hibajegynek a kezeléséhez."
+      },
+      "not_ticket": {
+        "content": "Ez a csatorna nem aktív hibajegycsatorna."
+      },
+      "unavailable": {
+        "content": "A hibajegyrendszer jelenleg nem érhető el."
+      }
+    },
+    "logs": {
+      "archived": {
+        "components": [
+          {
+            "accent_color": 15105570,
+            "components": [
+              {
+                "content": "# 📦 Hibajegy archiválva\n**Hibajegy ID:** `#{ticket_id}`",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "content": "Archiválta: {actor.mention} ({actor.id})\nHibajegyet nyitotta: <@{ticket_user_id}> ({ticket_user_id})\nCsatorna: {channel.mention}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "closed": {
+        "components": [
+          {
+            "accent_color": 15548997,
+            "components": [
+              {
+                "content": "# 📪 Hibajegy lezárva\n**Hibajegy ID:** `#{ticket_id}`",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "content": "• **Lezárta:** {actor.mention} ({actor.id})\n• **Hibajegy nyitója:** <@{ticket_user_id}> ({ticket_user_id})\n• **Hibajegy csatorna:** #{channel.name}\n• **Téma:** {topic}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "created": {
+        "components": [
+          {
+            "accent_color": 5763719,
+            "components": [
+              {
+                "content": "# 🎫 Hibajegy létrehozva\n**Hibajegy ID:** `#{ticket_id}`",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "content": "• **Hibajegy nyitója:** {member.mention} ({member.id})\n• **Hibajegy csatorna:** {channel.mention} (#{channel.name})\n• **Téma:** {topic}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "reopened": {
+        "components": [
+          {
+            "accent_color": 5763719,
+            "components": [
+              {
+                "content": "# 🔁 Hibajegy újranyitva\n**Hibajegy ID:** `#{ticket_id}`",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "content": "• **Végrehajtó:** {actor.mention} ({actor.id})\n• **Hibajegy nyitója:** <@{ticket_user_id}> ({ticket_user_id})\n• **Hibajegy csatorna:** {channel.mention}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      },
+      "saved": {
+        "components": [
+          {
+            "accent_color": 3447003,
+            "components": [
+              {
+                "content": "# 💾 Hibajegy-átirat mentve\n**Hibajegy ID:** `#{ticket_id}`",
+                "type": "text_display"
+              },
+              {
+                "type": "separator"
+              },
+              {
+                "content": "• **Végrehajtó:** {actor.mention} ({actor.id})\n• **Hibajegy nyitója:** <@{ticket_user_id}> ({ticket_user_id})\n• **Hibajegy csatorna:** {channel.mention}",
+                "type": "text_display"
+              }
+            ],
+            "type": "container"
+          }
+        ]
+      }
+    },
+    "modal": {
+      "desc_label": "Leírás",
+      "desc_placeholder": "Kérjük, írd le részletesen a problémát...",
+      "error": {
+        "content": "Váratlan hiba történt a hibajegy létrehozása közben."
+      },
+      "title": "Hibajegy nyitása",
+      "topic_label": "Téma / Tárgy",
+      "topic_placeholder": "A probléma rövid összefoglalása"
+    },
+    "panel": {
+      "button": "Hibajegy nyitása",
+      "components": [
+        {
+          "accent_color": 6656243,
+          "components": [
+            {
+              "content": "# 🎫 Hibajegyek\nSegítségre van szükséged? Kattints az alábbi gombra egy hibajegy megnyitásához.",
+              "type": "text_display"
+            },
+            {
+              "type": "separator"
+            }
+          ],
+          "type": "container"
+        }
+      ]
+    },
+    "strings": {
+      "category_name": "Hibajegyek",
+      "category_reason": "Hibajegyrendszer kategória",
+      "close_reason": "Hibajegyet lezárta: {user.name} ({user.id})",
+      "open_reason": "Hibajegyet nyitotta: {user.name} ({user.id})"
     }
   },
   "voice": {
@@ -2548,6 +5481,9 @@
       },
       "not_playing": {
         "content": "Jelenleg nem szól zene."
+      },
+      "only_server": {
+        "content": "Ez a parancs csak szerveren használható."
       }
     },
     "listener": {
@@ -2730,7 +5666,8 @@
   },
   "withdraw": {
     "all": [
-      "mind"
+      "mind",
+      "minden"
     ],
     "errors": {
       "balance": {

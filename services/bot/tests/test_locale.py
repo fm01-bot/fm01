@@ -121,13 +121,13 @@ def test_hungarian_responses_align_with_english_arrays():
 	ping_fields = merged["ping"]["embeds"][0]["fields"]
 	assert [(f["name"], f["value"]) for f in ping_fields[:3]] == [
 		("Bot válaszidő", "`{latency:.3f}s`"),
-		("Gateway proxy latency", "`{proxy:.3f}s`"),
+		("Gateway proxy válaszidő", "`{proxy:.3f}s`"),
 		("Adatbázis ping", "`{db:.3f}s`"),
 	]
 
 	mod_info_fields = merged["mod"]["info"]["response"]["embeds"][0]["fields"]
 	assert [(f["name"], f["value"]) for f in mod_info_fields[3:]] == [
-		("Status", "{case.status}"),
+		("Állapot", "{case.status}"),
 		("Indok", "{case.reason}"),
 		("Lejár", "{case.length}"),
 	]

@@ -60,7 +60,7 @@
               "fields": [
                 {
                   "name": "Tartalom",
-                  "value": "lol check out this server discord.gg/…"
+                  "value": "lol nézd meg ezt a szervert discord.gg/…"
                 }
               ],
               "footer": {
@@ -203,7 +203,7 @@
         "Kirúgás",
         "Kitiltás",
         "Feloldás",
-        "Ügyek",
+        "Szankciók",
         "Lassú mód"
       ],
       "highlight": "a szervered.",
@@ -235,7 +235,7 @@
           }
         }
       ],
-      "text": "Kezeld gyorsan a szabálysértőket anélkül, hogy a moderáció nyűggé válna. Az ügyek, figyelmeztetések, némítások, kirúgások, kitiltások és a többi napi eszköz ott van, ahol a csapatod amúgy is dolgozik: a Discordon.",
+      "text": "Kezeld gyorsan a szabálysértőket anélkül, hogy a moderáció nyűggé válna. A szankciók, figyelmeztetések, némítások, kirúgások, kitiltások és a többi napi eszköz ott van, ahol a csapatod amúgy is dolgozik: a Discordon.",
       "title": "Tartsd kézben"
     },
     "more": {
@@ -578,7 +578,29 @@
               {
                 "avatar": "/images/logo.webp",
                 "bot": true,
-                "message": "Most kaptál 500 érmét!",
+                "message": "Bárhogyan válthatsz nyelvet, ahogy csak szeretnéd",
+                "username": "fm01"
+              },
+              {
+                "avatar": "/images/pearoo.webp",
+                "message": "?!config lang hu",
+                "username": "Pearoo"
+              },
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "Nyelv beállítva **Magyarra** 🇭🇺",
+                "username": "fm01"
+              },
+              {
+                "avatar": "/images/pearoo.webp",
+                "message": "?!config lang en",
+                "username": "Pearoo"
+              },
+              {
+                "avatar": "/images/logo.webp",
+                "bot": true,
+                "message": "Language changed to **English** 🇬🇧",
                 "username": "fm01"
               }
             ],
@@ -666,7 +688,7 @@
       "invite_btn": "Próbáld ki most",
       "subtext": [
         "30 000+ szerveren használják,",
-        "az fm01 mindent elvégz helyetted."
+        "az fm01 mindent elvégez helyetted."
       ],
       "support_btn": "Funkciók",
       "title": [
@@ -686,7 +708,7 @@
         "custom": {
           "button": "Érdeklődj",
           "features": [
-            "Premium terv tartalmazva",
+            "Premium csomag tartalmazva",
             "Egyéni név, avatar és bio"
           ],
           "name": "Egyéni",

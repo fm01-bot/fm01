@@ -218,7 +218,7 @@ export default function LevelingPage(props: Props) {
       <Divider />
 
       <Section id="level-up" title={copy.levelUp} description={copy.levelUpDescription}>
-        <Field label={copy.sendTo} hint={copy.sendToHint}>
+        <Field label={copy.sendTo}>
           <Select
             options={(["disabled", "current", "channel"] as const).map((mode) => ({ value: mode, label: copy.modes[mode] }))}
             value={levels.message_mode ?? "current"}
