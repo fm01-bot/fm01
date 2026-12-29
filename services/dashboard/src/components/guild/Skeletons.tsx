@@ -3,7 +3,6 @@ import {
   CardSkeleton,
   DividerSkeleton,
   FieldSkeleton,
-  PageTitleSkeleton,
   SectionSkeleton,
   Skeleton,
   StatCardsSkeleton,
@@ -110,7 +109,6 @@ export function GuildShellSkeleton() {
 export function HomeSkeleton() {
   return (
     <PageFrame>
-      <PageTitleSkeleton width="w-28" />
       <SectionSkeleton titleWidth="w-36" descWidth="w-72">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <FieldSkeleton labelWidth="w-16" />
@@ -139,7 +137,6 @@ export function HomeSkeleton() {
 export function ConfigSkeleton() {
   return (
     <PageFrame>
-      <PageTitleSkeleton width="w-44" />
       <SectionSkeleton titleWidth="w-24" descWidth="w-64">
         <FieldSkeleton labelWidth="w-16" />
         <ToggleRowSkeleton titleWidth="w-36" />
@@ -171,7 +168,6 @@ export function ConfigSkeleton() {
 export function EconomySkeleton() {
   return (
     <PageFrame>
-      <PageTitleSkeleton width="w-36" />
       <SectionSkeleton titleWidth="w-20" descWidth="w-64">
         <TableSkeleton rows={3} cols={4} />
         <CardSkeleton>
@@ -205,7 +201,6 @@ export function EconomySkeleton() {
 export function LoggingSkeleton() {
   return (
     <PageFrame>
-      <PageTitleSkeleton width="w-32" />
       <SectionSkeleton titleWidth="w-28" descWidth="w-72" toggle>
         <FieldSkeleton labelWidth="w-28" />
         <FieldSkeleton labelWidth="w-24" />
@@ -232,7 +227,6 @@ export function LoggingSkeleton() {
 export function ModerationSkeleton() {
   return (
     <PageFrame>
-      <PageTitleSkeleton width="w-40" />
       <SectionSkeleton titleWidth="w-24" descWidth="w-64">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           <FieldSkeleton labelWidth="w-14" />
@@ -277,7 +271,6 @@ export function ModerationSkeleton() {
 export function RolesSkeleton() {
   return (
     <PageFrame>
-      <PageTitleSkeleton width="w-24" />
       <SectionSkeleton titleWidth="w-28" descWidth="w-64">
         <FieldSkeleton labelWidth="w-20" />
         <FieldSkeleton labelWidth="w-16" />
@@ -302,7 +295,6 @@ export function RolesSkeleton() {
 export function SocialsSkeleton() {
   return (
     <PageFrame>
-      <PageTitleSkeleton width="w-56" />
       <SectionSkeleton titleWidth="w-24" descWidth="w-72">
         <TableSkeleton rows={3} cols={4} />
         <CardSkeleton>
@@ -322,7 +314,6 @@ export function SocialsSkeleton() {
 export function ProtectionSkeleton() {
   return (
     <PageFrame>
-      <PageTitleSkeleton width="w-36" />
       <SectionSkeleton titleWidth="w-32" descWidth="w-72" toggle>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <FieldSkeleton labelWidth="w-20" />
@@ -346,7 +337,6 @@ export function ProtectionSkeleton() {
 export function LevelingSkeleton() {
   return (
     <PageFrame>
-      <PageTitleSkeleton width="w-32" />
       <SectionSkeleton titleWidth="w-24" descWidth="w-64" toggle>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <FieldSkeleton labelWidth="w-16" />
@@ -376,7 +366,6 @@ export function LevelingSkeleton() {
 export function SnapshotsSkeleton() {
   return (
     <PageFrame>
-      <PageTitleSkeleton width="w-36" />
       <SectionSkeleton titleWidth="w-28" descWidth="w-80">
         <TableSkeleton rows={3} cols={5} />
         <Skeleton className="h-3.5 w-64 max-w-full" />

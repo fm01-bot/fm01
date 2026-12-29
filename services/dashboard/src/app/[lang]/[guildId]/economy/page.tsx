@@ -44,7 +44,6 @@ async function Economy({ params }: { params: Promise<{ lang: string; guildId: st
       copy={dictionary.pages.economy}
       common={dictionary.common}
       unsaved={dictionary.unsaved}
-      shopFull={dictionary.errors.shop_limit}
       shopTaken={dictionary.errors.shop_item_taken}
       items={items}
       leaderboard={leaderboard}

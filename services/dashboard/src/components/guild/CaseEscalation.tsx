@@ -12,11 +12,12 @@ import {
   Button,
   Card,
   Field,
+  Limit,
   MultiSelect,
   NumberStepper,
   Section,
   Select,
-  TextInput,
+  TemplateTextArea,
   Toggle,
   useUiCopy,
   XIcon,
@@ -103,7 +104,7 @@ export function CaseEscalation({
   return (
     <Section
       id="case-escalation"
-      title={copy.caseEscalation}
+      title={<>{copy.caseEscalation}<Limit count={draft.rules.length} max={MAX_ESCALATION_RULES} /></>}
       description={copy.caseEscalationDescription}
       action={
         <Toggle
@@ -186,11 +187,13 @@ export function CaseEscalation({
               )}
             </div>
             <Field label={copy.escalationReason}>
-              <TextInput
+              <TemplateTextArea
+                singleLine
                 value={rule.action_reason ?? ""}
                 onChange={(value) => updateRule(index, { action_reason: value || null })}
                 maxLength={500}
                 placeholder={copy.escalationReasonPlaceholder}
+                placeholders={copy.escalationPlaceholders}
               />
             </Field>
           </Card>

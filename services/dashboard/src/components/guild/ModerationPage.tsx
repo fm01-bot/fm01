@@ -24,7 +24,7 @@ import { changed, isEqual } from "@/lib/equal";
 import { saveModerationPageAction } from "@/lib/guild-actions";
 import { type Dictionary } from "@/lib/i18n";
 import { Cases, type CaseResult, type Members } from "@/components/guild/Cases";
-import { Tickets, ticketForm } from "@/components/guild/Tickets";
+import { Tickets, ticketForm, type PanelDefaults } from "@/components/guild/Tickets";
 
 type S = components["schemas"];
 type Copy = Dictionary["pages"]["moderation"];
@@ -39,6 +39,7 @@ type Props = {
   retention: Retention;
   automod: S["AutoModConfig"];
   defaultReasons: Record<AutoModFeature, string>;
+  panelDefaults: PanelDefaults;
   escalation: S["CaseEscalationConfig"];
   ticketConfig: S["TicketConfig"];
   tickets: S["Ticket"][];
@@ -172,7 +173,6 @@ export default function ModerationPage(props: Props) {
         channels={props.channels}
         roles={roles}
         copy={copy}
-        common={common}
         byId={members}
         onResolveUsers={resolved.resolve}
       />

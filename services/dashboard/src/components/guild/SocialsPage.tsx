@@ -7,6 +7,7 @@ import {
   DataTable,
   Divider,
   Field,
+  Limit,
   PageTitle,
   Section,
   Select,
@@ -130,7 +131,7 @@ export default function SocialsPage({
   return (
     <>
       <PageTitle>{title}</PageTitle>
-      <Section id="alerts" title={copy.alerts} description={copy.alertsDescription}>
+      <Section id="alerts" title={<>{copy.alerts}<Limit count={rows.length} max={MAX_ALERTS} /></>} description={copy.alertsDescription}>
         <DataTable
           aria-label={copy.alerts}
           rows={rows}
@@ -189,9 +190,6 @@ export default function SocialsPage({
             },
           ]}
         />
-        <p className="text-[0.6875rem] text-text-muted">
-          {copy.used.replace("{count}", String(rows.length)).replace("{total}", String(MAX_ALERTS))}
-        </p>
       </Section>
       <Divider />
       <Section id="new-alert" title={copy.newAlert} description={copy.newAlertDescription}>

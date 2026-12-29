@@ -4,10 +4,6 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden="true" className={`animate-pulse rounded-md bg-fill ${className}`} />;
 }
 
-export function PageTitleSkeleton({ width = "w-44" }: { width?: string }) {
-  return <Skeleton className={`mb-6 h-[1.95rem] rounded-lg ${width}`} />;
-}
-
 export function DividerSkeleton() {
   return <hr className="my-6 border-divider" />;
 }

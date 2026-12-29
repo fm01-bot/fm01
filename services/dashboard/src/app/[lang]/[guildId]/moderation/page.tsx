@@ -5,7 +5,7 @@ import ModerationPage from "@/components/guild/ModerationPage";
 import { ModerationSkeleton } from "@/components/guild/Skeletons";
 import { dashboardApi, resolveMembers } from "@/lib/api";
 import { parseAutoModSettings } from "@/lib/automod";
-import { getAutoModDefaultReasons } from "@/lib/automod-reasons";
+import { getBotTexts } from "@/lib/bot-texts";
 import { getGuildLocale } from "@/lib/guild-locale";
 import { formatRelativeExpiry } from "@/lib/guilds";
 import { getDictionary, isLocale } from "@/lib/i18n";
@@ -39,9 +39,9 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/modera
       getGuildLocale(token, guildId),
     ]);
   const displayLang = effectiveBotLocale(guildLocale);
-  const [dictionary, defaultReasons] = await Promise.all([
+  const [dictionary, botTexts] = await Promise.all([
     getDictionary(displayLang),
-    getAutoModDefaultReasons(displayLang),
+    getBotTexts(displayLang),
   ]);
 
   const { bypasses } = parseAutoModSettings(automod.settings);
@@ -62,7 +62,8 @@ async function Content({ params }: { params: PageProps<"/[lang]/[guildId]/modera
       cases={cases}
       retention={retention.retention ?? "keep"}
       automod={automod}
-      defaultReasons={defaultReasons}
+      defaultReasons={botTexts.automodReasons}
+      panelDefaults={botTexts.ticketPanel}
       escalation={escalation}
       ticketConfig={ticketConfig}
       tickets={tickets}

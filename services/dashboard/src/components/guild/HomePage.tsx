@@ -7,6 +7,7 @@ import {
   Divider,
   EmojiGlyph,
   Field,
+  Limit,
   MultiSelect,
   PageTitle,
   RolePill,
@@ -146,7 +147,7 @@ export default function HomePage({ guildId, settings, serverLocale, setup, chann
             clearable
           />
         </Field>
-        <Field label={copy.rolesOnJoin}>
+        <Field label={<>{copy.rolesOnJoin}<Limit count={draft.roleIds.length} max={10} /></>}>
           <MultiSelect
             options={roleOptions}
             value={draft.roleIds}

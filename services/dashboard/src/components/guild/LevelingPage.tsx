@@ -14,7 +14,7 @@ import {
   RolePill,
   Section,
   Select,
-  TextArea,
+  TemplateTextArea,
   Toggle,
   ToggleRow,
   UnsavedChangesBar,
@@ -206,12 +206,6 @@ export default function LevelingPage(props: Props) {
           </Field>
         </div>
         {rangeError && <InlineNotice>{rangeError}</InlineNotice>}
-        <ToggleRow
-          title={copy.stackRoles}
-          subtitle={copy.stackRolesDescription}
-          checked={levels.stack_roles ?? false}
-          onChange={(value) => set("stack_roles", value)}
-        />
       </Section>
 
       <Divider />
@@ -237,11 +231,12 @@ export default function LevelingPage(props: Props) {
           </Field>
         )}
         <Field label={common.message}>
-          <TextArea
+          <TemplateTextArea
             value={levels.levelup_message ?? ""}
             onChange={(value) => set("levelup_message", value || null)}
             maxLength={2000}
             placeholder={copy.messagePlaceholder}
+            placeholders={copy.placeholderDescriptions}
           />
         </Field>
       </Section>
@@ -285,6 +280,12 @@ export default function LevelingPage(props: Props) {
           </Field>
           <AddButton disabled={!rewardRole || hasReward} onClick={addReward} />
         </div>
+        <ToggleRow
+          title={copy.stackRoles}
+          subtitle={copy.stackRolesDescription}
+          checked={levels.stack_roles ?? false}
+          onChange={(value) => set("stack_roles", value)}
+        />
       </Section>
 
       <Divider />

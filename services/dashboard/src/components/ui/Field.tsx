@@ -3,8 +3,15 @@
 import { createContext, useContext, useId, type ReactNode } from "react";
 import { AlertCircleIcon, CheckIcon } from "./Icons";
 
+/** For screen readers: the navigation already shows the page's name. */
 export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className="mb-6 text-[1.625rem] font-bold leading-tight">{children}</h1>;
+  return <h1 className="sr-only">{children}</h1>;
+}
+
+/** "3/5" beside a title. Hidden while there is nothing to count. */
+export function Limit({ count, max }: { count: number; max: number }) {
+  if (count === 0) return null;
+  return <span className="ml-1.5 text-xs font-normal text-text-muted tabular-nums">{`${count}/${max}`}</span>;
 }
 
 type SectionProps = {

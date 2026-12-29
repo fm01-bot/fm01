@@ -10,6 +10,7 @@ import {
   EmojiGlyph,
   EmojiPicker,
   Field,
+  Limit,
   InlineNotice,
   MultiSelect,
   NumberStepper,
@@ -60,7 +61,7 @@ export function Starboards(props: StarboardsProps) {
   const replace = (next: Board) => onChange(starboards.map((item) => (item.name === next.name ? next : item)));
 
   return (
-    <Section id="starboards" title={copy.starboards} description={copy.starboardsDescription}>
+    <Section id="starboards" title={<>{copy.starboards}<Limit count={starboards.length} max={MAX_STARBOARDS} /></>} description={copy.starboardsDescription}>
       <DataTable
         aria-label={copy.starboards}
         rows={starboards}

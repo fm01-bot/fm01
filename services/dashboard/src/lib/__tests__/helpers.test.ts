@@ -4,6 +4,8 @@ import { test } from "node:test";
 import {
   DEFAULT_AUTOMOD_CASE_DURATION_SECONDS,
   MAX_AUTOMOD_MUTE_SECONDS,
+  bypassKeys,
+  bypassLists,
   defaultAutoModCase,
   normalizeAutoModAction,
   parseAutoModSettings,
@@ -202,4 +204,16 @@ test("durations take decimals and keep the unit they were typed in", () => {
   assert.equal(pickUnit(3_600, units, "days"), "hours");
   for (const unit of units) assert.ok(toSeconds(amountRange(unit, 31_536_000).min, unit) >= 60);
   assert.ok(toSeconds(amountRange("weeks", 31_536_000).max, "weeks") <= 31_536_000);
+});
+
+test("bypassKeys and bypassLists turn the four bypass lists into one and back", () => {
+  const lists = { channels: ["1"], categories: ["2"], roles: ["3"], users: ["4"] };
+  assert.deepEqual(bypassLists(bypassKeys(lists), []), lists);
+  // Pasted IDs: a known role, an unknown one, and one that is already in the list.
+  assert.deepEqual(bypassLists(["roles:3", "3", "5"], ["roles:3"]), {
+    channels: [],
+    categories: [],
+    roles: ["3"],
+    users: ["5"],
+  });
 });

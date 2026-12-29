@@ -10,6 +10,7 @@ import {
   EmojiGlyph,
   EmojiPicker,
   Field,
+  Limit,
   InlineNotice,
   RolePill,
   Section,
@@ -96,7 +97,7 @@ export function Panels({
   }
 
   return (
-    <Section id="reaction-roles" title={copy.panels} description={copy.panelsDescription}>
+    <Section id="reaction-roles" title={<>{copy.panels}<Limit count={panels.length} max={MAX_PANELS} /></>} description={copy.panelsDescription}>
       <DataTable
         aria-label={copy.panels}
         rows={panels}
@@ -236,7 +237,9 @@ function PanelEditor({
   return (
     <Card>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="truncate text-sm font-semibold">{isNew ? copy.newPanel : panel.name}</h3>
+        <h3 className="truncate text-sm font-semibold">{isNew ? copy.newPanel : panel.name}
+          <Limit count={options.length} max={MAX_OPTIONS[kind]} />
+        </h3>
         <Toggle aria-label={common.on} checked={panel.enabled ?? true} onChange={(enabled) => change({ enabled })} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -268,7 +271,7 @@ function PanelEditor({
       </div>
       <Field label={copy.kind} hint={copy.kindHint}>
         <Select
-          options={(["reactions", "select"] as const).map((value) => ({ value, label: copy.kindOptions[value] }))}
+          options={(["reactions", "select"] as const).map((value) => ({ value, label: copy.kinds[value] }))}
           value={kind}
           onChange={(value) => value && changeKind(value)}
           // The API can't change a saved panel's kind.

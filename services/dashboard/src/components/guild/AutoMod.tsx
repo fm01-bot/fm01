@@ -27,6 +27,8 @@ import {
 import {
   AUTOMOD_CASE_TYPES,
   AUTOMOD_FEATURES,
+  bypassKeys,
+  bypassLists,
   defaultAutoModCase,
   effectiveAction,
   normalizeAutoModAction,
@@ -180,82 +182,64 @@ type BypassProps = {
   channels: S["GuildChannel"][];
   roles: S["GuildRole"][];
   copy: Copy;
-  common: Dictionary["common"];
   byId: Map<string, MemberSummary>;
   onResolveUsers: (ids: string[]) => Promise<void>;
 };
 
-/** Who and what one filter, or every filter, ignores. */
-function BypassFields({
+/** Who and what one filter, or every filter, ignores: channels, categories, roles and members in one list. */
+function BypassSelect({
   value,
   onChange,
   channels,
   roles,
   copy,
-  common,
   byId,
   onResolveUsers,
-}: BypassProps & { value: AutoModBypasses; onChange: (patch: Partial<AutoModBypasses>) => void }) {
-  const categories = new Set(channels.filter((c) => c.type === "category").map((c) => c.id));
-  const channelLabel = (id: string) => {
-    const channel = channels.find((c) => c.id === id);
-    if (!categories.has(id)) return <>{`# ${channel?.name ?? id}`}</>;
+}: BypassProps & { value: AutoModBypasses; onChange: (lists: AutoModBypasses) => void }) {
+  const channelLabel = (id: string, isCategory: boolean) => {
+    const name = channels.find((c) => c.id === id)?.name ?? id;
+    if (!isCategory) return <>{`# ${name}`}</>;
     return (
       <span className="inline-flex items-center gap-1.5">
         <FolderIcon className="size-3.5" />
-        {channel?.name}
+        {name}
       </span>
     );
   };
+  const options = [
+    ...channels
+      .filter((c) => BYPASS_CHANNEL_TYPES.includes(c.type))
+      .map((c) => {
+        const isCategory = c.type === "category";
+        return { value: `${isCategory ? "categories" : "channels"}:${c.id}`, label: c.name, content: channelLabel(c.id, isCategory) };
+      }),
+    ...roles.map((r) => ({ value: `roles:${r.id}`, label: r.name, content: <RolePill role={r} /> })),
+    ...[...byId.values()].map((m) => ({ value: `users:${m.id}`, label: m.username, content: <MemberChip id={m.id} member={m} /> })),
+  ];
 
   return (
-    <>
-      <Field label={copy.channelsAndCategories}>
-        <MultiSelect
-          options={channels
-            .filter((c) => BYPASS_CHANNEL_TYPES.includes(c.type))
-            .map((c) => ({ value: c.id, label: c.name, content: channelLabel(c.id) }))}
-          value={[...value.channels, ...value.categories]}
-          onChange={(ids) => {
-            // An ID whose channel is gone stays in the list it came from.
-            const isCategory = (id: string) => categories.has(id) || value.categories.includes(id);
-            onChange({ channels: ids.filter((id) => !isCategory(id)), categories: ids.filter(isCategory) });
-          }}
-          renderChip={(id, onRemove) => (
-            <TagChip name={channels.find((c) => c.id === id)?.name ?? id} onRemove={onRemove}>
-              {channelLabel(id)}
-            </TagChip>
-          )}
-          placeholder={common.addChannel}
-        />
-      </Field>
-      <Field label={common.roles}>
-        <MultiSelect
-          options={roles.map((r) => ({ value: r.id, label: r.name, content: <RolePill role={r} /> }))}
-          value={value.roles}
-          onChange={(ids) => onChange({ roles: ids })}
-          renderChip={(id, onRemove) => <RolePill role={roles.find((r) => r.id === id) ?? { name: id }} onRemove={onRemove} />}
-          placeholder={common.addRole}
-        />
-      </Field>
-      <Field label={common.members}>
-        <MultiSelect
-          allowCustomInput
-          options={[...byId.values()].map((m) => ({
-            value: m.id,
-            label: m.username,
-            content: <MemberChip id={m.id} member={m} />,
-          }))}
-          value={value.users}
-          onChange={(users) => {
-            onChange({ users });
-            void onResolveUsers(users);
-          }}
-          renderChip={(id, onRemove) => <MemberChip id={id} member={byId.get(id)} onRemove={onRemove} />}
-          placeholder={common.addMember}
-        />
-      </Field>
-    </>
+    <MultiSelect
+      aria-label={copy.bypass}
+      allowCustomInput
+      options={options}
+      value={bypassKeys(value)}
+      onChange={(keys) => {
+        const lists = bypassLists(keys, options.map((option) => option.value));
+        onChange(lists);
+        void onResolveUsers(lists.users);
+      }}
+      renderChip={(key, onRemove) => {
+        const [kind, id] = key.split(":");
+        if (kind === "roles") return <RolePill role={roles.find((r) => r.id === id) ?? { name: id }} onRemove={onRemove} />;
+        if (kind === "users") return <MemberChip id={id} member={byId.get(id)} onRemove={onRemove} />;
+        return (
+          <TagChip name={channels.find((c) => c.id === id)?.name ?? id} onRemove={onRemove}>
+            {channelLabel(id, kind === "categories")}
+          </TagChip>
+        );
+      }}
+      placeholder={copy.bypassPlaceholder}
+    />
   );
 }
 
@@ -267,7 +251,6 @@ export function AutoMod({
   channels,
   roles,
   copy,
-  common,
   byId,
   onResolveUsers,
 }: BypassProps & {
@@ -290,20 +273,20 @@ export function AutoMod({
       actions: { ...old.actions, [feature]: { ...old.actions[feature], ...patch } },
     }));
   }
-  function setBypass(scope: "global" | AutoModFeature, patch: Partial<AutoModBypasses>) {
+  function setBypass(scope: "global" | AutoModFeature, lists: AutoModBypasses) {
     update((s) => ({
       ...s,
       bypasses:
         scope === "global"
-          ? { ...s.bypasses, global: { ...s.bypasses.global, ...patch } }
-          : { ...s.bypasses, features: { ...s.bypasses.features, [scope]: { ...s.bypasses.features[scope], ...patch } } },
+          ? { ...s.bypasses, global: lists }
+          : { ...s.bypasses, features: { ...s.bypasses.features, [scope]: lists } },
     }));
   }
-  const bypassFields = (scope: "global" | AutoModFeature) => (
-    <BypassFields
+  const bypassSelect = (scope: "global" | AutoModFeature) => (
+    <BypassSelect
       value={scope === "global" ? settings.bypasses.global : settings.bypasses.features[scope]}
-      onChange={(patch) => setBypass(scope, patch)}
-      {...{ channels, roles, copy, common, byId, onResolveUsers }}
+      onChange={(lists) => setBypass(scope, lists)}
+      {...{ channels, roles, copy, byId, onResolveUsers }}
     />
   );
 
@@ -392,12 +375,7 @@ export function AutoMod({
                 </Field>
               </>
             )}
-            <details>
-              <summary className="cursor-pointer text-xs font-semibold text-text-nav">
-                {copy.bypass} ({Object.values(settings.bypasses.features[feature]).flat().length})
-              </summary>
-              <div className="mt-3 flex flex-col gap-3">{bypassFields(feature)}</div>
-            </details>
+            <Field label={copy.bypass}>{bypassSelect(feature)}</Field>
           </Card>
         );
       })}
@@ -407,7 +385,7 @@ export function AutoMod({
           <h3 className="text-sm font-semibold">{copy.bypass}</h3>
           <p className="text-xs text-text-secondary">{copy.bypassDescription}</p>
         </div>
-        {bypassFields("global")}
+        {bypassSelect("global")}
       </Card>
     </Section>
   );

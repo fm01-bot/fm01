@@ -20,6 +20,7 @@ import type { Dictionary } from "@/lib/i18n";
 
 type S = components["schemas"];
 type Copy = Dictionary["pages"]["moderation"];
+export type PanelDefaults = { title: string; description: string; button: string };
 type Common = Dictionary["common"];
 
 export const ticketForm = (config: S["TicketConfig"]) => ({
@@ -42,6 +43,7 @@ export const ticketForm = (config: S["TicketConfig"]) => ({
 export function Tickets({
   draft,
   change,
+  panelDefaults,
   channels,
   roles,
   copy,
@@ -55,6 +57,8 @@ export function Tickets({
   common: Common;
   draft: ReturnType<typeof ticketForm>;
   change: (patch: Partial<ReturnType<typeof ticketForm>>) => void;
+  /** What the bot posts for the texts left empty. */
+  panelDefaults: PanelDefaults;
   children: React.ReactNode;
 }) {
   // A saved ID that's gone still has to show, so it can be seen and cleared.
@@ -149,17 +153,18 @@ export function Tickets({
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={copy.panelTitle}>
-              <TextInput value={draft.panel_title ?? ""} onChange={(value) => change({ panel_title: text(value) })} maxLength={256} />
+              <TextInput value={draft.panel_title ?? ""} onChange={(value) => change({ panel_title: text(value) })} maxLength={256} placeholder={panelDefaults.title} />
             </Field>
             <Field label={copy.panelButton}>
-              <TextInput value={draft.panel_button ?? ""} onChange={(value) => change({ panel_button: text(value) })} maxLength={80} />
+              <TextInput value={draft.panel_button ?? ""} onChange={(value) => change({ panel_button: text(value) })} maxLength={80} placeholder={panelDefaults.button} />
             </Field>
           </div>
-          <Field label={copy.panelText} hint={copy.panelTextHint}>
+          <Field label={copy.panelText}>
             <TextArea
               value={draft.panel_description ?? ""}
               onChange={(value) => change({ panel_description: text(value) })}
               maxLength={3000}
+              placeholder={panelDefaults.description}
             />
           </Field>
         </>

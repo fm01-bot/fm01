@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { components } from "@fm01/api";
-import { AddButton, DataTable, Field, Section, Select, TextInput, useUiCopy, VolumeIcon, XIcon } from "@/components/ui";
+import { AddButton, DataTable, Field, Limit, Section, Select, TemplateTextArea, useUiCopy, VolumeIcon, XIcon } from "@/components/ui";
 import { channelOptions } from "@/components/guild/HomePage";
 import type { Dictionary } from "@/lib/i18n";
 
@@ -75,7 +75,7 @@ export function ServerStats({
   }
 
   return (
-    <Section id="server-stats" title={copy.serverStats} description={copy.serverStatsDescription}>
+    <Section id="server-stats" title={<>{copy.serverStats}<Limit count={stats.length} max={MAX_STATS_CHANNELS} /></>} description={copy.serverStatsDescription}>
       {stats.length > 0 && (
         <DataTable
           aria-label={copy.serverStats}
@@ -142,20 +142,22 @@ export function ServerStats({
         <Field label={copy.template} error={missingCount ? copy.templateCountError : undefined}>
           {/* The button sits in the input's row, so an error below doesn't move it. */}
           <div className="flex gap-2">
-            <TextInput
-              className="min-w-0 flex-1"
-              value={template}
-              onChange={setTemplate}
-              onKeyDown={(event) => event.key === "Enter" && add()}
-              maxLength={100}
-              placeholder={defaultTemplate(metric)}
-              disabled={full}
-            />
+            <div className="min-w-0 flex-1">
+              <TemplateTextArea
+                singleLine
+                value={template}
+                onChange={setTemplate}
+                onKeyDown={(event) => event.key === "Enter" && add()}
+                maxLength={100}
+                placeholder={defaultTemplate(metric)}
+                placeholders={copy.statsPlaceholders}
+                disabled={full}
+              />
+            </div>
             <AddButton onClick={add} disabled={!canAdd} />
           </div>
         </Field>
       </div>
-      <p className="text-[0.6875rem] text-text-muted">{copy.metricsHint}</p>
     </Section>
   );
 }

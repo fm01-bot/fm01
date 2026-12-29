@@ -232,10 +232,6 @@ export async function adjustBalanceAction(guildId: string, op: "add" | "remove",
 
 // Logging
 
-export async function resetLogConfigAction(guildId: string) {
-  return write((token) => done(dashboardApi.deleteLogConfig(token, guildId)), guildId);
-}
-
 export async function saveLoggingPageAction(
   guildId: string,
   ops: {

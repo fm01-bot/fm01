@@ -386,14 +386,15 @@ class Ticket(commands.Cog, name="Ticket"):
 			logger.warning(f"Couldn't edit the ticket panel in {guild.id}", exc_info=True)
 
 	async def _panel_message(self, guild: discord.Guild, config: TicketConfigState) -> dict[str, Any]:
-		"""The panel's send arguments: the guild's own text, or the default one while it has none."""
+		"""The panel's send arguments, with the default for each text the guild left empty."""
+		get_message = self.bot.custom_response.get_message
+		payload = await get_message(
+			"ticket.panel",
+			guild,
+			title=config.panel_title or await get_message("ticket.panel_title", guild),
+			description=config.panel_description or await get_message("ticket.panel_description", guild),
+		)
 		view = await self.create_launcher_view(guild, config.panel_button)
-		if config.panel_title or config.panel_description:
-			parts = (f"# {config.panel_title}" if config.panel_title else None, config.panel_description)
-			body = "\n".join(part for part in parts if part)
-			payload = await self.bot.custom_response.get_message("ticket.custom_panel", guild, body=body)
-		else:
-			payload = await self.bot.custom_response.get_message("ticket.panel", guild)
 		kwargs: dict[str, Any] = {"content": str(payload)}
 		if isinstance(payload, dict):
 			kwargs = {k: v for k, v in payload.items() if k in VALID_SEND_KWARGS}
@@ -434,12 +435,8 @@ class Ticket(commands.Cog, name="Ticket"):
 		self, guild: discord.Guild | None = None, button_label: str | None = None
 	) -> TicketLauncherView:
 		if not button_label:
-			panel_data = await self.bot.custom_response.get_message("ticket.panel", guild)
-			if isinstance(panel_data, dict) and "button" in panel_data:
-				button_label = str(panel_data["button"])
-			if not button_label:
-				lbl = await self.bot.custom_response.get_message("ticket.buttons.open", guild)
-				button_label = _label(lbl, "Open Ticket")
+			lbl = await self.bot.custom_response.get_message("ticket.buttons.open", guild)
+			button_label = _label(lbl, "Open Ticket")
 		return TicketLauncherView(button_label=button_label)
 
 	async def create_controls_view(

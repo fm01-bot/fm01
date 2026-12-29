@@ -1,7 +1,7 @@
 "use client";
 
 import type { components } from "@fm01/api";
-import { Field, MultiSelect, RolePill, Section } from "@/components/ui";
+import { Field, Limit, MultiSelect, RolePill, Section } from "@/components/ui";
 import type { Dictionary } from "@/lib/i18n";
 import { findRole, roleOptions } from "@/components/guild/role-options";
 
@@ -30,7 +30,15 @@ export function Autorole({
   return (
     <Section id="autorole" title={copy.autorole} description={copy.autoroleDescription}>
       {(["role_ids", "bot_role_ids"] as const).map((key) => (
-        <Field key={key} label={key === "role_ids" ? common.members : copy.bots}>
+        <Field
+          key={key}
+          label={
+            <>
+              {key === "role_ids" ? common.members : copy.bots}
+              <Limit count={value[key]?.length ?? 0} max={MAX_AUTOROLES} />
+            </>
+          }
+        >
           <MultiSelect
             options={roleOptions(assignable)}
             value={value[key] ?? []}

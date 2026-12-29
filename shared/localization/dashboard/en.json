@@ -185,7 +185,7 @@
       "language": "Language",
       "languageDescription": "The language fm01 replies in. By default it follows the server's language.",
       "greetings": "Greetings",
-      "greetingsDescription": "Messages sent when a member joins or leaves. Up to 2000 characters.",
+      "greetingsDescription": "Messages sent when a member joins or leaves.",
       "joinMessage": "Join message",
       "leaveMessage": "Leave message",
       "joinPlaceholder": "Welcome {user.mention} ({user}, @{user.name}) to {server}! You are member #{server.members} in {channel.mention}.",
@@ -199,7 +199,7 @@
         "channel.mention": "Channel mention"
       },
       "namedays": "Namedays",
-      "namedaysDescription": "Posts today's Hungarian namedays every morning. Only available on Hungarian Community servers. Up to 500 characters.",
+      "namedaysDescription": "Posts today's Hungarian namedays every morning. Only available on Hungarian Community servers.",
       "namedayPlaceholder": "Happy nameday, {names}!",
       "serverStats": "Server stats",
       "serverStatsDescription": "Voice channels that show a live server count. fm01 creates a locked one on save, or renames one you pick.",
@@ -207,7 +207,6 @@
       "template": "Template",
       "newChannelBadge": "Created on save",
       "newStatsChannel": "New channel",
-      "metricsHint": "Use {count} in the template to show the live number.",
       "metrics": {
         "members": "Members",
         "humans": "Humans",
@@ -220,7 +219,7 @@
       "suggestionsDescription": "Members post suggestions with /suggest. fm01 posts them in this channel for voting.",
       "threads": "Open a thread for each suggestion",
       "starboards": "Starboards",
-      "starboardsDescription": "Repost messages that get enough reactions. Up to 5 starboards.",
+      "starboardsDescription": "Repost messages that get enough reactions.",
       "newStarboard": "New starboard",
       "noStarboards": "No starboards yet.",
       "minimum": "Min.",
@@ -235,7 +234,14 @@
       "allowlist": "Allowlist",
       "blocked": "Removed messages",
       "unblock": "Allow again",
-      "templateCountError": "Template must include {count}."
+      "templateCountError": "Template must include {count}.",
+      "namedayPlaceholders": {
+        "names": "Today's names",
+        "other": "Other names for today"
+      },
+      "statsPlaceholders": {
+        "count": "Live number"
+      }
     },
     "economy": {
       "shop": "Shop",
@@ -266,8 +272,6 @@
       "loggingDescription": "Post server events in a channel.",
       "logChannel": "Log channel",
       "ignoredChannels": "Ignored channels",
-      "ignoredHint": "Events in these channels aren't logged.",
-      "reset": "Reset logging",
       "events": "Events",
       "eventsDescription": "Choose which events are logged. Select all to log every event, including new ones.",
       "selectAll": "Select all",
@@ -323,7 +327,6 @@
       "panelChannel": "Panel channel",
       "panelTitle": "Panel title",
       "panelText": "Panel text",
-      "panelTextHint": "Leave the title and the text empty to use fm01's own.",
       "panelButton": "Panel button",
       "category": "Category",
       "logChannel": "Log channel",
@@ -366,7 +369,6 @@
       "openCase": "Open case",
       "bypass": "Bypass",
       "bypassDescription": "Ignored by every filter. Each filter can also have its own bypass list.",
-      "channelsAndCategories": "Channels and categories",
       "caseEscalation": "Case escalation",
       "caseEscalationDescription": "Automatically open a new moderation case when a member reaches a case threshold.",
       "escalationAddRule": "Add rule",
@@ -388,21 +390,24 @@
         "hours": "Hours",
         "days": "Days",
         "weeks": "Weeks"
-      }
+      },
+      "escalationPlaceholders": {
+        "count": "Number of cases"
+      },
+      "bypassPlaceholder": "Add channels, roles or members…"
     },
     "roles": {
       "autorole": "Autorole",
-      "autoroleDescription": "Roles given to everyone who joins. Bots get their own list. Up to 10 each.",
+      "autoroleDescription": "Roles given to everyone who joins. Bots get their own list.",
       "bots": "Bots",
       "autonick": "Autonick",
-      "autonickDescription": "Rename members who have a role. Up to 25 rules, 64 characters each.",
+      "autonickDescription": "Rename members who have a role.",
       "nicknameTemplate": "Nickname template",
       "template": "Template",
       "templatePlaceholder": "[TAG] {user}",
-      "placeholders": "Placeholders: {user}, {user.name}, {user.id}, {role}, {server}",
       "noRules": "No rules yet.",
       "panels": "Reaction roles",
-      "panelsDescription": "Panels members use to pick roles. Up to 10 panels.",
+      "panelsDescription": "Panels members use to pick roles.",
       "panel": "Panel",
       "newPanel": "New panel",
       "kind": "Kind",
@@ -410,11 +415,7 @@
         "reactions": "Reactions",
         "select": "Select"
       },
-      "kindOptions": {
-        "reactions": "Reactions (up to 20 options)",
-        "select": "Select menu (up to 25 options)"
-      },
-      "kindHint": "Select menus take up to 25 options, each with a label, description and emoji.",
+      "kindHint": "Options in a select menu can have a label, a description and an emoji.",
       "options": "Options",
       "title": "Title",
       "titlePlaceholder": "Pick your pings",
@@ -424,14 +425,20 @@
       "onlyOne": "Only one role",
       "onlyOneDescription": "Picking a role removes the others from this panel.",
       "noPanels": "No panels yet.",
-      "nameHint": "Lowercase letters, digits, - and _."
+      "nameHint": "Lowercase letters, digits, - and _.",
+      "placeholderDescriptions": {
+        "user": "Display name",
+        "user.name": "Username",
+        "user.id": "User ID",
+        "role": "Role name",
+        "server": "Server name"
+      }
     },
     "socials": {
       "alerts": "Alerts",
-      "alertsDescription": "Post in a channel when a creator uploads or goes live. Up to 5 alerts.",
+      "alertsDescription": "Post in a channel when a creator uploads or goes live.",
       "platform": "Platform",
       "account": "Account",
-      "used": "{count} of {total} alerts used.",
       "noAlerts": "No alerts yet.",
       "newAlert": "New alert",
       "newAlertDescription": "Pick a platform, the creator's account and where to post.",
@@ -491,7 +498,14 @@
       "leaderboardDescription": "Members with the most XP.",
       "xp": "XP",
       "total": "Total",
-      "noMembers": "Nobody has XP yet."
+      "noMembers": "Nobody has XP yet.",
+      "placeholderDescriptions": {
+        "user": "Member mention",
+        "username": "Username",
+        "display_name": "Display name",
+        "level": "New level",
+        "xp": "Total XP"
+      }
     },
     "snapshots": {
       "snapshots": "Snapshots",
@@ -499,8 +513,9 @@
       "code": "Code",
       "author": "Author",
       "created": "Created",
-      "warning": "Deleting a snapshot can't be undone.",
-      "none": "No snapshots yet."
+      "none": "No snapshots yet.",
+      "deleteTitle": "Delete {name}?",
+      "deleteWarning": "This is permanent. You can't get the snapshot back."
     },
     "firstSetup": {
       "title": "Set up fm01",
@@ -521,7 +536,7 @@
       "keepDescription": "They will still show up in their record.",
       "remove": "Delete them",
       "removeDescription": "Removed permanently.",
-      "autoroleDescription": "Roles given to everyone who joins. Pick up to 10.",
+      "autoroleDescription": "Roles given to everyone who joins.",
       "automodDescription": "Delete unwanted messages automatically.",
       "filters": {
         "phrase": "Words and phrases you choose.",

@@ -9,7 +9,6 @@ import {
   DataTable,
   Divider,
   Field,
-  InlineNotice,
   MultiSelect,
   PageTitle,
   SearchIcon,
@@ -25,7 +24,7 @@ import {
 } from "@/components/ui";
 import { channelOptions } from "@/components/guild/HomePage";
 import { isEqual } from "@/lib/equal";
-import { resetLogConfigAction, saveLoggingPageAction } from "@/lib/guild-actions";
+import { saveLoggingPageAction } from "@/lib/guild-actions";
 import { format, type Dictionary } from "@/lib/i18n";
 import {
   ALL_LOG_EVENTS,
@@ -78,8 +77,6 @@ export default function LoggingPage(props: Props) {
     config: { ...draft.config, ignored: new Set(draft.config.ignored) },
   }));
   const saving = useAction();
-  const resetting = useAction();
-  const [confirmReset, setConfirmReset] = useState(false);
   const [query, setQuery] = useState("");
   const [newEvent, setNewEvent] = useState<string | null>(null);
   const [newChannel, setNewChannel] = useState<string | null>(null);
@@ -108,17 +105,6 @@ export default function LoggingPage(props: Props) {
             .map((event) => ({ event, channelId: sent.eventChannels[event] ?? null })),
         }),
       () => form.markSaved(sent, sent),
-    );
-  }
-
-  function reset() {
-    if (!confirmReset) return setConfirmReset(true);
-    setConfirmReset(false);
-    saving.clearError();
-    resetting.run(
-      () => resetLogConfigAction(guildId),
-      // What the API answers for a server without a configuration.
-      () => form.markSaved(draftOf({ enabled: false, channels: {}, excluded_channels: [], modules: [ALL_LOG_MODULES] })),
     );
   }
 
@@ -165,7 +151,7 @@ export default function LoggingPage(props: Props) {
             placeholder={common.selectChannel}
           />
         </Field>
-        <Field label={copy.ignoredChannels} hint={copy.ignoredHint}>
+        <Field label={copy.ignoredChannels}>
           <MultiSelect
             options={channelOptions(channels, IGNORABLE_TYPES)}
             value={form.draft.config.ignored}
@@ -173,16 +159,6 @@ export default function LoggingPage(props: Props) {
             placeholder={common.addChannel}
           />
         </Field>
-        <Button
-          variant={confirmReset ? "danger" : "outline"}
-          className="self-start"
-          onClick={reset}
-          onBlur={() => setConfirmReset(false)}
-          disabled={saving.pending || resetting.pending}
-        >
-          {confirmReset ? `${copy.reset}?` : copy.reset}
-        </Button>
-        {resetting.error && <InlineNotice>{resetting.error}</InlineNotice>}
       </Section>
 
       <Divider />

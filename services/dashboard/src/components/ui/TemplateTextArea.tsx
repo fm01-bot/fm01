@@ -15,7 +15,6 @@ import {
   filterPlaceholders,
   findActivePlaceholder,
   handleBracketKey,
-  type TemplatePlaceholder,
   type TextEdit,
 } from "@/lib/template-autocomplete";
 import { fieldBox } from "./Controls";
@@ -24,7 +23,10 @@ import { useField } from "./Field";
 type TemplateTextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "value"> & {
   value: string;
   onChange: (value: string) => void;
-  placeholders: readonly TemplatePlaceholder[];
+  /** The tokens the bot fills in, with what each one becomes. */
+  placeholders: Record<string, string>;
+  /** Takes no line breaks. */
+  singleLine?: boolean;
 };
 
 const MIRROR_PROPS = [
@@ -87,11 +89,12 @@ function measureCaretOffset(textarea: HTMLTextAreaElement, value: string, index:
   return { top, left };
 }
 
-/** Multi-line message template input with `{}` auto-close and a caret-anchored placeholder picker. */
+/** Message template input with `{}` auto-close and a caret-anchored placeholder picker. */
 export function TemplateTextArea({
   value,
   onChange,
   placeholders,
+  singleLine = false,
   id,
   className = "",
   onKeyDown,
@@ -101,6 +104,7 @@ export function TemplateTextArea({
   onBlur,
   ...props
 }: TemplateTextAreaProps) {
+  const tokens = Object.entries(placeholders).map(([token, description]) => ({ token, description }));
   const field = useField();
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -117,7 +121,7 @@ export function TemplateTextArea({
   const openIndex = activePlaceholder?.openIndex ?? null;
   const suggestions =
     activePlaceholder && !props.readOnly && !props.disabled
-      ? filterPlaceholders(placeholders, activePlaceholder.query).filter(
+      ? filterPlaceholders(tokens, activePlaceholder.query).filter(
           ({ token }) => applyPlaceholder(value, activePlaceholder, token).value.length <= (props.maxLength ?? Infinity),
         )
       : [];
@@ -194,8 +198,7 @@ export function TemplateTextArea({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    onKeyDown?.(event);
-    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (event.nativeEvent.isComposing) return;
 
     const noMod = !event.ctrlKey && !event.metaKey && !event.altKey;
     if (open && noMod) {
@@ -221,6 +224,10 @@ export function TemplateTextArea({
         return;
       }
     }
+
+    onKeyDown?.(event);
+    if (singleLine && event.key === "Enter") event.preventDefault();
+    if (event.defaultPrevented) return;
 
     const allowBracketKey =
       event.key === "{" || event.key === "}"
@@ -259,7 +266,7 @@ export function TemplateTextArea({
           setDismissedAt(null);
           setActive(0);
           syncCaret(event.currentTarget);
-          onChange(event.target.value);
+          onChange(singleLine ? event.target.value.replace(/[\r\n]+/g, " ") : event.target.value);
         }}
         onKeyDown={handleKeyDown}
         onSelect={(event) => {

@@ -8,6 +8,7 @@ import {
   DataTable,
   Divider,
   Field,
+  Limit,
   InlineNotice,
   MemberChip,
   MultiSelect,
@@ -45,7 +46,6 @@ type Props = {
   copy: Dictionary["pages"]["economy"];
   common: Dictionary["common"];
   unsaved: UnsavedCopy;
-  shopFull: string;
   shopTaken: string;
   items: S["ShopItem"][];
   leaderboard: S["LeaderboardEntry"][];
@@ -54,7 +54,7 @@ type Props = {
   initialAccount: Account;
 };
 
-export default function EconomyPage({ guildId, title, copy, common, unsaved, shopFull, shopTaken, items, leaderboard, roles, members, initialAccount }: Props) {
+export default function EconomyPage({ guildId, title, copy, common, unsaved, shopTaken, items, leaderboard, roles, members, initialAccount }: Props) {
   const ui = useUiCopy();
   const save = useAction();
   const money = useAction();
@@ -150,7 +150,7 @@ export default function EconomyPage({ guildId, title, copy, common, unsaved, sho
     <>
       <PageTitle>{title}</PageTitle>
 
-      <Section id="shop" title={copy.shop} description={copy.shopDescription}>
+      <Section id="shop" title={<>{copy.shop}<Limit count={shop.draft.length} max={MAX_SHOP_ITEMS} /></>} description={copy.shopDescription}>
         <DataTable
           aria-label={copy.shop}
           rows={shop.draft}
@@ -201,7 +201,6 @@ export default function EconomyPage({ guildId, title, copy, common, unsaved, sho
           <Field label={common.role}>
             <Select options={roleOptions} value={roleId} onChange={setRoleId} placeholder={common.selectRole} clearable searchable />
           </Field>
-          {shopIsFull && <p className="text-xs text-text-muted">{shopFull}</p>}
           <Button className="self-start" disabled={!canAdd} onClick={addItem}>
             {copy.addItem}
           </Button>
