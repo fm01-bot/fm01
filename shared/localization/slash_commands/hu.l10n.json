@@ -321,17 +321,6 @@
     "name": "pénzfeldobás",
     "usage": "coinflip [heads|tails] (tét)"
   },
-  "config": {
-    "args": {
-      "flags_and_args": {
-        "desc": "Flagek és paraméterek a parancshoz, -h segítséghez",
-        "name": "flagek_és_paraméterek"
-      }
-    },
-    "desc": "Kezeld a botot, mintha egy parancssorból tennéd",
-    "name": "config",
-    "usage": "config [flagek_és_paraméterek]"
-  },
   "convert": {
     "args": {
       "amount": {
@@ -642,7 +631,7 @@
         "name": "tag"
       }
     },
-    "desc": "A saját vagy egy másik tag szintjének és rangjának megtekintése",
+    "desc": "A saját vagy egy másik tag szintjének és helyezésének megtekintése",
     "name": "szint",
     "usage": "szint (tag)"
   },
@@ -818,7 +807,7 @@
     "name": "most"
   },
   "pause": {
-    "desc": "Megállítja a lejátszást",
+    "desc": "Szünetelteti a lejátszást",
     "name": "szünet"
   },
   "pay": {
@@ -1117,7 +1106,7 @@
         "name": "ár"
       },
       "role": {
-        "desc": "Minimum rang az elem megvételéhez",
+        "desc": "A rang, amit a vásárló megkap",
         "name": "rang"
       }
     },
@@ -1181,7 +1170,7 @@
     "usage": "snapshot load [snapshot]"
   },
   "stop": {
-    "desc": "Megállítja a lejátszást és törli a lejátszási listát",
+    "desc": "Megállítja a lejátszást és törli a lejátszási sort",
     "name": "stop"
   },
   "suggest": {
