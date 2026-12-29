@@ -24,7 +24,7 @@ import {
   XIcon,
   type UnsavedCopy,
 } from "@/components/ui";
-import type { MemberSummary } from "@/lib/dev-preview";
+import type { MemberSummary } from "@/lib/members";
 import { isEqual } from "@/lib/equal";
 import { saveLevelingPageAction } from "@/lib/guild-actions";
 import { formatNumber } from "@/lib/guilds";
