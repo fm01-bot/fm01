@@ -266,17 +266,14 @@ def test_allow_any_starboard_emoji(
 			)
 			assert [(int(row["message_id"]), row["emoji"]) for row in backfilled] == [(1, "⭐"), (2, None)]
 
-			# Specific emoji and NULL at the same threshold coexist.
 			await conn.execute(
 				"INSERT INTO starboards (guild_id, name, channel_id, emoji, threshold) "
 				"VALUES (9001, 'any-3', 100, NULL, 3)"
 			)
-			# Two NULL boards with different thresholds coexist.
 			await conn.execute(
 				"INSERT INTO starboards (guild_id, name, channel_id, emoji, threshold) "
 				"VALUES (9001, 'any-10', 100, NULL, 10)"
 			)
-			# Two NULL boards with the same threshold violate NULLS NOT DISTINCT uniqueness.
 			with pytest.raises(asyncpg.UniqueViolationError) as exc_info:
 				await conn.execute(
 					"INSERT INTO starboards (guild_id, name, channel_id, emoji, threshold) "
