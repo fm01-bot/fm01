@@ -197,14 +197,12 @@
       "serverStatsDescription": "Locked voice channels that show a live server count. Pick a metric and fm01 creates the voice channel on save.",
       "metric": "Metric",
       "template": "Template",
-      "quickAddMetric": "Quick add",
       "newChannelBadge": "Created on save",
       "metricsHint": "Use {count} in the template to show the live number.",
       "metrics": {
         "members": "Members",
         "humans": "Humans",
         "bots": "Bots",
-        "online": "Online",
         "roles": "Roles",
         "channels": "Channels",
         "boosts": "Boosts"
