@@ -162,6 +162,7 @@ export default function FirstSetup({ guildId, lang, current, channels, roles, pa
   const [logging, setLogging] = useState(logChannels.suggested);
   const [retention, setRetention] = useState(current.retention.retention ?? "keep");
   const [tickets, setTickets] = useState({
+    panel_channel_id: null as string | null,
     category_id: null as string | null,
     log_channel_id: null as string | null,
     support_role_id: null as string | null,
@@ -277,6 +278,16 @@ export default function FirstSetup({ guildId, lang, current, channels, roles, pa
       ready: true,
       fields: (
         <>
+          <Field label={pages.moderation.panelChannel}>
+            <Select
+              options={channelOptions(channels, ["text", "news"])}
+              value={tickets.panel_channel_id}
+              onChange={(panel_channel_id) => setTickets({ ...tickets, panel_channel_id })}
+              placeholder={common.selectChannel}
+              clearable
+              searchable
+            />
+          </Field>
           <Field label={pages.moderation.category}>
             <Select
               options={channels

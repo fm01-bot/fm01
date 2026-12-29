@@ -119,7 +119,7 @@ class AutoMod(commands.Cog, name="AutoMod"):
 	def __init__(self, client: Bot) -> None:
 		self.client = client
 		self.config: GuildSetting[AutoModConfig] = automod_setting(client)
-		self._ticket_config = ticket_config_setting(client.settings, client.api)
+		self._ticket_config = ticket_config_setting(client.settings, client.api, client)
 		self._ticket_channel_cache: dict[int, tuple[float, bool]] = {}
 		self._spam_tracker: dict[tuple[int, int], collections.deque[float]] = {}
 		self._last_prune: float = time.monotonic()

@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from api import OpenTicketCount, Ticket, TicketClose, TicketConfig, TicketConfigUpdate, TicketOpen
+from api import (
+	GuildTicketConfig,
+	OpenTicketCount,
+	Ticket,
+	TicketClose,
+	TicketConfigState,
+	TicketConfigUpdate,
+	TicketOpen,
+	TicketPanelMessage,
+)
 from core.api.errors import or_none
 
 if TYPE_CHECKING:
@@ -21,7 +30,7 @@ class TicketsApi:
 	def __init__(self, client: ApiClient) -> None:
 		self._client = client
 
-	async def config(self, guild_id: int) -> TicketConfig | None:
+	async def config(self, guild_id: int) -> TicketConfigState | None:
 		"""Get a guild's ticket configuration.
 
 		Args:
@@ -33,10 +42,22 @@ class TicketsApi:
 		return await self._client.request(
 			"GET",
 			f"/guilds/{guild_id}/settings/tickets",
-			TicketConfig | None,  # ty: ignore[invalid-argument-type]
+			TicketConfigState | None,  # ty: ignore[invalid-argument-type]
 		)
 
-	async def update_config(self, guild_id: int, changes: TicketConfigUpdate) -> TicketConfig:
+	async def all_configs(self) -> dict[int, TicketConfigState | None]:
+		"""List every guild's ticket configuration.
+
+		Returns:
+			The configurations, by guild ID.
+		"""
+		entries = await self._client.request("GET", "/settings/tickets", list[GuildTicketConfig])
+		return {
+			entry.guild_id: TicketConfigState.model_validate(entry.model_dump(exclude={"guild_id"}))
+			for entry in entries
+		}
+
+	async def update_config(self, guild_id: int, changes: TicketConfigUpdate) -> TicketConfigState:
 		"""Change a guild's ticket configuration. Only the fields set on ``changes`` are written.
 
 		Args:
@@ -50,9 +71,26 @@ class TicketsApi:
 			ValueError: A minimum length would exceed its maximum.
 		"""
 		path = f"/guilds/{guild_id}/settings/tickets"
-		return TicketConfig.model_validate_json(
+		return TicketConfigState.model_validate_json(
 			await self._client.send("PATCH", path, body=changes, exclude_unset=True)
 		)
+
+	async def set_panel_message(
+		self, guild_id: int, channel_id: int | None, message_id: int | None
+	) -> TicketConfigState:
+		"""Record the ticket panel the bot posted, or that it removed it.
+
+		Args:
+			guild_id: The guild. It must have a ticket configuration.
+			channel_id: The channel the panel is in. ``None`` if it was removed.
+			message_id: The panel message. ``None`` if it was removed.
+
+		Returns:
+			The stored configuration.
+		"""
+		body = TicketPanelMessage(panel_message_channel_id=channel_id, panel_message_id=message_id)
+		path = f"/guilds/{guild_id}/settings/tickets/panel-message"
+		return await self._client.request("PUT", path, TicketConfigState, body=body)
 
 	async def open(self, guild_id: int, ticket: TicketOpen) -> Ticket:
 		"""Record a ticket the bot opened a channel for.

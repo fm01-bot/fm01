@@ -8,12 +8,15 @@ from api.snowflake import Snowflake
 
 __all__ = (
 	"TICKET_SETTING",
+	"GuildTicketConfig",
 	"OpenTicketCount",
 	"Ticket",
 	"TicketClose",
 	"TicketConfig",
+	"TicketConfigState",
 	"TicketConfigUpdate",
 	"TicketOpen",
+	"TicketPanelMessage",
 )
 
 TICKET_SETTING = "ticket"
@@ -28,6 +31,8 @@ class TicketConfig(BaseModel):
 	"""The category ticket channels are created in."""
 	log_channel_id: Snowflake | None = None
 	support_role_id: Snowflake | None = None
+	panel_channel_id: Snowflake | None = None
+	"""The channel the bot keeps the ticket panel in: the message with the button that opens a ticket."""
 	max_tickets: int = 1
 	"""How many open tickets one member may have."""
 	dm_transcript: bool = True
@@ -38,6 +43,23 @@ class TicketConfig(BaseModel):
 	description_max_length: int = 1800
 
 
+class TicketPanelMessage(BaseModel):
+	"""The ticket panel the bot posted. ``None`` fields mean there is no message."""
+
+	panel_message_channel_id: Snowflake | None = None
+	panel_message_id: Snowflake | None = None
+
+
+class TicketConfigState(TicketConfig, TicketPanelMessage):
+	"""A guild's ticket configuration with the bot's own bookkeeping."""
+
+
+class GuildTicketConfig(TicketConfigState):
+	"""A guild's ticket configuration state, with the guild's ID."""
+
+	guild_id: Snowflake
+
+
 class TicketConfigUpdate(BaseModel):
 	"""Changes to a ticket configuration. Fields left out keep their value; ``null`` clears a channel or role."""
 
@@ -45,6 +67,7 @@ class TicketConfigUpdate(BaseModel):
 	category_id: Snowflake | None = None
 	log_channel_id: Snowflake | None = None
 	support_role_id: Snowflake | None = None
+	panel_channel_id: Snowflake | None = None
 	max_tickets: int | None = Field(default=None, ge=0)
 	dm_transcript: bool | None = None
 	topic_min_length: int | None = Field(default=None, ge=0, le=4000)

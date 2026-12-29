@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { withFallback } from "../locales.ts";
 import { panelOps, panelProblem } from "../reaction-roles.ts";
 import { diffStarboards, normalizeBoard } from "../starboards.ts";
 
@@ -44,4 +45,12 @@ test("diffStarboards patches only changed fields and keeps boards this page didn
   assert.deepEqual(diff.deleted, ["mine"]);
   assert.deepEqual(diff.updated, [{ name: "stars", patch: { threshold: 5 } }]);
   assert.deepEqual(diff.created.map((item) => item.name), ["new"]);
+});
+
+test("withFallback fills missing translations with English", () => {
+  const english = { title: "Tickets", nested: { panel: "Panel channel", role: "Role" } };
+  assert.deepEqual(withFallback(english, { nested: { role: "Rang" } }), {
+    title: "Tickets",
+    nested: { panel: "Panel channel", role: "Rang" },
+  });
 });

@@ -5,14 +5,18 @@ import html
 import io
 import logging
 import re
+from collections import defaultdict
+from collections.abc import Awaitable
 from typing import TYPE_CHECKING, Any
 
 import chat_exporter
 import discord
 from core.api import api_actor
+from core.context import VALID_SEND_KWARGS
 from discord.ext import commands
+from helpers.scheduler import is_guild_on_shard
 
-from api import TICKET_SETTING, TicketConfig, TicketOpen
+from api import TICKET_SETTING, TicketConfigState, TicketConfigUpdate, TicketOpen
 from api import Ticket as TicketRecord
 
 if TYPE_CHECKING:
@@ -23,19 +27,48 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def ticket_config_setting(settings: GuildSettings, api: ApiClient) -> GuildSetting[TicketConfig | None]:
+def ticket_config_setting(settings: GuildSettings, api: ApiClient, bot: Bot) -> GuildSetting[TicketConfigState | None]:
 	"""Register the guild's ticket configuration, stored behind the API (usable without the cog loaded).
+
+	It is preloaded, so a panel channel set while the bot was offline is caught up on at startup. Changes reach the
+	loaded `Ticket` cog, which reconciles the ticket panel.
 
 	Writers change it through ``api.tickets.update_config`` and `GuildSetting.remember` what the API returns.
 
 	Args:
 		settings: The registry to add it to.
 		api: The API client it loads through.
+		bot: The bot, to find the cog on.
 
 	Returns:
 		The setting. ``None`` for guilds that never configured tickets.
 	"""
-	return settings.add_remote(TICKET_SETTING, api.tickets.config, None)
+
+	def on_change(guild_id: int, config: TicketConfigState | None) -> None:
+		cog = bot.get_cog("Ticket")
+		if isinstance(cog, Ticket) and config is not None and needs_reconcile(config):
+			cog.schedule_reconcile(guild_id)
+
+	return settings.add_remote(
+		TICKET_SETTING, api.tickets.config, None, load_all=api.tickets.all_configs, on_change=on_change
+	)
+
+
+def _panel_channel(config: TicketConfigState) -> int | None:
+	"""The channel the ticket panel belongs in: none while tickets are off."""
+	return config.panel_channel_id if config.enabled else None
+
+
+def needs_reconcile(config: TicketConfigState) -> bool:
+	"""Check whether the ticket panel has to be posted, moved or deleted.
+
+	Args:
+		config: The guild's ticket configuration.
+
+	Returns:
+		Whether the posted panel isn't where the configuration wants it.
+	"""
+	return config.panel_message_channel_id != _panel_channel(config)
 
 
 TICKET_OPEN_ID = "ticket:open"
@@ -234,7 +267,9 @@ class ArchivedTicketControlsView(discord.ui.View):
 class Ticket(commands.Cog, name="Ticket"):
 	def __init__(self, bot: Bot):
 		self.bot = bot
-		self.config = ticket_config_setting(bot.settings, bot.api)
+		self.config = ticket_config_setting(bot.settings, bot.api, bot)
+		self._panel_locks: defaultdict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
+		self._background: set[asyncio.Task[None]] = set()
 		self._create_locks: dict[tuple[int, int], asyncio.Lock] = {}
 		self._create_users: dict[tuple[int, int], int] = {}
 
@@ -242,6 +277,111 @@ class Ticket(commands.Cog, name="Ticket"):
 		self.bot.add_view(TicketLauncherView())
 		self.bot.add_view(ActiveTicketControlsView())
 		self.bot.add_view(ArchivedTicketControlsView())
+		# The configurations may have been preloaded before this cog loaded (a reload), so catch up on what changed.
+		for guild_id, config in self.config.cache.items():
+			if config is not None and needs_reconcile(config):
+				self.schedule_reconcile(guild_id)
+
+	async def cog_unload(self) -> None:
+		for task in self._background:
+			task.cancel()
+
+	def _spawn(self, coro: Awaitable[None]) -> None:
+		async def runner() -> None:
+			with api_actor(None):
+				try:
+					await coro
+				except Exception:
+					logger.exception("Ticket panel background task failed")
+
+		task = asyncio.create_task(runner())
+		self._background.add(task)
+		task.add_done_callback(self._background.discard)
+
+	def schedule_reconcile(self, guild_id: int) -> None:
+		"""Reconcile the guild's ticket panel in the background, if this instance handles the guild's shard."""
+		if is_guild_on_shard(self.bot, guild_id):
+			self._spawn(self.reconcile(guild_id))
+
+	async def reconcile(self, guild_id: int) -> None:
+		"""Make the ticket panel match the configuration: delete one that's in the wrong place, post a missing one.
+
+		If the bot can't post in the panel's channel, it clears the channel, so the dashboard shows there is no panel.
+
+		Args:
+			guild_id: The guild.
+		"""
+		await self.bot.wait_until_ready()
+		guild = self.bot.get_guild(guild_id)
+		if guild is None:
+			return
+		async with self._panel_locks[guild_id]:
+			config = await self.config.get(guild_id)
+			if config is None or not needs_reconcile(config):
+				return
+			if config.panel_message_id is not None:
+				# Recorded before deleting, so `on_raw_message_delete` doesn't take it for a panel deleted by hand.
+				await self._record_panel(guild_id, None)
+				await self._delete_panel(guild, config)
+			channel_id = _panel_channel(config)
+			if channel_id is None:
+				return
+			message = await self._post_panel(guild, channel_id)
+			if message is None:
+				await self._clear_panel_channel(guild_id)
+			else:
+				await self._record_panel(guild_id, message)
+
+	async def _record_panel(self, guild_id: int, message: discord.Message | None) -> None:
+		stored = await self.bot.api.tickets.set_panel_message(
+			guild_id, message.channel.id if message else None, message.id if message else None
+		)
+		self.config.remember(guild_id, stored)
+
+	async def _clear_panel_channel(self, guild_id: int) -> None:
+		stored = await self.bot.api.tickets.update_config(guild_id, TicketConfigUpdate(panel_channel_id=None))
+		self.config.remember(guild_id, stored)
+
+	async def _delete_panel(self, guild: discord.Guild, config: TicketConfigState) -> None:
+		channel = guild.get_channel(config.panel_message_channel_id or 0)
+		if isinstance(channel, discord.TextChannel) and config.panel_message_id is not None:
+			try:
+				await channel.get_partial_message(config.panel_message_id).delete()
+			except discord.HTTPException:
+				pass  # already gone, or no longer ours to delete
+
+	async def _post_panel(self, guild: discord.Guild, channel_id: int) -> discord.Message | None:
+		channel = guild.get_channel(channel_id)
+		if not isinstance(channel, discord.TextChannel):
+			logger.warning(f"Clearing the ticket panel channel in {guild.id}: no text channel {channel_id}")
+			return None
+		view = await self.create_launcher_view(guild)
+		payload = await self.bot.custom_response.get_message("ticket.panel", guild)
+		kwargs: dict[str, Any] = {"content": str(payload)}
+		if isinstance(payload, dict):
+			kwargs = {k: v for k, v in payload.items() if k in VALID_SEND_KWARGS}
+		kwargs["view"] = self.bot.custom_response.merge_views(view, kwargs.get("view"))
+		try:
+			return await channel.send(**kwargs)
+		except discord.HTTPException:
+			logger.warning(
+				f"Clearing the ticket panel channel in {guild.id}: can't post in {channel_id}", exc_info=True
+			)
+			return None
+
+	async def _panel_deleted_by_hand(self, guild_id: int | None, message_ids: set[int]) -> None:
+		config = self.config.cache.get(guild_id or 0)
+		if guild_id is not None and config is not None and config.panel_message_id in message_ids:
+			with api_actor(None):
+				await self._clear_panel_channel(guild_id)
+
+	@commands.Cog.listener()
+	async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent) -> None:
+		await self._panel_deleted_by_hand(payload.guild_id, {payload.message_id})
+
+	@commands.Cog.listener()
+	async def on_raw_bulk_message_delete(self, payload: discord.RawBulkMessageDeleteEvent) -> None:
+		await self._panel_deleted_by_hand(payload.guild_id, payload.message_ids)
 
 	async def create_launcher_view(
 		self, guild: discord.Guild | None = None, button_label: str | None = None
@@ -316,7 +456,7 @@ class Ticket(commands.Cog, name="Ticket"):
 		text = await self.bot.custom_response.get_message(f"ticket.strings.{key}", guild, **kwargs)
 		return text if isinstance(text, str) else key
 
-	async def get_ticket_config(self, guild_id: int) -> TicketConfig | None:
+	async def get_ticket_config(self, guild_id: int) -> TicketConfigState | None:
 		return await self.config.get(guild_id)
 
 	async def get_ticket(self, channel_id: int) -> TicketRecord | None:

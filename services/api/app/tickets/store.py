@@ -6,7 +6,16 @@ from collections.abc import Mapping
 from typing import Any, Literal
 
 import asyncpg
-from api import TICKET_SETTING, ErrorCode, Ticket, TicketConfig, TicketConfigUpdate, TicketOpen
+from api import (
+	TICKET_SETTING,
+	ErrorCode,
+	GuildTicketConfig,
+	Ticket,
+	TicketConfigState,
+	TicketConfigUpdate,
+	TicketOpen,
+	TicketPanelMessage,
+)
 
 from app.db import snowflake, upsert
 from app.errors import ApiError
@@ -19,6 +28,7 @@ _CONFIG_COLUMNS = {
 	"category_id": "category_id",
 	"log_channel_id": "log_channel_id",
 	"support_role_id": "support_role_id",
+	"panel_channel_id": "panel_channel_id",
 	"max_tickets": "max_tickets",
 	"dm_transcript": "dm_transcript",
 	"topic_min_length": "topic_min_length",
@@ -27,7 +37,7 @@ _CONFIG_COLUMNS = {
 	"description_max_length": "description_max_length",
 }
 """`TicketConfig` field -> ``ticket_config`` column."""
-_NULLABLE = frozenset({"category_id", "log_channel_id", "support_role_id"})
+_NULLABLE = frozenset({"category_id", "log_channel_id", "support_role_id", "panel_channel_id"})
 
 _TICKET_COLUMNS = (
 	"id, guild_id, channel_id, user_id, title, description, is_archived, is_closed, created_at, closed_at, closed_by"
@@ -39,7 +49,7 @@ _STATUS_CLOSED: dict[Literal["open", "closed", "all"], bool | None] = {
 }
 
 
-def _config(row: Mapping[str, Any]) -> TicketConfig:
+def _config(row: Mapping[str, Any]) -> TicketConfigState:
 	"""Build a ticket configuration from a ``ticket_config`` row.
 
 	Args:
@@ -49,9 +59,13 @@ def _config(row: Mapping[str, Any]) -> TicketConfig:
 		The configuration.
 	"""
 	values = {field: row[column] for field, column in _CONFIG_COLUMNS.items()}
-	for field in ("category_id", "log_channel_id", "support_role_id"):
+	for field in _NULLABLE:
 		values[field] = snowflake(values[field])
-	return TicketConfig(**values)
+	return TicketConfigState(
+		**values,
+		panel_message_channel_id=snowflake(row["panel_message_channel_id"]),
+		panel_message_id=snowflake(row["panel_message_id"]),
+	)
 
 
 def _ticket(row: Mapping[str, Any]) -> Ticket:
@@ -90,7 +104,7 @@ class TicketStore:
 		self._db = db
 		self._announcer = announcer
 
-	async def config(self, guild_id: int) -> TicketConfig | None:
+	async def config(self, guild_id: int) -> TicketConfigState | None:
 		"""Get a guild's ticket configuration.
 
 		Args:
@@ -102,7 +116,16 @@ class TicketStore:
 		row = await self._db.fetchrow("SELECT * FROM ticket_config WHERE guild_id = $1", guild_id)
 		return _config(row) if row else None
 
-	async def update_config(self, guild_id: int, changes: TicketConfigUpdate, origin: str | None) -> TicketConfig:
+	async def all_configs(self) -> list[GuildTicketConfig]:
+		"""List every guild's ticket configuration.
+
+		Returns:
+			The configurations.
+		"""
+		rows = await self._db.fetch("SELECT * FROM ticket_config")
+		return [GuildTicketConfig(guild_id=int(row["guild_id"]), **_config(row).model_dump()) for row in rows]
+
+	async def update_config(self, guild_id: int, changes: TicketConfigUpdate, origin: str | None) -> TicketConfigState:
 		"""Change a guild's ticket configuration, creating it from the defaults if it doesn't exist.
 
 		Args:
@@ -129,6 +152,34 @@ class TicketStore:
 				raise ApiError(ErrorCode.INVALID_REQUEST, "the description's minimum length exceeds its maximum")
 		await self._announcer.setting_changed(TICKET_SETTING, guild_id, origin)
 		return config
+
+	async def set_panel_message(
+		self, guild_id: int, message: TicketPanelMessage, origin: str | None
+	) -> TicketConfigState:
+		"""Record the ticket panel the bot posted, or that it removed it.
+
+		Args:
+			guild_id: The guild.
+			message: The posted message. ``None`` fields mean there is none.
+			origin: The calling bot instance.
+
+		Returns:
+			The stored configuration.
+
+		Raises:
+			ApiError: ``not_found`` if the guild never configured tickets.
+		"""
+		row = await self._db.fetchrow(
+			"UPDATE ticket_config SET panel_message_channel_id = $2, panel_message_id = $3 "
+			"WHERE guild_id = $1 RETURNING *",
+			guild_id,
+			message.panel_message_channel_id,
+			message.panel_message_id,
+		)
+		if row is None:
+			raise ApiError(ErrorCode.NOT_FOUND, "the guild has no ticket configuration")
+		await self._announcer.setting_changed(TICKET_SETTING, guild_id, origin)
+		return _config(row)
 
 	async def open(self, guild_id: int, ticket: TicketOpen) -> Ticket:
 		"""Record a ticket the bot opened a channel for.

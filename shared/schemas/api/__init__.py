@@ -278,12 +278,15 @@ from api.suggestions import (
 )
 from api.tickets import (
 	TICKET_SETTING,
+	GuildTicketConfig,
 	OpenTicketCount,
 	Ticket,
 	TicketClose,
 	TicketConfig,
+	TicketConfigState,
 	TicketConfigUpdate,
 	TicketOpen,
+	TicketPanelMessage,
 )
 
 __all__ = (
@@ -412,6 +415,7 @@ __all__ = (
 	"GreetingKind",
 	"GreetingUpdate",
 	"GuildBearTrap",
+	"GuildTicketConfig",
 	"GuildChannel",
 	"GuildEmoji",
 	"GuildLocale",
@@ -511,8 +515,10 @@ __all__ = (
 	"Ticket",
 	"TicketClose",
 	"TicketConfig",
+	"TicketConfigState",
 	"TicketConfigUpdate",
 	"TicketOpen",
+	"TicketPanelMessage",
 	"TransferRequest",
 	"UserIds",
 	"UserLookup",

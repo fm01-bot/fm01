@@ -225,6 +225,7 @@ export function seed(guildId: string) {
       "case-escalation": { enabled: false, rules: [] } as S["CaseEscalationConfig"],
       "tickets/config": {
         enabled: true,
+        panel_channel_id: channelId.general,
         category_id: channelId.ticketCategory,
         log_channel_id: channelId.ticketLogs,
         support_role_id: roleId.support,

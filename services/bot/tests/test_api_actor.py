@@ -35,7 +35,7 @@ from api import (
 	Prefix,
 	StarboardEntry,
 	StarredMessage,
-	TicketConfig,
+	TicketConfigState,
 	Vote,
 )
 from api import Ticket as TicketRecord
@@ -518,7 +518,9 @@ async def test_ticket_modal_and_buttons_set_actor_and_channel_delete_stays_none(
 		return ticket_row
 
 	bot.api = MagicMock()
-	bot.api.tickets.config = AsyncMock(return_value=TicketConfig(enabled=True, category_id=55, dm_transcript=False))
+	bot.api.tickets.config = AsyncMock(
+		return_value=TicketConfigState(enabled=True, category_id=55, dm_transcript=False)
+	)
 	bot.api.tickets.open_count = AsyncMock(return_value=0)
 	bot.api.tickets.open = AsyncMock(side_effect=fake_open)
 	bot.api.tickets.in_channel = AsyncMock(side_effect=fake_in_channel)

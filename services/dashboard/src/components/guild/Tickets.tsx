@@ -22,6 +22,7 @@ type Common = Dictionary["common"];
 
 export const ticketForm = (config: S["TicketConfig"]) => ({
   enabled: config.enabled ?? true,
+  panel_channel_id: config.panel_channel_id ?? null,
   category_id: config.category_id ?? null,
   log_channel_id: config.log_channel_id ?? null,
   support_role_id: config.support_role_id ?? null,
@@ -79,6 +80,15 @@ export function Tickets({
       action={<Toggle aria-label={copy.tickets} checked={draft.enabled} onChange={(enabled) => change({ enabled })} />}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label={copy.panelChannel}>
+          <Select
+            clearable
+            options={withSaved(textChannels, draft.panel_channel_id)}
+            value={draft.panel_channel_id}
+            onChange={(panel_channel_id) => change({ panel_channel_id })}
+            placeholder={common.selectChannel}
+          />
+        </Field>
         <Field label={copy.category}>
           <Select
             clearable

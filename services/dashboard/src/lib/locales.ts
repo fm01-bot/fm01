@@ -29,3 +29,16 @@ export function serverDefaultLanguage(serverLocale: string | null | undefined, t
   const language = BOT_LANGUAGES.find((item) => item.code === code) ?? BOT_LANGUAGES[0];
   return template.replace("{language}", language.nativeName);
 }
+
+/** `texts` with English where a translation is missing. */
+export function withFallback<T extends object>(english: T, texts: object): T {
+  const translated = texts as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.entries(english).map(([key, text]) => [
+      key,
+      typeof text === "object" && text !== null && !Array.isArray(text)
+        ? withFallback(text, (translated[key] ?? {}) as object)
+        : (translated[key] ?? text),
+    ]),
+  ) as T;
+}

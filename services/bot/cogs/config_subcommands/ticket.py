@@ -24,7 +24,7 @@ async def _update(ctx: Context, **changes: Any) -> None:
 	"""
 	assert ctx.guild is not None
 	stored = await ctx.bot.api.tickets.update_config(ctx.guild.id, TicketConfigUpdate(**changes))
-	ticket_config_setting(ctx.bot.settings, ctx.bot.api).remember(ctx.guild.id, stored)
+	ticket_config_setting(ctx.bot.settings, ctx.bot.api, ctx.bot).remember(ctx.guild.id, stored)
 
 
 async def _row(ctx: Context) -> dict[str, Any] | None:
@@ -34,7 +34,7 @@ async def _row(ctx: Context) -> dict[str, Any] | None:
 		The configuration, or ``None`` if the guild never configured tickets.
 	"""
 	assert ctx.guild is not None
-	config = await ticket_config_setting(ctx.bot.settings, ctx.bot.api).get(ctx.guild.id)
+	config = await ticket_config_setting(ctx.bot.settings, ctx.bot.api, ctx.bot).get(ctx.guild.id)
 	if config is None:
 		return None
 	row = dict(config)

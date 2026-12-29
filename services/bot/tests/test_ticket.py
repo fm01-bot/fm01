@@ -1,4 +1,5 @@
 import asyncio
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
@@ -12,9 +13,10 @@ from cogs.ticket import (
 )
 from core.settings import GuildSettings
 from helpers.cli_parser import CLIParseError, CLIParser
+from helpers.custom_response import CustomResponse
 from tests.fake_api import FakeTickets
 
-from api import TicketConfig
+from api import TicketConfigState, TicketConfigUpdate
 
 
 def test_config_ticket_enable_parse():
@@ -332,7 +334,7 @@ async def test_ticket_modal_configured_lengths():
 	interaction.guild = MagicMock()
 	interaction.guild.id = 12345
 
-	bot.api.tickets.configs[12345] = TicketConfig(
+	bot.api.tickets.configs[12345] = TicketConfigState(
 		topic_min_length=8, topic_max_length=64, description_min_length=25, description_max_length=1200
 	)
 	modal = await cog.create_ticket_modal(interaction)
@@ -380,7 +382,7 @@ async def test_ticket_permissions():
 	support_role = MagicMock(spec=discord.Role)
 	support_role.id = 300
 	member.roles = [support_role]
-	bot.api.tickets.configs[guild.id] = TicketConfig(support_role_id=300)
+	bot.api.tickets.configs[guild.id] = TicketConfigState(support_role_id=300)
 	cog.config.forget(guild.id)  # the support role was just configured
 	assert await cog.can_manage_ticket(interaction, ticket_row) is True
 
@@ -427,7 +429,7 @@ async def test_ticket_create_flow():
 	interaction.followup.send = AsyncMock()
 
 	# Config: enabled, limit 1, no open tickets
-	bot.api.tickets.configs[12345] = TicketConfig(enabled=True, max_tickets=1)
+	bot.api.tickets.configs[12345] = TicketConfigState(enabled=True, max_tickets=1)
 
 	await cog.handle_ticket_create(interaction, topic="Billing issue", description="I need help with my payment")
 
@@ -463,7 +465,7 @@ async def test_ticket_create_limit_exceeded():
 	interaction.followup = MagicMock()
 	interaction.followup.send = AsyncMock()
 
-	bot.api.tickets.configs[12345] = TicketConfig(enabled=True, max_tickets=1)
+	bot.api.tickets.configs[12345] = TicketConfigState(enabled=True, max_tickets=1)
 	bot.api.tickets.add(12345, channel_id=1, user_id=100)  # already has 1 ticket open
 
 	await cog.handle_ticket_create(interaction, topic="Issue", description="Description")
@@ -659,7 +661,7 @@ async def test_ticket_save_and_close():
 	interaction.followup.send = AsyncMock()
 
 	ticket = bot.api.tickets.add(12345, channel_id=777, user_id=100, title="Help")
-	bot.api.tickets.configs[12345] = TicketConfig(log_channel_id=999, dm_transcript=True)
+	bot.api.tickets.configs[12345] = TicketConfigState(log_channel_id=999, dm_transcript=True)
 
 	# Mock chat_exporter
 	with patch("chat_exporter.export", AsyncMock(return_value="<html>transcript</html>")):
@@ -913,3 +915,106 @@ async def test_ticket_action_in_uncached_channel_answers_unavailable(action):
 	await getattr(cog, action)(interaction)
 
 	cog.send_response.assert_awaited_once_with("ticket.errors.unavailable", interaction, ephemeral=True)
+
+
+GUILD, PANEL, OTHER = 1, 10, 20
+
+
+@pytest.fixture
+def panel(monkeypatch):
+	"""A loaded Ticket cog and two text channels, with the API client faked. Saving a setting reconciles the panel."""
+	monkeypatch.setattr("cogs.ticket.is_guild_on_shard", lambda bot, guild_id: True)
+	channels = {}
+	for channel_id in (PANEL, OTHER):
+		channel = MagicMock(spec=discord.TextChannel, id=channel_id)
+		channel.send = AsyncMock(return_value=SimpleNamespace(id=channel_id * 100, channel=channel))
+		channel.get_partial_message.return_value.delete = AsyncMock()
+		channels[channel_id] = channel
+	bot = MagicMock()
+	bot.wait_until_ready = AsyncMock()
+	bot.api.tickets = FakeTickets()
+	bot.settings = GuildSettings(bot.event_bus)
+	bot.debug = False
+	bot.custom_response = CustomResponse(bot)
+	bot.get_guild.return_value.get_channel.side_effect = channels.get
+	cog = Ticket(bot)
+	bot.get_cog.return_value = cog
+
+	async def save(**changes):
+		"""Change the configuration as the dashboard does: in the API, then the bot hears about it."""
+		await bot.api.tickets.update_config(GUILD, TicketConfigUpdate(**changes))
+		await cog.config.refresh(GUILD)
+		await settle()
+		return bot.api.tickets.configs[GUILD]
+
+	async def settle():
+		while cog._background:
+			await asyncio.gather(*cog._background)
+
+	return SimpleNamespace(cog=cog, api=bot.api.tickets, channels=channels, save=save, settle=settle)
+
+
+async def test_choosing_a_panel_channel_posts_the_panel_once(panel):
+	config = await panel.save(panel_channel_id=PANEL)
+	await panel.save(max_tickets=3)
+
+	panel.channels[PANEL].send.assert_awaited_once()
+	view = panel.channels[PANEL].send.await_args.kwargs["view"]
+	assert [item.custom_id for item in view.walk_children() if isinstance(item, discord.ui.Button)] == ["ticket:open"]
+	assert (config.panel_message_channel_id, config.panel_message_id) == (PANEL, PANEL * 100)
+
+
+async def test_changing_the_panel_channel_moves_the_panel(panel):
+	await panel.save(panel_channel_id=PANEL)
+	delete = panel.channels[PANEL].get_partial_message.return_value.delete
+
+	# Discord announces the bot's own deletion too. It must not turn the panel off.
+	async def deleted():
+		await panel.cog.on_raw_message_delete(SimpleNamespace(guild_id=GUILD, message_id=PANEL * 100))
+
+	delete.side_effect = deleted
+	config = await panel.save(panel_channel_id=OTHER)
+
+	delete.assert_awaited_once()
+	panel.channels[OTHER].send.assert_awaited_once()
+	assert (config.panel_channel_id, config.panel_message_id) == (OTHER, OTHER * 100)
+
+
+async def test_turning_tickets_off_removes_the_panel_and_on_brings_it_back(panel):
+	await panel.save(panel_channel_id=PANEL)
+
+	off = await panel.save(enabled=False)
+	assert (off.panel_channel_id, off.panel_message_id) == (PANEL, None)
+	panel.channels[PANEL].get_partial_message.return_value.delete.assert_awaited_once()
+
+	await panel.save(enabled=True)
+	assert panel.channels[PANEL].send.await_count == 2
+
+
+async def test_the_panel_channel_is_cleared_when_the_bot_cannot_post(panel):
+	panel.channels[PANEL].send.side_effect = discord.Forbidden(MagicMock(status=403, reason="x"), "x")
+
+	assert (await panel.save(panel_channel_id=PANEL)).panel_channel_id is None
+	assert (await panel.save(panel_channel_id=999)).panel_channel_id is None
+
+
+async def test_deleting_the_panel_by_hand_clears_the_channel(panel):
+	await panel.save(panel_channel_id=PANEL)
+
+	await panel.cog.on_raw_message_delete(SimpleNamespace(guild_id=GUILD, message_id=12345))
+	assert panel.api.configs[GUILD].panel_channel_id == PANEL
+
+	await panel.cog.on_raw_bulk_message_delete(SimpleNamespace(guild_id=GUILD, message_ids={5, PANEL * 100}))
+	await panel.settle()
+	assert panel.api.configs[GUILD].panel_channel_id is None
+	assert panel.api.configs[GUILD].panel_message_id is None
+	panel.channels[PANEL].send.assert_awaited_once()
+
+
+async def test_a_panel_channel_set_while_the_bot_was_offline_is_posted_at_startup(panel):
+	panel.api.configs[GUILD] = TicketConfigState(panel_channel_id=PANEL)
+
+	await panel.cog.config.preload()
+	await panel.settle()
+
+	panel.channels[PANEL].send.assert_awaited_once()
